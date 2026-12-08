@@ -1,5 +1,1 @@
-src/generated/*
-!src/generated/README.md
-!src/generated/dnssec/
-!src/generated/dnssec/**
 .tsbuildinfo

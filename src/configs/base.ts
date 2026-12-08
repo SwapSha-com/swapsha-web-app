@@ -35,10 +35,10 @@ const defaults = {
     brandingUrl: "https://github.com/BoltzExchange/logo",
     regtestUrl: "https://github.com/BoltzExchange/regtest/",
     email: "hi@bol.tz",
-    dnsOverHttps: "https://1.1.1.1/dns-query",
     // SwapSha: the gas sponsor, CCTP, LayerZero and USDT0 endpoints went with
     // the Ethereum and bridge code (D52); the price providers, support chat
-    // and outside preimage check went with the features that used them.
+    // and outside preimage check went with the features that used them; the
+    // DNS-over-HTTPS resolver went with the BIP-353 lookups (D54).
 };
 
 const isTor = () =>

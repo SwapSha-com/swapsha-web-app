@@ -18,9 +18,6 @@ export const configureBoltzSwaps = () => {
         get network() {
             return config.network;
         },
-        get dnsOverHttps() {
-            return config.dnsOverHttps;
-        },
         cooperativeDisabled: config.cooperativeDisabled === true,
     });
 };

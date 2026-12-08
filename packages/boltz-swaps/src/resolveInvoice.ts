@@ -1,5 +1,4 @@
 import { fetchBolt12Invoice } from "./client.ts";
-import { isLnurlAmountError } from "./errors.ts";
 import {
     InvoiceType,
     decodeInvoice,
@@ -9,17 +8,14 @@ import {
 } from "./invoice.ts";
 import { fetchLnurl, isLnurl, stripLightningPrefix } from "./lnurl.ts";
 import type { FetchOptions } from "./types.ts";
-import { firstResolvedPreferring } from "./util/promise.ts";
 
 export type ResolveInvoiceResult = { invoice: string; type: InvoiceType };
 
-export type ResolveInvoiceOptions = FetchOptions & {
-    dnsOverHttps?: string;
-};
+export type ResolveInvoiceOptions = FetchOptions;
 
 // Resolves any Lightning destination (BOLT12 offer, LNURL, Lightning address,
-// BIP-353 name, or a plain BOLT11/BOLT12 invoice) into a payable invoice for
-// the given amount.
+// or a plain BOLT11/BOLT12 invoice) into a payable invoice for the given
+// amount.
 export const resolveInvoice = async (
     param: string,
     amountSat: number,
@@ -36,37 +32,9 @@ export const resolveInvoice = async (
         return { invoice, type: InvoiceType.Bolt12 };
     }
 
-    // A Lightning address may be either an LNURL-pay host or a BIP-353 name;
-    // race both and take whichever resolves first.
-    if (p.includes("@") && isLnurl(p)) {
-        const raceController = new AbortController();
-        const signal =
-            opts?.signal != null
-                ? AbortSignal.any([raceController.signal, opts.signal])
-                : raceController.signal;
-        try {
-            const invoice = await firstResolvedPreferring(
-                [
-                    fetchLnurl(p, amountSat, {
-                        signal,
-                        timeoutMs: opts?.timeoutMs,
-                    }),
-                    import("./dnssec/bip353.ts").then((m) =>
-                        m.fetchBip353(p, amountSat, {
-                            dnsOverHttps: opts?.dnsOverHttps,
-                            signal,
-                            timeoutMs: opts?.timeoutMs,
-                        }),
-                    ),
-                ],
-                isLnurlAmountError,
-            );
-            return { invoice, type: decodeInvoice(invoice).type };
-        } finally {
-            raceController.abort(new Error("resolution race settled"));
-        }
-    }
-
+    // SwapSha: a Lightning address resolves through LNURL only, which
+    // contacts just the address's own domain. Upstream also raced a BIP-353
+    // DNS lookup through a DNS-over-HTTPS resolver (D54).
     if (isLnurl(p)) {
         const invoice = await fetchLnurl(p, amountSat, {
             signal: opts?.signal,

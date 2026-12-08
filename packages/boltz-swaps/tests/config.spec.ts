@@ -1,7 +1,6 @@
 import {
     type BoltzSwapsConfigInput,
     getBoltzSwapsConfig,
-    getDnsOverHttps,
     setBoltzSwapsConfig,
 } from "boltz-swaps/config";
 import { afterEach, describe, expect, test } from "vitest";
@@ -26,46 +25,22 @@ describe("boltz-swaps config defaults", () => {
             "https://provider.example",
         );
     });
-});
 
-describe("getDnsOverHttps", () => {
-    afterEach(() => {
-        setBoltzSwapsConfig({});
-    });
-
-    test("defaults to the Cloudflare DNS-over-HTTPS resolver", () => {
-        setBoltzSwapsConfig({});
-
-        expect(getDnsOverHttps()).toBe("https://1.1.1.1/dns-query");
-    });
-
-    test("returns a configured override", () => {
-        setBoltzSwapsConfig({
-            dnsOverHttps: "https://doh.example/dns-query",
-        });
-
-        expect(getDnsOverHttps()).toBe("https://doh.example/dns-query");
-    });
-
-    test("keeps an empty-string override (nullish coalescing, not truthiness)", () => {
-        setBoltzSwapsConfig({ dnsOverHttps: "" });
-
-        expect(getDnsOverHttps()).toBe("");
-    });
-
-    test("re-reads a live getter on every call", () => {
-        let current = "https://first.example/dns-query";
+    test("re-reads a live API URL getter on every call", () => {
+        let current = "https://first.example";
         const input: BoltzSwapsConfigInput = {
-            get dnsOverHttps() {
+            get boltzApiUrl() {
                 return current;
             },
         };
         setBoltzSwapsConfig(input);
 
-        expect(getDnsOverHttps()).toBe("https://first.example/dns-query");
+        expect(getBoltzSwapsConfig().boltzApiUrl).toBe("https://first.example");
 
-        current = "https://second.example/dns-query";
+        current = "https://second.example";
 
-        expect(getDnsOverHttps()).toBe("https://second.example/dns-query");
+        expect(getBoltzSwapsConfig().boltzApiUrl).toBe(
+            "https://second.example",
+        );
     });
 });

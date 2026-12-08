@@ -308,7 +308,7 @@ const CreateButton = () => {
 
         log.info(
             fetchingLnurl
-                ? "Resolving invoice for LNURL or BIP-353"
+                ? "Resolving invoice for LNURL"
                 : "Resolving invoice for bolt12 offer",
             destination,
         );

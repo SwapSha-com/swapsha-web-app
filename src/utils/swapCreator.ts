@@ -33,7 +33,7 @@ export type SwapBaseData = {
     refundTx?: string;
     lockupTx?: string;
 
-    // Original user input (Lightning address/LNURL/BIP353/BOLT12) before resolution
+    // Original user input (Lightning address/LNURL/BOLT12) before resolution
     originalDestination?: string;
 };
 

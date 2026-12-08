@@ -6,7 +6,8 @@ import type { Asset } from "./types.ts";
 // SwapSha: the Ethereum, Solana, Tron and bridge settings (gas sponsor, gas
 // top-up, CCTP and LayerZero endpoints, slippage) are gone with that code
 // (D52), and so is the status-source setting, which only the removed
-// all-in-one client read.
+// all-in-one client read. The DNS-over-HTTPS setting went with the BIP-353
+// lookups (D54).
 export interface BoltzSwapsConfig<A extends string = string> {
     assets: Record<A, Asset>;
     // Resolved provider API base URL (after clearnet/onion switching). The
@@ -23,10 +24,6 @@ export interface BoltzSwapsConfig<A extends string = string> {
     // When true, cooperative-signature endpoints throw before sending.
     // Should only be used for testing.
     cooperativeDisabled?: boolean;
-
-    // DNS-over-HTTPS resolver endpoint used for BIP-353 DNSSEC proofs.
-    // Defaults to Cloudflare.
-    dnsOverHttps?: string;
 }
 
 // Loose input shape accepted by `setBoltzSwapsConfig`. Missing fields fall
@@ -56,12 +53,7 @@ const mergeWithDefaults = <A extends string>(
         enumerable: true,
         get: () => input.boltzApiUrl ?? DEFAULT_API_URL,
     });
-    for (const key of [
-        "referral",
-        "cooperativeDisabled",
-        "network",
-        "dnsOverHttps",
-    ] as const) {
+    for (const key of ["referral", "cooperativeDisabled", "network"] as const) {
         Object.defineProperty(merged, key, {
             enumerable: true,
             get: () => input[key],
@@ -90,8 +82,3 @@ export const isCooperativeDisabled = (): boolean =>
 
 export const getConfiguredNetwork = (): "mainnet" | "testnet" | "regtest" =>
     getBoltzSwapsConfig().network ?? "mainnet";
-
-const DEFAULT_DNS_OVER_HTTPS = "https://1.1.1.1/dns-query";
-
-export const getDnsOverHttps = (): string =>
-    getBoltzSwapsConfig().dnsOverHttps ?? DEFAULT_DNS_OVER_HTTPS;

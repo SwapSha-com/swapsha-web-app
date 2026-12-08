@@ -1,23 +1,52 @@
-# Boltz Web App
+# SwapSha swap page
 
-This is the source of the official Boltz Web App served at
-[boltz.exchange](https://boltz.exchange/). It enables **non-custodial** swaps
-between different Bitcoin layers.
+The web page for [SwapSha](https://swapsha.com): swaps between BTC on the
+BLAKE2b chain and Spamcoin on the SHA-256 chain, on-chain both ways, and with
+BTC Lightning on one side.
 
-## Documentation
+SwapSha is in development and being tested on testnet4. Do not use it with funds
+you are not prepared to lose.
 
-We encourage our technical users to check the code and run the web app locally
-from source following
-[these instructions](https://docs.boltz.exchange/v/web-app/) in our docs.
+The page is a client of one swap provider: by default the SwapSha install that
+serves it, or another provider's API. It is a fork of the
+[Boltz web app](https://github.com/BoltzExchange/boltz-web-app) (v2.2.1), with
+everything outside SwapSha's two chains removed.
 
-## Resources
+## Run it locally
 
-- Get Help: [Support Center](https://support.boltz.exchange/hc/center/)
-- Read the Docs: [Docs Home](https://docs.boltz.exchange/)
-- Read our Blog: [Substack](https://blog.boltz.exchange/)
-- Follow us: [X/Twitter](https://twitter.com/Boltzhq) |
-  [Nostr](https://primal.net/p/nprofile1qqsqcdcltmv4qanpx3p7svcufdsg9rkk00x7l2sknra4e6whkv59l7clgcdzj)
-- Open a Lightning channel with us:
-  [CLN](https://amboss.space/node/02d96eadea3d780104449aca5c93461ce67c1564e2e1d73225fa67dd3b997a6018)
-  |
-  [LND](https://amboss.space/node/026165850492521f4ac8abd9bd8088123446d126f648ca35e60f88177dc149ceb2)&#x20;
+You need [Bun](https://bun.sh).
+
+```sh
+bun install
+```
+
+Create `.env.local` with the provider's API address and network, for example:
+
+```sh
+VITE_SWAPSHA_API_URL=https://192.168.1.10:54238
+VITE_SWAPSHA_NETWORK=mainnet
+```
+
+Then start the page:
+
+```sh
+bun run start:swapsha
+```
+
+and open http://localhost:5173/.
+
+## Checks
+
+```sh
+bun run tsc
+bun run lint
+bun run lint:style
+bun run test
+```
+
+## License
+
+AGPL-3.0, as upstream (see `LICENSE`). The bundled swap library in
+`packages/boltz-swaps` is MIT. If you serve a modified copy of this page, the
+AGPL asks you to offer its source to the people using it; the page footer links
+the commit it was built from.

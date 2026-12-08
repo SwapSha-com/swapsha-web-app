@@ -8,11 +8,14 @@ WORKDIR /app
 COPY . .
 RUN bun ci --ignore-scripts
 
+# SwapSha: one page config (src/configs/swapsha.ts). The provider API URL and
+# network come from VITE_SWAPSHA_API_URL and VITE_SWAPSHA_NETWORK at build
+# time; with no API URL the page talks to the origin that serves it.
 ARG NETWORK=mainnet
+ENV VITE_SWAPSHA_NETWORK=$NETWORK
 
-RUN bun --filter boltz-swaps generate
-RUN bun run $NETWORK
-RUN if [ "$NETWORK" = "pro" ]; then bun run build:pro; else bun run build:regular; fi
+RUN bun run swapsha
+RUN bun run build:regular
 
 FROM scratch AS output
 

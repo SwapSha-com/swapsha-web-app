@@ -1,7 +1,7 @@
 {
-    "name": "boltz-frontend",
-    "version": "2.2.1",
-    "description": "Boltz Exchange, Atomic Swaps, Web App",
+    "name": "swapsha-web-app",
+    "version": "0.1.0",
+    "description": "SwapSha swap page: swaps between BTC on the BLAKE2b chain and Spamcoin on the SHA-256 chain",
     "workspaces": {
         "packages": [
             "packages/*"
@@ -32,17 +32,13 @@
         "swapsha": "cp src/configs/swapsha.ts src/config.ts",
         "start:swapsha": "bun run swapsha && vite",
         "postinstall": "bun run swapsha",
-        "prettier": "bunx prettier --cache src public tests docs .github packages *.ts *.mjs *.json *.html README.md",
+        "prettier": "bunx prettier --cache src public tests .github packages *.ts *.mjs *.json *.html README.md",
         "prettier:write": "bun run prettier -- --write",
         "prettier:check": "bun run prettier -- --check",
         "check": "bun run prettier:write && bun run lint -- --fix && bun run lint:style -- --fix && bun run tsc",
         "tsc": "node node_modules/typescript7/bin/tsc",
         "lint": "eslint --max-warnings 0 --cache .",
         "lint:style": "stylelint --max-warnings 0 'src/**/*.scss'",
-        "changelog": "git-cliff -o CHANGELOG.md",
-        "docs:dev": "vitepress dev docs",
-        "docs:build": "vitepress build docs",
-        "docs:preview": "vitepress preview docs",
         "optimize:assets": "bun run optimize-assets.mjs",
         "check:assets": "bun run check-assets.mjs"
     },
@@ -61,7 +57,6 @@
         "eslint": "^9.39.4",
         "eslint-plugin-import-x": "^4.17.1",
         "eslint-plugin-solid": "^0.14.5",
-        "git-cliff": "^2.13.1",
         "globals": "^17.7.0",
         "jsdom": "^29.1.1",
         "magic-string": "^0.30.21",
@@ -79,8 +74,6 @@
         "vite-plugin-node-polyfills": "^0.28.0",
         "vite-plugin-solid": "^2.11.12",
         "vite-plugin-wasm": "^3.6.0",
-        "vitepress": "^1.6.4",
-        "vitepress-plugin-llms": "^1.13.2",
         "vitest": "catalog:"
     },
     "dependencies": {

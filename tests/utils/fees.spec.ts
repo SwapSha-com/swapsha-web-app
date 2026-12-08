@@ -1,5 +1,5 @@
 import { Explorer } from "boltz-swaps/types";
-import { beforeEach, vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 
 import { config } from "../../src/config";
 import { BTC } from "../../src/consts/Assets";
@@ -19,8 +19,19 @@ vi.mock("../../src/utils/blockchain", () => ({
 
 describe("fees", () => {
     describe("getFeeEstimationsFailover", () => {
+        // SwapSha has no block explorers configured yet (B4), so these tests
+        // give BTC one of their own.
+        const configuredApis = config.assets![BTC].blockExplorerApis;
+
         beforeEach(() => {
             vi.clearAllMocks();
+            config.assets![BTC].blockExplorerApis = [
+                { id: Explorer.Esplora, normal: "https://esplora.example" },
+            ];
+        });
+
+        afterEach(() => {
+            config.assets![BTC].blockExplorerApis = configuredApis;
         });
 
         test("should prefer Boltz API", async () => {

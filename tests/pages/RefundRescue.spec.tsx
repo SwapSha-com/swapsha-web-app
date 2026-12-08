@@ -160,7 +160,7 @@ describe("mapSwap", () => {
             type: SwapType.Submarine,
             from: BTC,
             to: SHA256,
-            refundDetails: { ...baseDetails, blindingKey: "deadbeef" },
+            refundDetails: baseDetails,
         };
 
         const mapped = mapSwap(swap);
@@ -170,7 +170,6 @@ describe("mapSwap", () => {
             assetReceive: SHA256,
             version: OutputType.Taproot,
             address: baseDetails.lockupAddress,
-            blindingKey: "deadbeef",
             swapTree: tree,
             refundPrivateKeyIndex: baseDetails.keyIndex,
             claimPublicKey: baseDetails.serverPublicKey,

@@ -1,22 +1,11 @@
-import { weiToSatoshi } from "boltz-swaps/evm";
 import { SwapType } from "boltz-swaps/types";
-import {
-    type Accessor,
-    Show,
-    createEffect,
-    createMemo,
-    createResource,
-    onMount,
-} from "solid-js";
+import { type Accessor, Show, createEffect, onMount } from "solid-js";
 
 import { config } from "../config";
 import { LBTC } from "../consts/Assets";
 import { useCreateContext } from "../context/Create";
 import { useGlobalContext } from "../context/Global";
-import { useWeb3Signer } from "../context/Web3";
 import { isConfidentialAddress } from "../utils/compat";
-import { GasAbstractionType } from "../utils/swapCreator";
-import { getClaimAddress } from "./CreateButton";
 import FeesCollapse from "./FeesCollapse";
 import Denomination from "./settings/Denomination";
 
@@ -25,8 +14,6 @@ const ppmFactor = 10_000;
 // When sending to an unconfidential address, we need to add an extra
 // confidential OP_RETURN output with 1 sat inside
 export const unconfidentialExtra = 5;
-
-const gasAbstractionExtraGasCost = 157_000n;
 
 export const getFeeHighlightClass = (
     fee: number,
@@ -77,8 +64,7 @@ export const RoutingFee = () => {
 };
 
 const Fees = () => {
-    const { t, pairs, fetchPairs, notify, fetchRegularPairs } =
-        useGlobalContext();
+    const { pairs, fetchPairs, fetchRegularPairs } = useGlobalContext();
     const {
         pair,
         setMaximum,
@@ -88,55 +74,13 @@ const Fees = () => {
         setBoltzFee,
         onchainAddress,
         addressValid,
-        getGasToken,
     } = useCreateContext();
-    const { signer, getGasAbstractionSigner } = useWeb3Signer();
 
-    const assetSend = () => pair().fromAsset;
     const assetReceive = () => pair().toAsset;
 
-    const gasAbstractionTrigger = createMemo(() => {
-        return {
-            signer: signer(),
-            assetReceive: assetReceive(),
-            assetSend: assetSend(),
-        };
-    });
-    const [gasAbstractionExtraCost] = createResource(
-        gasAbstractionTrigger,
-        async ({ signer, assetReceive, assetSend }) => {
-            if (signer === undefined) {
-                return 0;
-            }
-
-            const { gasAbstraction, gasPrice } = await getClaimAddress(
-                () => assetReceive,
-                () => assetSend,
-                () => signer,
-                onchainAddress,
-                getGasAbstractionSigner,
-                getGasToken(),
-            );
-            switch (gasAbstraction.claim) {
-                case GasAbstractionType.RifRelay:
-                    notify("success", t("rif_extra_fee"));
-                    return Number(
-                        weiToSatoshi(gasPrice * gasAbstractionExtraGasCost),
-                    );
-
-                case GasAbstractionType.None:
-                case GasAbstractionType.Signer:
-                    return 0;
-            }
-        },
-        { initialValue: 0 },
-    );
-
     createEffect(() => {
-        // Updating the miner fee with "setMinerFee(minerFee() + gasAbstractionExtraCost())"
-        // causes an endless loop of triggering the effect again
         const updateMinerFee = (fee: number) => {
-            setMinerFee(fee + gasAbstractionExtraCost());
+            setMinerFee(fee);
         };
 
         if (!pairs()) {

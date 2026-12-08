@@ -1,15 +1,13 @@
 import { useNavigate } from "@solidjs/router";
 import BigNumber from "bignumber.js";
-import { bridgeRegistry } from "boltz-swaps/bridge";
 import {
     type ChainPairTypeTaproot,
     fetchBip21Invoice,
 } from "boltz-swaps/client";
 import { isLnurlAmountError } from "boltz-swaps/errors";
-import { isKnownTokenAddress } from "boltz-swaps/evm";
 import { InvoiceType, decodeInvoice } from "boltz-swaps/invoice";
 import { resolveInvoice } from "boltz-swaps/resolveInvoice";
-import { SwapPosition, SwapType } from "boltz-swaps/types";
+import { SwapType } from "boltz-swaps/types";
 import log from "loglevel";
 import {
     type Accessor,
@@ -19,71 +17,37 @@ import {
     on,
 } from "solid-js";
 
-import {
-    BTC,
-    LBTC,
-    LN,
-    RBTC,
-    getBridgeKind,
-    getCanonicalAsset,
-    getRouteViaAsset,
-    isEvmAsset,
-} from "../consts/Assets";
-import { Side } from "../consts/Enums";
+import { BTC, LN, btcChains } from "../consts/Assets";
 import type { ButtonLabelParams } from "../consts/Types";
 import { useCreateContext } from "../context/Create";
 import { useGlobalContext } from "../context/Global";
-import {
-    type Signer,
-    customDerivationPathRdns,
-    useWeb3Signer,
-} from "../context/Web3";
 import type { DictKey } from "../i18n/i18n";
-import { GasNeededToClaim, getSmartWalletAddress } from "../rif/Signer";
-import Pair, {
-    type CreationData,
-    type EncodedHop,
-    toDexAmount,
-} from "../utils/Pair";
+import Pair from "../utils/Pair";
 import { calculateSendAmount } from "../utils/calculate";
-import { canCommitSubmarineSendAmount } from "../utils/commitmentSwap";
 import { validateAddress as validateOnchainAddress } from "../utils/compat";
 import {
     btcToSat,
     formatAmount,
-    formatAssetAmountForLog,
     formatDenomination,
     formatSwapAmountForLog,
 } from "../utils/denomination";
 import { formatError } from "../utils/errors";
 import { handleCreateSwapError } from "../utils/handleCreateSwapError";
-import type { HardwareSigner } from "../utils/hardware/HardwareSigner";
 import { getDestinationAddress, getPair } from "../utils/helper";
 import { getAssetByBip21Prefix } from "../utils/invoice";
 import { findMagicRoutingHint } from "../utils/magicRoutingHint";
-import { estimateFeesPerGas } from "../utils/provider";
-import { gasTopUpSupported } from "../utils/quoter";
 import { canSendAsset } from "../utils/selectableAsset";
 import {
-    type BridgeDetail,
     type ChainSwap,
-    type DexDetail,
     type GasAbstraction,
     GasAbstractionType,
     type ReverseSwap,
     type SubmarineSwap,
-    type SwapMetadataFactory,
     createChain,
-    createCommitmentSwap,
     createReverse,
     createSubmarine,
 } from "../utils/swapCreator";
-import {
-    type SwapMetadataSource,
-    buildSwapMetadataPayload,
-    encryptSwapMetadata,
-    patchEncryptedSwapMetadata,
-} from "../utils/swapMetadata";
+import { patchEncryptedSwapMetadata } from "../utils/swapMetadata";
 import { validateResponse } from "../utils/validation";
 import LoadingSpinner from "./LoadingSpinner";
 import { getMagicRoutingHintSavedFees } from "./OptimizedRoute";
@@ -100,155 +64,20 @@ const userErrorLabelKeys = new Set<DictKey>([
     "max_amount_destination",
 ]);
 
-const buildBridgeDetail = (
-    asset: string,
-    position: SwapPosition,
-    sourceAmount?: BigNumber,
-): BridgeDetail | undefined => {
-    const route =
-        position === SwapPosition.Pre
-            ? bridgeRegistry.getPreRoute(asset)
-            : bridgeRegistry.getPostRoute(asset);
-    if (route === undefined) {
-        return undefined;
-    }
-
-    const driver = bridgeRegistry.getDriverForAsset(asset);
-    if (driver === undefined) {
-        return undefined;
-    }
-
-    const bridge = driver.getRoutePosition(route, position);
-    if (position !== SwapPosition.Pre || sourceAmount === undefined) {
-        return bridge;
-    }
-
-    return {
-        ...bridge,
-        sourceAmount: sourceAmount.toFixed(0),
-    };
-};
-
-export const buildDexDetail = (
-    hops: EncodedHop[],
-    position: SwapPosition | undefined,
-    sendAmount: BigNumber,
-    receiveAmount: BigNumber,
-    sourceAmount?: BigNumber,
-): DexDetail | undefined => {
-    if (position === undefined) {
-        return undefined;
-    }
-
-    const dex = {
-        hops,
-        position,
-        quoteAmount:
-            position === SwapPosition.Post
-                ? Number(receiveAmount)
-                : Number(sendAmount),
-    };
-
-    if (position !== SwapPosition.Pre || sourceAmount === undefined) {
-        return dex;
-    }
-
-    return {
-        ...dex,
-        sourceAmount: toDexAmount(sourceAmount, hops[0].from).toString(),
-    };
-};
-
-const getLockupGasAbstraction = (assetSend: string): GasAbstractionType => {
-    const asset = getCanonicalAsset(assetSend);
-    if (isEvmAsset(asset) && asset !== RBTC) {
-        return GasAbstractionType.Signer;
-    }
-
-    return GasAbstractionType.None;
-};
-
-export const getClaimAddress = async (
-    assetReceive: Accessor<string>,
-    assetSend: Accessor<string>,
-    signer: Accessor<Signer | undefined>,
+// SwapSha: on-chain claims go straight to the address the user entered. No
+// gas abstraction, smart wallets, DEX hops or bridges (D52).
+export const getClaimAddress = (
     onchainAddress: Accessor<string>,
-    getGasAbstractionSigner: (asset: string) => Signer,
-    getGasToken: boolean | undefined,
-): Promise<{
+): {
     gasAbstraction: GasAbstraction;
-    gasPrice: bigint;
     claimAddress: string;
-}> => {
-    const lockupGasAbstraction = getLockupGasAbstraction(assetSend());
-
-    if (assetReceive() === RBTC && signer() !== undefined) {
-        const activeSigner = signer()!;
-        const [balance, gasPrice] = await Promise.all([
-            activeSigner.provider.getBalance({
-                address: activeSigner.address,
-            }),
-            estimateFeesPerGas(activeSigner.provider).then(
-                (data) => data.gasPrice ?? 0n,
-            ),
-        ]);
-        log.debug("RSK balance", formatAssetAmountForLog(balance, RBTC));
-
-        const balanceNeeded = gasPrice * GasNeededToClaim;
-        log.debug(
-            "RSK balance needed",
-            formatAssetAmountForLog(balanceNeeded, RBTC),
-        );
-
-        if (balance <= balanceNeeded) {
-            log.info("Using RIF smart wallet as claim address");
-            return {
-                gasPrice,
-                gasAbstraction: {
-                    lockup: lockupGasAbstraction,
-                    claim: GasAbstractionType.RifRelay,
-                },
-                claimAddress: (await getSmartWalletAddress(activeSigner))
-                    .address,
-            };
-        }
-
-        log.info("RIF smart wallet not needed");
-    }
-
-    if (
-        (isEvmAsset(assetReceive()) ||
-            getBridgeKind(assetReceive()) !== undefined) &&
-        assetReceive() !== RBTC
-    ) {
-        const canonicalReceiveAsset = getCanonicalAsset(assetReceive());
-        const gasSigner = getGasAbstractionSigner(canonicalReceiveAsset);
-        log.debug("Using gas abstraction signer", gasSigner.address);
-        return {
-            gasPrice: 0n,
-            gasAbstraction: {
-                lockup: lockupGasAbstraction,
-                claim: GasAbstractionType.Signer,
-            },
-            claimAddress:
-                getBridgeKind(assetReceive()) === undefined &&
-                getRouteViaAsset(assetReceive()) === undefined &&
-                !getGasToken
-                    ? onchainAddress()
-                    : gasSigner.address,
-        };
-    }
-
-    log.debug("Using no gas abstraction");
-    return {
-        gasPrice: 0n,
-        gasAbstraction: {
-            lockup: lockupGasAbstraction,
-            claim: GasAbstractionType.None,
-        },
-        claimAddress: onchainAddress(),
-    };
-};
+} => ({
+    gasAbstraction: {
+        lockup: GasAbstractionType.None,
+        claim: GasAbstractionType.None,
+    },
+    claimAddress: onchainAddress(),
+});
 
 const CreateButton = () => {
     const navigate = useNavigate();
@@ -269,7 +98,6 @@ const CreateButton = () => {
     const {
         pair,
         setPair,
-        getGasToken,
         invoice,
         lnurl,
         onchainAddress,
@@ -297,14 +125,6 @@ const CreateButton = () => {
         quoteError,
         setAmountChanged,
     } = useCreateContext();
-    const {
-        signer,
-        connectedWallet,
-        providers,
-        getEtherSwap,
-        getErc20Swap,
-        getGasAbstractionSigner,
-    } = useWeb3Signer();
 
     const [buttonDisable, setButtonDisable] = createSignal(false);
     const [loading, setLoading] = createSignal(false);
@@ -330,13 +150,7 @@ const CreateButton = () => {
     const assetSend = () => pair().fromAsset;
     const assetReceive = () => pair().toAsset;
     const deferredInvoiceDestination = () => lnurl() || bolt12Offer();
-    const canCreateCommitmentSwap = () =>
-        canCommitSubmarineSendAmount(pair(), amountChanged()) &&
-        amountValid() &&
-        invoiceError() === undefined &&
-        (invoice() === "" || deferredInvoiceDestination() !== undefined);
-    const canCreateSwap = () =>
-        valid() || validWayToFetchInvoice() || canCreateCommitmentSwap();
+    const canCreateSwap = () => valid() || validWayToFetchInvoice();
     const getSwapCreationLogContext = (
         claimAddress?: string,
         gasAbstraction?: GasAbstraction,
@@ -350,7 +164,6 @@ const CreateButton = () => {
         claimAddress,
         gasAbstraction,
         originalDestination: originalDestination(),
-        getGasToken: getGasToken(),
         hasInvoice: Boolean(invoice()),
         hasLnurl: Boolean(lnurl()),
         hasBolt12Offer: Boolean(bolt12Offer()),
@@ -396,9 +209,7 @@ const CreateButton = () => {
                 }
 
                 const isChainSwapWithZeroAmount = () =>
-                    swapType() === SwapType.Chain &&
-                    !isEvmAsset(assetSend()) &&
-                    sendAmount().isZero();
+                    swapType() === SwapType.Chain && sendAmount().isZero();
 
                 const isSubmarineSwapInvoiceValid = () =>
                     swapType() === SwapType.Submarine && !invoiceError();
@@ -418,10 +229,8 @@ const CreateButton = () => {
 
                 const shouldShowAmountError = () =>
                     !amountValid() &&
-                    // Chain swaps with 0-amount that do not have RBTC as sending asset
-                    // can skip this check
+                    // Chain swaps with 0-amount can skip this check
                     !isChainSwapWithZeroAmount() &&
-                    !canCreateCommitmentSwap() &&
                     (isSubmarineSwapInvoiceValid() ||
                         swapType() !== SwapType.Submarine) &&
                     !(sendAmount().isZero() && hasInvalidDestinationInput());
@@ -477,10 +286,6 @@ const CreateButton = () => {
                         return;
                     }
                 } else {
-                    if (canCreateCommitmentSwap()) {
-                        setButtonLabel({ key: "create_swap" });
-                        return;
-                    }
                     if (validWayToFetchInvoice()) {
                         setButtonLabel({ key: "create_swap" });
                         return;
@@ -586,61 +391,6 @@ const CreateButton = () => {
     ): Promise<boolean> => {
         try {
             let data!: SubmarineSwap | ReverseSwap | ChainSwap;
-            let dex: SwapMetadataSource["dex"];
-            let bridge: SwapMetadataSource["bridge"];
-            const buildRouteDetails = (
-                creationData?: Pick<CreationData, "hops" | "hopsPosition">,
-            ) => {
-                const sourceAmount =
-                    amountChanged() === Side.Send ? sendAmount() : undefined;
-                bridge =
-                    buildBridgeDetail(
-                        assetSend(),
-                        SwapPosition.Pre,
-                        sourceAmount,
-                    ) ?? buildBridgeDetail(assetReceive(), SwapPosition.Post);
-                dex =
-                    creationData?.hops !== undefined &&
-                    creationData?.hopsPosition !== undefined
-                        ? buildDexDetail(
-                              creationData.hops,
-                              creationData.hopsPosition,
-                              // Full route amounts: creationData holds the Boltz
-                              // leg only, which is the intermediate asset for a
-                              // routed swap. Consumers of quoteAmount compare it
-                              // against the final DEX output (post) or display it
-                              // as the amount the user sent (pre).
-                              sendAmount(),
-                              receiveAmount(),
-                              // If the bridge is involved, the source amount is already
-                              // persisted on the bridge and isn't involved in the DEX quote.
-                              bridge === undefined ? sourceAmount : undefined,
-                          )
-                        : undefined;
-            };
-
-            const buildCreationMetadata: SwapMetadataFactory = async (
-                preimageHash,
-            ) => {
-                const payload = buildSwapMetadataPayload({
-                    dex,
-                    bridge,
-                    originalDestination:
-                        dex !== undefined || bridge !== undefined
-                            ? getOriginalDestination()
-                            : undefined,
-                });
-                const mnemonic = rescueFile()?.mnemonic;
-                if (payload === undefined || mnemonic === undefined) {
-                    return undefined;
-                }
-
-                return await encryptSwapMetadata(mnemonic, {
-                    ...payload,
-                    preimageHash,
-                });
-            };
-
             switch (swapType()) {
                 case SwapType.Submarine: {
                     const createSubmarineSwap = async () => {
@@ -651,13 +401,6 @@ const CreateButton = () => {
                         if (creationData === undefined) {
                             throw new Error("missing swap creation data");
                         }
-                        buildRouteDetails(creationData);
-                        const refundAddress =
-                            bridge?.position === SwapPosition.Pre
-                                ? getGasAbstractionSigner(
-                                      bridge.destinationAsset,
-                                  ).address
-                                : undefined;
                         data = await createSubmarine(
                             creationData.from,
                             creationData.to,
@@ -668,8 +411,6 @@ const CreateButton = () => {
                             gasAbstraction,
                             newKey,
                             originalDestination(),
-                            buildCreationMetadata,
-                            refundAddress,
                         );
                     };
 
@@ -792,7 +533,6 @@ const CreateButton = () => {
                         if (mrhRescue === null) {
                             throw new Error("missing rescue file");
                         }
-                        buildRouteDetails();
                         const chainSwap = await createChain(
                             assetSend(),
                             bip21Asset,
@@ -804,7 +544,6 @@ const CreateButton = () => {
                             mrhRescue,
                             newKey,
                             originalDestination(),
-                            buildCreationMetadata,
                         );
 
                         data = {
@@ -843,7 +582,6 @@ const CreateButton = () => {
                     if (rescue === null) {
                         throw new Error("missing rescue file");
                     }
-                    buildRouteDetails(creationData);
                     data = await createReverse(
                         creationData.from,
                         creationData.to,
@@ -855,7 +593,6 @@ const CreateButton = () => {
                         rescue,
                         newKey,
                         getOriginalDestination(),
-                        buildCreationMetadata,
                     );
                     break;
                 }
@@ -872,7 +609,6 @@ const CreateButton = () => {
                     if (rescue === null) {
                         throw new Error("missing rescue file");
                     }
-                    buildRouteDetails(creationData);
                     data = await createChain(
                         creationData.from,
                         creationData.to,
@@ -884,19 +620,13 @@ const CreateButton = () => {
                         rescue,
                         newKey,
                         getOriginalDestination(),
-                        buildCreationMetadata,
                     );
                     break;
                 }
             }
 
             try {
-                await validateResponse(
-                    data,
-                    deriveKey,
-                    getEtherSwap,
-                    getErc20Swap,
-                );
+                await validateResponse(data, deriveKey);
             } catch (e) {
                 const error = e instanceof Error ? e : new Error(String(e));
                 log.error(
@@ -915,26 +645,7 @@ const CreateButton = () => {
                 ),
             });
 
-            const storedSwap = {
-                ...data,
-                getGasToken: getGasToken(),
-                dex,
-                bridge,
-                signer:
-                    // We do not have to commit to a signer when creating submarine swaps
-                    swapType() !== SwapType.Submarine
-                        ? (signer()?.address ?? connectedWallet()?.address)
-                        : undefined,
-                derivationPath:
-                    swapType() !== SwapType.Submarine &&
-                    signer() !== undefined &&
-                    customDerivationPathRdns.includes(signer()!.rdns)
-                        ? (
-                              providers()[signer()!.rdns]
-                                  .provider as unknown as HardwareSigner
-                          ).getDerivationPath()
-                        : undefined,
-            };
+            const storedSwap = { ...data };
 
             await setSwapStorage(storedSwap);
             await patchEncryptedSwapMetadata(storedSwap, rescueFile());
@@ -973,95 +684,20 @@ const CreateButton = () => {
         }
     };
 
-    const createLocalCommitmentSwap = async () => {
-        const creationData = await pair().creationData(
-            sendAmount(),
-            pair().minerFees,
-        );
-        if (creationData === undefined) {
-            throw new Error("missing swap creation data");
-        }
-        if (
-            creationData.hopsPosition !== SwapPosition.Pre ||
-            creationData.hops.length === 0
-        ) {
-            throw new Error("commitment swap requires a pre-swap DEX route");
-        }
-
-        const { gasAbstraction } = await getClaimAddress(
-            assetReceive,
-            assetSend,
-            signer,
-            onchainAddress,
-            getGasAbstractionSigner,
-            getGasToken(),
-        );
-
-        const dex = buildDexDetail(
-            creationData.hops,
-            SwapPosition.Pre,
-            sendAmount(),
-            BigNumber(0),
-            sendAmount(),
-        );
-        const bridge = buildBridgeDetail(
-            assetSend(),
-            SwapPosition.Pre,
-            sendAmount(),
-        );
-        if (pair().hasPreBridge && bridge === undefined) {
-            throw new Error("missing pre-bridge details for commitment swap");
-        }
-
-        const commitmentSwap = createCommitmentSwap(
-            creationData.from,
-            creationData.to,
-            assetReceive(),
-            assetSend(),
-            sendAmount(),
-            gasAbstraction,
-            dex,
-            bridge,
-            deferredInvoiceDestination(),
-        );
-
-        await setSwapStorage({
-            ...commitmentSwap,
-            getGasToken: getGasToken(),
-        });
-        navigate("/swap/" + commitmentSwap.id);
-    };
-
     const buttonClick = async () => {
         setLoading(true);
         try {
-            if (canCreateCommitmentSwap()) {
-                await createLocalCommitmentSwap();
-                return;
-            }
-
             if (validWayToFetchInvoice()) {
                 if (!(await fetchInvoice())) {
                     return;
                 }
             }
 
-            const { gasAbstraction, claimAddress } = await getClaimAddress(
-                assetReceive,
-                assetSend,
-                signer,
-                onchainAddress,
-                getGasAbstractionSigner,
-                getGasToken(),
-            );
-
-            if (isKnownTokenAddress(assetReceive(), onchainAddress())) {
-                showInvalidAddress(assetReceive());
-                return;
-            }
+            const { gasAbstraction, claimAddress } =
+                getClaimAddress(onchainAddress);
 
             if (
-                (assetReceive() === BTC || assetReceive() === LBTC) &&
+                btcChains.includes(assetReceive()) &&
                 !validateOnchainAddress(assetReceive(), claimAddress)
             ) {
                 showInvalidAddress(assetReceive());
@@ -1069,8 +705,6 @@ const CreateButton = () => {
             }
 
             if (!valid()) return;
-
-            log.debug("Creating with EVM address", claimAddress);
 
             await createSwap(claimAddress, gasAbstraction);
         } catch (e) {
@@ -1100,12 +734,9 @@ const CreateButton = () => {
                 buttonDisable() ||
                 loading() ||
                 quoteLoading() ||
-                (gasTopUpSupported(assetReceive()) &&
-                    getGasToken() === undefined) ||
                 (onchainAddress() === "" &&
                     invoice() === "" &&
-                    deferredInvoiceDestination() === undefined &&
-                    !canCreateCommitmentSwap())
+                    deferredInvoiceDestination() === undefined)
             }
             onClick={buttonClick}>
             {(pairsLoading() ||

@@ -8,14 +8,6 @@ import { ECPair } from "../../src/utils/ecpair";
 import { validateResponse } from "../../src/utils/validation";
 
 describe("validate responses", () => {
-    const getEtherSwap = (code: string) => {
-        const getDeployedCode = vi.fn().mockResolvedValue(code);
-        return vi.fn(() => ({
-            getDeployedCode,
-            address: "0x0000000000000000000000000000000000000000" as const,
-        }));
-    };
-
     beforeAll(() => {
         log.disableAll();
     });
@@ -100,16 +92,9 @@ describe("validate responses", () => {
             ${"RBTC invalid contract code"}        | ${false} | ${"not correct"}            | ${{ ...swapBtc, asset: RBTC }}
         `*/
             "$desc",
-            async ({ valid, contractCode, swap }) => {
-                const contract = getEtherSwap(contractCode);
-                const promise = validateResponse(
-                    swap,
-                    () =>
-                        ECPair.fromPrivateKey(
-                            hex.decode(swap.refundPrivateKey),
-                        ),
-                    contract,
-                    contract,
+            async ({ valid, swap }) => {
+                const promise = validateResponse(swap, () =>
+                    ECPair.fromPrivateKey(hex.decode(swap.refundPrivateKey)),
                 );
                 if (valid) {
                     await expect(promise).resolves.toBeUndefined();
@@ -198,14 +183,9 @@ describe("validate responses", () => {
             ${"RBTC invalid contract code"}        | ${false} | ${"not correct"}            | ${{ ...reverseSwapBtc, asset: RBTC }}
         */
             "$desc",
-            async ({ valid, contractCode, swap }) => {
-                const contract = getEtherSwap(contractCode);
-                const promise = validateResponse(
-                    swap,
-                    () =>
-                        ECPair.fromPrivateKey(hex.decode(swap.claimPrivateKey)),
-                    contract,
-                    contract,
+            async ({ valid, swap }) => {
+                const promise = validateResponse(swap, () =>
+                    ECPair.fromPrivateKey(hex.decode(swap.claimPrivateKey)),
                 );
                 if (valid) {
                     await expect(promise).resolves.toBeUndefined();

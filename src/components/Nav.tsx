@@ -100,9 +100,6 @@ const Nav = (props: { network: string; isPro?: boolean }) => {
                     <A href="/history" onClick={() => setHamburger(false)}>
                         {t("history")}
                     </A>
-                    <A href="/products" onClick={() => setHamburger(false)}>
-                        {t("products")}
-                    </A>
                     <Show when={config.supportUrl}>
                         <ExternalLink class="external" href={config.supportUrl}>
                             {t("help")}

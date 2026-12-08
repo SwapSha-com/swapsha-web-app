@@ -1,4 +1,3 @@
-import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { hex } from "@scure/base";
 import { equalBytes } from "@scure/btc-signer/utils.js";
@@ -12,22 +11,13 @@ import {
     swapTree,
 } from "boltz-core";
 import type { ChainSwapDetails } from "boltz-swaps/client";
-import { createAssetProvider } from "boltz-swaps/evm";
 import { decodeInvoice } from "boltz-swaps/invoice";
-import { AssetKind, SwapType } from "boltz-swaps/types";
+import { SwapType } from "boltz-swaps/types";
 import { createMusig, tweakMusig } from "boltz-swaps/utxo";
-import { type Address, keccak256 } from "viem";
 
-import {
-    type AssetType,
-    BTC,
-    LBTC,
-    getKindForAsset,
-    isEvmAsset,
-} from "../consts/Assets";
+import { type AssetType, BTC } from "../consts/Assets";
 import { Denomination, Side } from "../consts/Enums";
 import type { deriveKeyFn } from "../context/Global";
-import { erc20SwapCodeHashes, etherSwapCodeHashes } from "../context/Web3";
 import { decodeAddress } from "./compat";
 import { formatAmountDenomination } from "./denomination";
 import type { ECKeys } from "./ecpair";
@@ -47,48 +37,12 @@ const invalidSendAmountMsg = (expected: number, got: number) =>
 const invalidReceiveAmountMsg = (expected: number, got: number) =>
     `invalid receive amount. Expected ${expected} to be bigger than ${got}`;
 
-type ContractGetter = (asset: string) => { address: Address };
-
-const validateContract = async (
-    getEtherSwap: ContractGetter,
-    getErc20Swap: ContractGetter,
-    asset: string,
-): Promise<void> => {
-    const isEtherSwap = getKindForAsset(asset) === AssetKind.EVMNative;
-
-    const codeHashes = isEtherSwap
-        ? etherSwapCodeHashes()
-        : erc20SwapCodeHashes();
-    if (codeHashes === undefined) {
-        return;
-    }
-
-    const contract = (isEtherSwap ? getEtherSwap(asset) : getErc20Swap(asset))
-        .address;
-    if (contract === undefined) {
-        throw new Error(`missing contract address for asset: ${asset}`);
-    }
-    const code = await createAssetProvider(asset).getCode({
-        address: contract,
-    });
-    if (code === undefined || code === "0x") {
-        throw new Error(`no deployed contract code found for asset: ${asset}`);
-    }
-
-    const hash = keccak256(code);
-
-    if (!codeHashes.includes(hash)) {
-        throw new Error(`invalid contract code hash: ${hash}`);
-    }
-};
-
 const validateAddress = (
     chain: string,
     tree: Types.SwapTree,
     ourKeys: ECKeys,
     theirPublicKey: Uint8Array,
     address: string,
-    blindingKey: string | undefined,
 ): void => {
     const keyAgg = createMusig(ourKeys, theirPublicKey);
     const tweaked = tweakMusig(chain, keyAgg, tree.tree);
@@ -98,21 +52,6 @@ const validateAddress = (
 
     if (!equalBytes(decodedAddress.script, compareScript)) {
         throw new Error("decoded address script mismatch");
-    }
-
-    if (chain === LBTC) {
-        if (!blindingKey) {
-            throw new Error("missing blindingKey for LBTC address validation");
-        }
-        const blindingPrivateKey = hex.decode(blindingKey);
-        const blindingPublicKey = secp256k1.getPublicKey(blindingPrivateKey);
-
-        if (decodedAddress.blindingKey === undefined) {
-            throw new Error("address is missing blinding key");
-        }
-        if (!equalBytes(decodedAddress.blindingKey, blindingPublicKey)) {
-            throw new Error("blinding public key mismatch");
-        }
     }
 };
 
@@ -156,8 +95,6 @@ const validateBip21 = (
 const validateReverse = async (
     swap: ReverseSwap,
     deriveKey: deriveKeyFn,
-    getEtherSwap: ContractGetter,
-    getErc20Swap: ContractGetter,
 ): Promise<void> => {
     const invoiceData = decodeInvoice(swap.invoice);
 
@@ -182,11 +119,6 @@ const validateReverse = async (
         );
     }
 
-    if (isEvmAsset(swap.assetReceive)) {
-        await validateContract(getEtherSwap, getErc20Swap, swap.assetReceive);
-        return;
-    }
-
     // SwapTree
     const tree = SwapTreeSerializer.deserializeSwapTree(swap.swapTree);
 
@@ -203,7 +135,7 @@ const validateReverse = async (
     const theirPublicKey = hex.decode(swap.refundPublicKey);
 
     const compareTree = reverseSwapTree(
-        swap.assetReceive === LBTC,
+        false,
         preimageHash,
         ourKeys.publicKey,
         theirPublicKey,
@@ -220,26 +152,18 @@ const validateReverse = async (
         ourKeys,
         theirPublicKey,
         swap.lockupAddress,
-        swap.blindingKey,
     );
 };
 
 const validateSubmarine = async (
     swap: SubmarineSwap,
     deriveKey: deriveKeyFn,
-    getEtherSwap: ContractGetter,
-    getErc20Swap: ContractGetter,
 ): Promise<void> => {
     // Amounts
     if (swap.expectedAmount !== swap.sendAmount) {
         throw new Error(
             invalidSendAmountMsg(swap.expectedAmount, swap.sendAmount),
         );
-    }
-
-    if (isEvmAsset(swap.assetSend)) {
-        await validateContract(getEtherSwap, getErc20Swap, swap.assetSend);
-        return;
     }
 
     // SwapTree
@@ -257,7 +181,7 @@ const validateSubmarine = async (
     const theirPublicKey = hex.decode(swap.claimPublicKey);
 
     const compareTree = swapTree(
-        swap.assetSend === LBTC,
+        false,
         hex.decode(invoiceData.preimageHash),
         theirPublicKey,
         ourKeys.publicKey,
@@ -275,7 +199,6 @@ const validateSubmarine = async (
         ourKeys,
         theirPublicKey,
         swap.address,
-        swap.blindingKey,
     );
 
     validateBip21(swap.bip21, swap.address, swap.expectedAmount);
@@ -284,8 +207,6 @@ const validateSubmarine = async (
 const validateChainSwap = async (
     swap: ChainSwap,
     deriveKey: deriveKeyFn,
-    getEtherSwap: ContractGetter,
-    getErc20Swap: ContractGetter,
 ): Promise<void> => {
     const preimageHash = sha256(hex.decode(swap.preimage));
 
@@ -311,11 +232,6 @@ const validateChainSwap = async (
             }
         }
 
-        if (isEvmAsset(asset)) {
-            await validateContract(getEtherSwap, getErc20Swap, asset);
-            return;
-        }
-
         const keyIndex =
             side === Side.Send
                 ? swap.refundPrivateKeyIndex
@@ -329,7 +245,7 @@ const validateChainSwap = async (
         const theirPublicKey = hex.decode(details.serverPublicKey);
         const tree = SwapTreeSerializer.deserializeSwapTree(details.swapTree);
         const compareTree = reverseSwapTree(
-            asset === LBTC,
+            false,
             preimageHash,
             side === Side.Send ? theirPublicKey : ourKeys.publicKey,
             side === Side.Send ? ourKeys.publicKey : theirPublicKey,
@@ -346,7 +262,6 @@ const validateChainSwap = async (
             ourKeys,
             theirPublicKey,
             details.lockupAddress,
-            details.blindingKey,
         );
 
         if (side === Side.Send) {
@@ -366,35 +281,18 @@ const validateChainSwap = async (
 export const validateResponse = async (
     swap: SomeSwap,
     deriveKey: deriveKeyFn,
-    getEtherSwap: ContractGetter,
-    getErc20Swap: ContractGetter,
 ): Promise<void> => {
     switch (swap.type) {
         case SwapType.Submarine:
-            await validateSubmarine(
-                swap as SubmarineSwap,
-                deriveKey,
-                getEtherSwap,
-                getErc20Swap,
-            );
+            await validateSubmarine(swap as SubmarineSwap, deriveKey);
             break;
 
         case SwapType.Reverse:
-            await validateReverse(
-                swap as ReverseSwap,
-                deriveKey,
-                getEtherSwap,
-                getErc20Swap,
-            );
+            await validateReverse(swap as ReverseSwap, deriveKey);
             break;
 
         case SwapType.Chain:
-            await validateChainSwap(
-                swap as ChainSwap,
-                deriveKey,
-                getEtherSwap,
-                getErc20Swap,
-            );
+            await validateChainSwap(swap as ChainSwap, deriveKey);
             break;
 
         default:

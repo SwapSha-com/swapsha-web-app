@@ -1,7 +1,6 @@
 import { Show } from "solid-js";
 
 import { useGlobalContext } from "../context/Global";
-import { useWeb3Signer } from "../context/Web3";
 import { downloadRescueFile } from "../utils/backup";
 import { formatError } from "../utils/errors";
 import { isMobile } from "../utils/helper";
@@ -15,10 +14,10 @@ type BackupDownloadContentProps = {
 
 const BackupDownloadContent = (props: BackupDownloadContentProps) => {
     const { t, rescueFile, notify } = useGlobalContext();
-    const { browserWalletTransports } = useWeb3Signer();
-
-    const isMobileWalletBrowser = () =>
-        isMobile() && browserWalletTransports().size > 0;
+    // SwapSha: upstream offered the 12 words only inside mobile wallet
+    // browsers (no file download there). With no wallet browsers (D52), offer
+    // them on any phone, where saving a file is awkward.
+    const isMobileWalletBrowser = () => isMobile();
     const downloadKey = () => {
         try {
             downloadRescueFile(rescueFile);

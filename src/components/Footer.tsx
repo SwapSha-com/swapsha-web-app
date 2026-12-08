@@ -74,10 +74,6 @@ const Footer = () => {
                     </ExternalLink>
                 </Show>
             </p>
-            <p class="legal-nav">
-                <a href="/terms">{t("terms")}</a>
-                <a href="/privacy">{t("privacy")}</a>
-            </p>
             <p class="version">
                 {t("version")}:{" "}
                 <ExternalLink

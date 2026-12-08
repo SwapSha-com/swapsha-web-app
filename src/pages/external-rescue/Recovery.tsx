@@ -1,21 +1,13 @@
-import { IoKey, IoWallet } from "solid-icons/io";
-import { For, Match, Switch } from "solid-js";
+import { IoKey } from "solid-icons/io";
+import { For } from "solid-js";
 
-import {
-    BTC,
-    LBTC,
-    LN,
-    RBTC,
-    TBTC,
-    USDC,
-    USDT0,
-    WBTC,
-    getAssetDisplaySymbol,
-} from "../../consts/Assets";
+import { BTC, LN, SHA256, getAssetDisplaySymbol } from "../../consts/Assets";
 import type { tFn } from "../../context/Global";
 import { RescueAction } from "../../utils/rescue";
 import { RecoveryMethod, type RecoveryOption } from "./types";
 
+// SwapSha: the rescue key recovers Lightning, BTC (BLAKE2b) and Spamcoin
+// (SHA-256) swaps.
 export const recoveryOptions: RecoveryOption[] = [
     {
         asset: LN,
@@ -30,46 +22,10 @@ export const recoveryOptions: RecoveryOption[] = [
         methods: [RecoveryMethod.Key],
     },
     {
-        asset: LBTC,
-        className: "asset-LBTC",
+        asset: SHA256,
+        className: "asset-Spamcoin",
         actions: [RescueAction.Refund, RescueAction.Claim],
         methods: [RecoveryMethod.Key],
-    },
-    {
-        asset: TBTC,
-        className: "asset-TBTC",
-        actions: [RescueAction.Refund, RescueAction.Claim],
-        methods: [RecoveryMethod.Key, RecoveryMethod.Wallet],
-    },
-    {
-        asset: WBTC,
-        className: "asset-WBTC",
-        actions: [RescueAction.Refund, RescueAction.Claim],
-        methods: [RecoveryMethod.Key],
-    },
-    {
-        asset: USDT0,
-        className: "asset-USDT",
-        actions: [RescueAction.Refund, RescueAction.Claim],
-        methods: [RecoveryMethod.Key],
-    },
-    {
-        asset: USDC,
-        className: "asset-USDC",
-        actions: [RescueAction.Refund, RescueAction.Claim],
-        methods: [RecoveryMethod.Key],
-    },
-    {
-        asset: RBTC,
-        className: "asset-RBTC",
-        actions: [RescueAction.Refund],
-        methods: [RecoveryMethod.Wallet],
-    },
-    {
-        asset: RBTC,
-        className: "asset-RBTC",
-        actions: [RescueAction.Claim],
-        methods: [RecoveryMethod.Key, RecoveryMethod.Wallet],
     },
 ];
 
@@ -84,38 +40,15 @@ export const missingMethodsTitle = (
         return undefined;
     }
 
-    if (
-        methods.includes(RecoveryMethod.Key) &&
-        methods.includes(RecoveryMethod.Wallet)
-    ) {
-        return t("rescue_external_requires_rescue_key_wallet");
-    }
-
-    return methods[0] === RecoveryMethod.Key
-        ? t("rescue_external_requires_rescue_key")
-        : t("rescue_external_requires_wallet");
+    return t("rescue_external_requires_rescue_key");
 };
 
-const RequirementIcon = (props: {
-    method: RecoveryMethod;
-    active: boolean;
-}) => (
-    <Switch>
-        <Match when={props.method === RecoveryMethod.Key}>
-            <IoKey
-                class="rescue-external-requirement-icon"
-                data-active={props.active ? "true" : "false"}
-                aria-label="Rescue key required"
-            />
-        </Match>
-        <Match when={props.method === RecoveryMethod.Wallet}>
-            <IoWallet
-                class="rescue-external-requirement-icon"
-                data-active={props.active ? "true" : "false"}
-                aria-label="Wallet required"
-            />
-        </Match>
-    </Switch>
+const RequirementIcon = (props: { active: boolean }) => (
+    <IoKey
+        class="rescue-external-requirement-icon"
+        data-active={props.active ? "true" : "false"}
+        aria-label="Rescue key required"
+    />
 );
 
 const AssetIcon = (props: RecoveryOption) => (
@@ -123,18 +56,6 @@ const AssetIcon = (props: RecoveryOption) => (
         <span class="icon" />
     </span>
 );
-
-const assetDisplayLabel = (option: RecoveryOption, t: tFn) => {
-    const symbol = getAssetDisplaySymbol(option.asset);
-    if (option.asset === RBTC && option.actions.length === 1) {
-        const action =
-            option.actions[0] === RescueAction.Refund
-                ? t("refund")
-                : t("rescue_external_resume");
-        return `${symbol} (${action})`;
-    }
-    return symbol;
-};
 
 export const RecoveryChip = (
     props: RecoveryOption & {
@@ -147,15 +68,14 @@ export const RecoveryChip = (
     <div
         class="rescue-external-chip"
         data-active={props.active ? "true" : "false"}
-        data-size={props.asset === RBTC ? "lg" : "sm"}
+        data-size="sm"
         data-tooltip={props.tooltip}>
         <AssetIcon {...props} />
-        <strong>{assetDisplayLabel(props, props.t)}</strong>
+        <strong>{getAssetDisplaySymbol(props.asset)}</strong>
         <span class="rescue-external-chip-requirements">
             <For each={props.methods}>
                 {(method) => (
                     <RequirementIcon
-                        method={method}
                         active={props.activeMethods.includes(method)}
                     />
                 )}

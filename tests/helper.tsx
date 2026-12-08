@@ -18,7 +18,6 @@ import {
     usePayContext,
 } from "../src/context/Pay";
 import { RescueProvider } from "../src/context/Rescue";
-import { Web3SignerProvider } from "../src/context/Web3";
 import { pairs as testPairs } from "./pairs";
 
 export let signals: CreateContextType;
@@ -44,24 +43,23 @@ export const TestComponent = () => {
 };
 
 const createContextWrapper =
-    (noFetch: boolean) => (props: { children: JSX.Element }) => {
+    // SwapSha: the flag only reached the removed Web3 provider (D52).
+    (_noFetch: boolean) => (props: { children: JSX.Element }) => {
         const App = () => (
             <GlobalProvider>
                 <FiatProvider>
-                    <Web3SignerProvider noFetch={noFetch}>
-                        <CreateProvider>
-                            <PayProvider>
-                                <RescueProvider>
-                                    <Router>
-                                        <Route
-                                            path="/"
-                                            component={() => props.children}
-                                        />
-                                    </Router>
-                                </RescueProvider>
-                            </PayProvider>
-                        </CreateProvider>
-                    </Web3SignerProvider>
+                    <CreateProvider>
+                        <PayProvider>
+                            <RescueProvider>
+                                <Router>
+                                    <Route
+                                        path="/"
+                                        component={() => props.children}
+                                    />
+                                </Router>
+                            </RescueProvider>
+                        </PayProvider>
+                    </CreateProvider>
                 </FiatProvider>
             </GlobalProvider>
         );

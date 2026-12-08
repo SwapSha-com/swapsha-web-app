@@ -43,13 +43,10 @@ import {
 } from "../consts/SwapStatus";
 import { useGlobalContext } from "../context/Global";
 import { usePayContext } from "../context/Pay";
-import CommitmentCreated from "../status/CommitmentCreated";
-import CommitmentRejected from "../status/CommitmentRejected";
 import InvoiceExpired from "../status/InvoiceExpired";
 import InvoiceFailedToPay from "../status/InvoiceFailedToPay";
 import InvoicePending from "../status/InvoicePending";
 import InvoiceSet from "../status/InvoiceSet";
-import PreBridgeDexQuoteBlocked from "../status/PreBridgeDexQuoteBlocked";
 import SwapCreated from "../status/SwapCreated";
 import SwapExpired from "../status/SwapExpired";
 import SwapRefunded from "../status/SwapRefunded";
@@ -625,27 +622,6 @@ const Pay = () => {
                                     </>
                                 }>
                                 <Switch>
-                                    <Match
-                                        when={
-                                            swap()?.commitmentRejection !==
-                                            undefined
-                                        }>
-                                        <CommitmentRejected />
-                                    </Match>
-                                    <Match
-                                        when={
-                                            swap()?.bridge?.recovery !==
-                                            undefined
-                                        }>
-                                        <PreBridgeDexQuoteBlocked />
-                                    </Match>
-                                    <Match
-                                        when={
-                                            swap() !== null &&
-                                            isCommitmentSwap(swap()!)
-                                        }>
-                                        <CommitmentCreated />
-                                    </Match>
                                     <Match when={isTransactionClaimedStatus()}>
                                         <TransactionClaimed
                                             bridgeStatusLink={

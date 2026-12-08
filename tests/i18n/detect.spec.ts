@@ -6,12 +6,8 @@ describe("detect", () => {
         navigatorLanguage | expected
         ${"en-US"}        | ${"en"}
         ${"en-UK"}        | ${"en"}
-        ${"de-DE"}        | ${"de"}
-        ${"de-AT"}        | ${"de"}
-        ${"de-CH"}        | ${"de"}
-        ${"de-LUX"}       | ${"de"}
-        ${"es-ES"}        | ${"es"}
-        ${"de"}           | ${"de"}
+        ${"de-DE"}        | ${config.defaultLanguage}
+        ${"es-ES"}        | ${config.defaultLanguage}
         ${"none-DE"}      | ${config.defaultLanguage}
         ${"ro-RO"}        | ${config.defaultLanguage}
         ${undefined}      | ${config.defaultLanguage}
@@ -32,23 +28,20 @@ describe("detect", () => {
             },
         );
 
-        test.each(["de", "en", "zh"])(
-            "should use valid language URL params",
-            (lang) => {
-                Object.defineProperty(window, "location", {
-                    value: {
-                        search: `?lang=${lang}`,
-                    },
-                    writable: true,
-                });
+        test.each(["en"])("should use valid language URL params", (lang) => {
+            Object.defineProperty(window, "location", {
+                value: {
+                    search: `?lang=${lang}`,
+                },
+                writable: true,
+            });
 
-                const setter = vi.fn();
-                expect(detectLanguage(null, "not used", setter)).toEqual(lang);
+            const setter = vi.fn();
+            expect(detectLanguage(null, "not used", setter)).toEqual(lang);
 
-                expect(setter).toHaveBeenCalledTimes(1);
-                expect(setter).toHaveBeenCalledWith(lang);
-            },
-        );
+            expect(setter).toHaveBeenCalledTimes(1);
+            expect(setter).toHaveBeenCalledWith(lang);
+        });
 
         test("should use last used URL params over browser default", () => {
             Object.defineProperty(window, "location", {

@@ -399,12 +399,16 @@ const GlobalProvider = (props: {
     createEffect(() => {
         setI18n(detectLanguage(i18nConfigured() || i18nUrl()));
     });
-    const dictLocale = createMemo(
-        () =>
-            flatten(
-                dict[(i18n() || config.defaultLanguage) as keyof typeof dict],
-            ) as never,
-    );
+    // SwapSha: English only for now (Dec 7). A language saved by an older
+    // build, or one passed in the URL, falls back to English.
+    const dictLocale = createMemo(() => {
+        const lang = i18n() || config.defaultLanguage;
+        return flatten(
+            Object.hasOwn(dict, lang)
+                ? dict[lang as keyof typeof dict]
+                : dict.en,
+        ) as never;
+    });
 
     const resolveDisplaySymbols = (
         template: string,

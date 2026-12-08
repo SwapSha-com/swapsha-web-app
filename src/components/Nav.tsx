@@ -1,39 +1,17 @@
 import { A } from "@solidjs/router";
-import { IoLanguage } from "solid-icons/io";
 import { OcLinkexternal2 } from "solid-icons/oc";
-import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
+import { Show, createSignal } from "solid-js";
 
 import Warnings from "../components/Warnings";
 import { config } from "../config";
 import { useGlobalContext } from "../context/Global";
-import locales from "../i18n/i18n";
 import "../style/nav.scss";
 import ExternalLink from "./ExternalLink";
 
 const Nav = (props: { network: string }) => {
-    let languagesRef: HTMLDivElement | undefined;
-
-    const { t, setHideHero, setI18nConfigured } = useGlobalContext();
+    // SwapSha: English only for now, so there is no language menu.
+    const { t, setHideHero } = useGlobalContext();
     const [hamburger, setHamburger] = createSignal(false);
-    const [languageMenu, setLanguageMenu] = createSignal(false);
-
-    const closeLanguageMenu = (event: MouseEvent) => {
-        const target = event.target;
-
-        if (target instanceof Node && languagesRef?.contains(target)) {
-            return;
-        }
-
-        setLanguageMenu(false);
-    };
-
-    onMount(() => {
-        document.addEventListener("click", closeLanguageMenu);
-    });
-
-    onCleanup(() => {
-        document.removeEventListener("click", closeLanguageMenu);
-    });
 
     return (
         <nav>
@@ -52,39 +30,6 @@ const Nav = (props: { network: string }) => {
                         {props.network.toUpperCase()}
                     </div>
                 </Show>
-                <div
-                    id="languages"
-                    ref={languagesRef}
-                    classList={{ active: languageMenu() }}>
-                    <button
-                        type="button"
-                        class="language-toggle"
-                        aria-label={t("language")}
-                        aria-haspopup="menu"
-                        aria-expanded={languageMenu()}
-                        onClick={() => setLanguageMenu((open) => !open)}>
-                        <IoLanguage size={19} />
-                    </button>
-                    <div class="dropdown" role="menu">
-                        <For each={Object.keys(locales)}>
-                            {(lang) => (
-                                <button
-                                    type="button"
-                                    class="lang"
-                                    role="menuitem"
-                                    onClick={() => {
-                                        setI18nConfigured(lang);
-                                        setLanguageMenu(false);
-                                    }}>
-                                    {
-                                        locales[lang as keyof typeof locales]
-                                            .language
-                                    }
-                                </button>
-                            )}
-                        </For>
-                    </div>
-                </div>
                 <div id="collapse" class={hamburger() ? "active" : ""}>
                     <A href="/swap" onClick={() => setHamburger(false)}>
                         {t("swap")}

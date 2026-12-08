@@ -1,5 +1,6 @@
 import { AssetKind } from "boltz-swaps/types";
 import { type Config, baseConfig, chooseUrl } from "src/configs/base";
+import { parseNetwork } from "src/configs/network";
 
 // SwapSha (blueprint D51): every install serves this page as a client of one
 // provider's API. On the Mac, set VITE_SWAPSHA_API_URL in .env.local (not
@@ -9,10 +10,12 @@ const apiUrl =
     (import.meta.env.VITE_SWAPSHA_API_URL as string | undefined) ||
     (typeof window !== "undefined" ? window.location.origin : "");
 
-// Must match the provider's network: "mainnet", "testnet" (testnet4) or
-// "regtest". SwapSha refuses new swaps on mainnet until Phase 5 (D37).
-const network = ((import.meta.env.VITE_SWAPSHA_NETWORK as string | undefined) ||
-    "mainnet") as Config["network"];
+// Must match the provider's network: "mainnet", "testnet4" or "regtest"
+// (src/configs/network.ts). SwapSha refuses new swaps on mainnet until
+// Phase 5 (D37).
+const network = parseNetwork(
+    import.meta.env.VITE_SWAPSHA_NETWORK as string | undefined,
+);
 
 // Two chains only (D27, D52): BTC is the BLAKE2b chain, SHA256 the SHA-256
 // chain (shown as Spamcoin). Chain data will come from the install's own

@@ -4,6 +4,7 @@ import { Show, createSignal } from "solid-js";
 
 import Warnings from "../components/Warnings";
 import { config } from "../config";
+import { networkLabel } from "../configs/network";
 import { useGlobalContext } from "../context/Global";
 import "../style/nav.scss";
 import ExternalLink from "./ExternalLink";
@@ -22,7 +23,7 @@ const Nav = (props: { network: string }) => {
                 </A>
                 <Show when={props.network !== "mainnet"}>
                     <div id="network" class="btn btn-small">
-                        {props.network.toUpperCase()}
+                        {networkLabel(props.network)}
                     </div>
                 </Show>
                 <div id="collapse" class={hamburger() ? "active" : ""}>

@@ -24,8 +24,12 @@ Create `.env.local` with the provider's API address and network, for example:
 
 ```sh
 VITE_SWAPSHA_API_URL=https://192.168.1.10:54238
-VITE_SWAPSHA_NETWORK=mainnet
+VITE_SWAPSHA_NETWORK=testnet4
 ```
+
+The network must match the provider's: `mainnet`, `testnet4` or `regtest`
+(`testnet` is read as testnet4). Without it the page is on mainnet; any other
+value stops the page from loading.
 
 Then start the page:
 

@@ -14,7 +14,7 @@ const PrivacyMode = () => {
         <>
             <div
                 class="toggle"
-                title={t("hide_wallet_address_tooltip")}
+                title={t("privacy_mode_tooltip")}
                 onClick={togglePrivacyMode}>
                 <span class={privacyMode() ? "active" : ""}>{t("on")}</span>
                 <span class={!privacyMode() ? "active" : ""}>{t("off")}</span>

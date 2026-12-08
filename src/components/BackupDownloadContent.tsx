@@ -29,17 +29,17 @@ const BackupDownloadContent = (props: BackupDownloadContentProps) => {
 
     return (
         <>
-            <h2>{t("download_boltz_rescue_key")}</h2>
-            <h4>{t("download_boltz_rescue_key_subline")}</h4>
+            <h2>{t("download_rescue_key")}</h2>
+            <h4>{t("download_rescue_key_subline")}</h4>
             <p>
-                {t("download_boltz_rescue_key_subline_second")} <br />
-                {t("download_boltz_rescue_key_subline_backup")}
+                {t("download_rescue_key_subline_second")} <br />
+                {t("download_rescue_key_subline_backup")}
             </p>
             <Warning />
             <p>
-                {emphasize(t("download_boltz_rescue_key_subline_save"))}
+                {emphasize(t("download_rescue_key_subline_save"))}
                 <br />
-                {emphasize(t("download_boltz_rescue_key_subline_warning"))}
+                {emphasize(t("download_rescue_key_subline_warning"))}
             </p>
             <div class="btns">
                 <button class="btn" onClick={downloadKey}>

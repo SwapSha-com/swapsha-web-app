@@ -116,8 +116,8 @@ const SettingsMenuContent = () => {
                         title={t("security")}
                         icon={<IoShield size={20} />}>
                         <Entry
-                            label={"hide_wallet_address"}
-                            tooltipLabel={"hide_wallet_address_tooltip"}
+                            label={"privacy_mode"}
+                            tooltipLabel={"privacy_mode_tooltip"}
                             settingElement={<PrivacyMode />}
                         />
                         <Show when={!isMobile()}>
@@ -129,7 +129,7 @@ const SettingsMenuContent = () => {
                         </Show>
                         <Entry
                             label={"rescue_key"}
-                            tooltipLabel={"download_boltz_rescue_key"}
+                            tooltipLabel={"download_rescue_key"}
                             settingElement={<RescueFile />}
                         />
                     </Section>

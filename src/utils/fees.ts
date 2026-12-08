@@ -59,7 +59,7 @@ export const getFeeEstimationsFailover = async (asset: string) => {
         return feeEstimations[asset];
     } catch (e) {
         log.warn(
-            `failed to get fee estimations via Boltz API for ${asset}: ${formatError(e)}`,
+            `failed to get fee estimations via the provider API for ${asset}: ${formatError(e)}`,
         );
     }
 

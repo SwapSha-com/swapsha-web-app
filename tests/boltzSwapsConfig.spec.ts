@@ -58,7 +58,7 @@ describe("configureBoltzSwaps", () => {
         setBoltzSwapsConfigMock.mockReset();
     });
 
-    test("installs live Boltz API URL and referral getters", () => {
+    test("installs live provider API URL and referral getters", () => {
         configureBoltzSwaps();
 
         expect(setBoltzSwapsConfigMock).toHaveBeenCalledTimes(1);

@@ -19,14 +19,13 @@ const dict = {
         help: "Help",
         network_fee: "Network Fee",
         swap_fees: "Swap Fees",
-        fee: "Boltz Fee",
+        fee: "Provider Fee",
         denomination: "Denomination",
         send: "Send",
         receive: "Receive",
         max: "Max",
         minimum_amount: "Minimum amount is {{ amount }} {{ denomination }}",
         maximum_amount: "Maximum amount is {{ amount }} {{ denomination }}",
-        footer: "Made with 🧡 by Team Boltz",
         create_swap: "Create Swap",
         new_swap: "New Swap",
         feecheck:
@@ -96,7 +95,7 @@ const dict = {
         already_refunded: "Swap already refunded",
         api_offline: "API is offline",
         api_offline_msg:
-            "Could not connect to the Boltz API, please try again later",
+            "Could not connect to the provider's API, please try again later",
         refund_explainer: "You will be able to refund after the swap timeout!",
         wasm_not_supported: "Please activate WebAssembly in your browser",
         created: "Created",
@@ -131,9 +130,9 @@ const dict = {
         claim_fail: "Failed to claim swap: {{ id }}",
         logs: "Logs",
         logs_tooltip: "Logs of the web app, useful for debugging",
-        hide_wallet_address: "Privacy Mode",
-        hide_wallet_address_tooltip:
-            "Hides EVM wallet address and Swap ID for privacy in demos/recordings",
+        privacy_mode: "Privacy Mode",
+        privacy_mode_tooltip:
+            "Hides swap IDs for privacy in demos and recordings",
         error_no_quote:
             "A quote could not be obtained. Please check your connection and try again.",
         error_zero_quote: "Increase send amount",
@@ -152,29 +151,28 @@ const dict = {
         will_receive: "Will receive",
         no_lockup_transaction: "No lockup transaction found",
         routing_fee_limit: "Routing Fee Limit",
-        download_boltz_rescue_key: "Boltz Rescue Key",
-        download_boltz_rescue_key_subline:
-            "Back up all your swaps with a single Rescue Key 🙌",
-        download_boltz_rescue_key_subline_second:
+        download_rescue_key: "SwapSha Rescue Key",
+        download_rescue_key_subline:
+            "Back up all your swaps with a single Rescue Key.",
+        download_rescue_key_subline_second:
             "This key works on any device and for all swaps created with it.",
-        download_boltz_rescue_key_subline_backup:
-            "To continue, please back it up.",
-        download_boltz_rescue_key_subline_privacy:
+        download_rescue_key_subline_backup: "To continue, please back it up.",
+        download_rescue_key_subline_privacy:
             "**Careful:** Privacy-focused browsers may delete downloaded files when closed.",
-        download_boltz_rescue_key_subline_save:
+        download_rescue_key_subline_save:
             "Save the Rescue Key in a **SECURE** and **PERMANENT** location!",
-        download_boltz_rescue_key_subline_warning:
+        download_rescue_key_subline_warning:
             "Failing to do so may lead to **LOSS OF FUNDS**.",
         download_new_key: "Download rescue key",
-        verify_boltz_rescue_key: "Verify Boltz Rescue Key",
-        verify_boltz_rescue_key_subline:
-            "Please select your previously saved Boltz Rescue Key to verify it.",
+        verify_rescue_key: "Verify SwapSha Rescue Key",
+        verify_rescue_key_subline:
+            "Please select your previously saved SwapSha Rescue Key to verify it.",
         verify_key: "Verify key",
         verify_key_failed:
-            "Verification of the Boltz Rescue Key failed. We recommend downloading a new Boltz Rescue Key to continue.",
+            "Verification of the SwapSha Rescue Key failed. We recommend downloading a new SwapSha Rescue Key to continue.",
         rescue_key: "Rescue Key",
         reset_rescue_key_prompt:
-            "⚠️ WARNING: This will delete ALL your swap data and generate a new Rescue Key.\n\nDon't proceed unless you have a backup of your existing Rescue Key or you're absolutely sure you won't need it. \n\nType 'confirm' to proceed:",
+            "WARNING: This will delete ALL your swap data and generate a new Rescue Key.\n\nDon't proceed unless you have a backup of your existing Rescue Key or you're absolutely sure you won't need it. \n\nType 'confirm' to proceed:",
         reset_rescue_key_invalid_confirmation:
             "Invalid confirmation. Please type 'confirm' to proceed.",
         reset_rescue_key_error:
@@ -185,12 +183,12 @@ const dict = {
         next: "Next",
         pagination_info: "Page {{ start }} of {{ end }}",
         show_rescue_key_instead: "Show the 12-word rescue key instead",
-        backup_boltz_rescue_key: "Backup Boltz Rescue Key",
-        backup_boltz_rescue_key_subline_second:
+        backup_rescue_key: "Back Up SwapSha Rescue Key",
+        backup_rescue_key_subline_second:
             "This new key works on any device and works for all swaps created with it.",
-        backup_boltz_rescue_key_subline_third:
+        backup_rescue_key_subline_third:
             "Please write down or copy this key and store it in a secure and permanent location.",
-        backup_boltz_rescue_key_reminder: "Keep this safe. Do not share.",
+        backup_rescue_key_reminder: "Keep this safe. Do not share.",
         copy_rescue_key: "Copy rescue key",
         user_saved_key: "I have saved the rescue key",
         verify_mnemonic_word: {

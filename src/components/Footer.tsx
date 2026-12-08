@@ -8,7 +8,7 @@ import ExternalLink from "./ExternalLink";
 
 // SwapSha: the source code link, the onion address when one is configured,
 // and the build. Upstream's social, partner, branding, status and regtest
-// links were Boltz's own.
+// links were Boltz's own, and so was its credit line (D55).
 const Footer = () => {
     const { t } = useGlobalContext();
 
@@ -36,7 +36,6 @@ const Footer = () => {
                     {__GIT_COMMIT__}
                 </ExternalLink>
             </p>
-            <p>{t("footer")}</p>
         </footer>
     );
 };

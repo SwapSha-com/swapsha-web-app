@@ -34,7 +34,7 @@ describe("fees", () => {
             config.assets![BTC].blockExplorerApis = configuredApis;
         });
 
-        test("should prefer Boltz API", async () => {
+        test("should prefer the provider API", async () => {
             const expected = 21.21;
             mockGetFeeEstimationsFromBoltz.mockResolvedValue({
                 [BTC]: expected,
@@ -46,7 +46,7 @@ describe("fees", () => {
             expect(mockGetFeeEstimationsFromBlockchain).not.toHaveBeenCalled();
         });
 
-        test("should fallback to explorer when Boltz API fails", async () => {
+        test("should fall back to an explorer when the provider API fails", async () => {
             mockGetFeeEstimationsFromBoltz.mockRejectedValue(
                 new Error("boltz down"),
             );

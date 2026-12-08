@@ -8,9 +8,9 @@ const MnemonicBackupContent = (props: { onSaved: () => void }) => {
 
     return (
         <>
-            <h2>{t("backup_boltz_rescue_key")}</h2>
-            <h4>{t("download_boltz_rescue_key_subline")}</h4>
-            <p>{t("backup_boltz_rescue_key_subline_second")}</p>
+            <h2>{t("backup_rescue_key")}</h2>
+            <h4>{t("download_rescue_key_subline")}</h4>
+            <p>{t("backup_rescue_key_subline_second")}</p>
             <div class="backup-mnemonic-container">
                 <div class="mnemonic-wordlist">
                     <For each={rescueFile()?.mnemonic.split(" ") ?? []}>
@@ -24,9 +24,9 @@ const MnemonicBackupContent = (props: { onSaved: () => void }) => {
                 </div>
             </div>
             <p class="text-bold">
-                {t("backup_boltz_rescue_key_reminder").toUpperCase()}
+                {t("backup_rescue_key_reminder").toUpperCase()}
             </p>
-            <p>{t("backup_boltz_rescue_key_subline_third")}</p>
+            <p>{t("backup_rescue_key_subline_third")}</p>
             <CopyButton
                 label="copy_rescue_key"
                 btnClass="btn btn-light"

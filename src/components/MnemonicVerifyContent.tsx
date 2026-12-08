@@ -65,7 +65,7 @@ const MnemonicVerifyContent = (props: MnemonicVerifyContentProps) => {
 
     return (
         <div class="mnemonic-backup-verify-container">
-            <h2>{t("verify_boltz_rescue_key")}</h2>
+            <h2>{t("verify_rescue_key")}</h2>
             <p>
                 {t("verify_mnemonic_word.start")}
                 <strong class="text-highlight">

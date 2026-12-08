@@ -77,8 +77,8 @@ const BackupVerifyContent = (props: BackupVerifyContentProps) => {
                     </button>
                 </>
             }>
-            <h2>{t("verify_boltz_rescue_key")}</h2>
-            <h4>{t("verify_boltz_rescue_key_subline")}</h4>
+            <h2>{t("verify_rescue_key")}</h2>
+            <h4>{t("verify_rescue_key_subline")}</h4>
             <RescueFileInput
                 required
                 id="rescueFileUpload"
@@ -86,7 +86,7 @@ const BackupVerifyContent = (props: BackupVerifyContentProps) => {
                 disabled={inputProcessing()}
                 onChange={(e) => uploadChange(e)}
             />
-            <p>{emphasize(t("download_boltz_rescue_key_subline_privacy"))}</p>
+            <p>{emphasize(t("download_rescue_key_subline_privacy"))}</p>
             <Show when={inputProcessing()}>
                 <LoadingSpinner />
             </Show>

@@ -22,7 +22,7 @@ const Nav = (props: { network: string }) => {
                         id="logo-mask"
                         boltz-theme="default"
                         role="img"
-                        aria-label="Boltz logo"
+                        aria-label="SwapSha logo"
                     />
                 </A>
                 <Show when={props.network !== "mainnet"}>

@@ -3,7 +3,7 @@ import { isBolt12Offer } from "boltz-swaps/invoice";
 import { SwapType } from "boltz-swaps/types";
 import { createEffect, on } from "solid-js";
 
-import { LN, isBitcoinOnlyAsset } from "../consts/Assets";
+import { LN } from "../consts/Assets";
 import { Side } from "../consts/Enums";
 import { useCreateContext } from "../context/Create";
 import { useGlobalContext } from "../context/Global";
@@ -29,7 +29,7 @@ const InvoiceInput = (props: InvoiceInputProps = {}) => {
     let inputRef!: HTMLInputElement;
     let validationRequest = 0;
 
-    const { t, notify, pairs, regularPairs, bitcoinOnly } = useGlobalContext();
+    const { t, notify, pairs } = useGlobalContext();
     const {
         pair,
         setPair,
@@ -64,9 +64,7 @@ const InvoiceInput = (props: InvoiceInputProps = {}) => {
     };
 
     const canSwitchToAsset = (asset: string | null): asset is string =>
-        asset !== LN &&
-        asset !== null &&
-        (!bitcoinOnly() || isBitcoinOnlyAsset(asset));
+        asset !== LN && asset !== null;
 
     const validateInput = (input: HTMLInputElement) => {
         const inputValue = input.value.trim();
@@ -130,9 +128,7 @@ const InvoiceInput = (props: InvoiceInputProps = {}) => {
             if (switchesToAsset) {
                 const fromAsset =
                     pair().fromAsset === actualAsset ? LN : pair().fromAsset;
-                setPair(
-                    new Pair(pairs(), fromAsset, actualAsset, regularPairs()),
-                );
+                setPair(new Pair(pairs(), fromAsset, actualAsset));
                 setInvoice("");
                 setOnchainAddress(address);
                 setAddressValid(true);

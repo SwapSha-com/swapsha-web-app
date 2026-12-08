@@ -69,11 +69,8 @@ import {
 } from "../utils/rescue";
 import {
     type ChainSwap,
-    PreBridgeRecoveryStatus,
     type SomeSwap,
     type SubmarineSwap,
-    getPostBridgeDetail,
-    isCommitmentSwap,
 } from "../utils/swapCreator";
 import { getUrlParam } from "../utils/urlParams";
 
@@ -219,13 +216,6 @@ const Pay = () => {
                 return;
             }
 
-            if (isCommitmentSwap(currentSwap)) {
-                setSwapStatus(
-                    currentSwap.status ?? swapStatusPending.SwapCreated,
-                );
-                return;
-            }
-
             const res = await getSwapStatus(currentSwap.id);
             log.info(`Swap ${currentSwap.id} status fetched: ${res.status}`);
             setSwapStatus(res.status);
@@ -239,9 +229,6 @@ const Pay = () => {
         const currentSwap = swap();
 
         if (currentSwap === null || backupVerificationRequired()) {
-            return;
-        }
-        if (isCommitmentSwap(currentSwap)) {
             return;
         }
         const swapValue = currentSwap;
@@ -429,30 +416,12 @@ const Pay = () => {
             swapStatus() === swapStatusPending.InvoicePaid,
     );
 
-    const transactionClaimedPostBridge = createMemo(
-        () =>
-            isTransactionClaimedStatus() &&
-            getPostBridgeDetail(swap()?.bridge) !== undefined,
-    );
-
     const blockExplorerLink = () => (
         <BlockExplorerLink
             swap={swap as Accessor<SomeSwap>}
             swapStatus={swapStatus}
         />
     );
-
-    const shouldHideDefaultExplorer = createMemo(() => {
-        const currentSwap = swap();
-        return (
-            (currentSwap !== null &&
-                isCommitmentSwap(currentSwap) &&
-                currentSwap.commitmentLockupTxHash !== undefined) ||
-            transactionClaimedPostBridge() ||
-            currentSwap?.bridge?.recovery?.status ===
-                PreBridgeRecoveryStatus.Recovered
-        );
-    });
 
     return (
         <Show
@@ -477,13 +446,11 @@ const Pay = () => {
                 <div data-status={status()} class="frame">
                     <span class="frame-header">
                         <h2>
-                            {swap() !== null && isCommitmentSwap(swap()!)
-                                ? t("swap")
-                                : t("pay_invoice", {
-                                      id: privacyMode()
-                                          ? hiddenInformation
-                                          : params.id!,
-                                  })}
+                            {t("pay_invoice", {
+                                id: privacyMode()
+                                    ? hiddenInformation
+                                    : params.id!,
+                            })}
                             <Show when={swap()}>
                                 <SwapIcons
                                     assets={getSwapIconAssets(swap()!)}
@@ -513,11 +480,7 @@ const Pay = () => {
                                         <hr />
                                     </>
                                 }>
-                                <Show
-                                    when={
-                                        swap() !== null &&
-                                        !isCommitmentSwap(swap()!)
-                                    }>
+                                <Show when={swap() !== null}>
                                     <div class="swap-status">
                                         {t("status")}:
                                         <span class="btn-small">
@@ -623,13 +586,7 @@ const Pay = () => {
                                 }>
                                 <Switch>
                                     <Match when={isTransactionClaimedStatus()}>
-                                        <TransactionClaimed
-                                            bridgeStatusLink={
-                                                transactionClaimedPostBridge()
-                                                    ? blockExplorerLink()
-                                                    : undefined
-                                            }
-                                        />
+                                        <TransactionClaimed />
                                     </Match>
                                     <Match
                                         when={
@@ -718,9 +675,7 @@ const Pay = () => {
                                         <SwapCreated />
                                     </Match>
                                 </Switch>
-                                <Show when={!shouldHideDefaultExplorer()}>
-                                    {blockExplorerLink()}
-                                </Show>
+                                {blockExplorerLink()}
                             </Show>
                         </Show>
                     </Show>

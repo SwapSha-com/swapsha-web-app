@@ -43,7 +43,6 @@ import {
     type ReverseSwap,
     type SomeSwap,
     type SubmarineSwap,
-    isEvmSwap,
 } from "../utils/swapCreator";
 import { useGlobalContext } from "./Global";
 
@@ -263,24 +262,6 @@ const PayProvider = (props: { children: JSX.Element }) => {
             }
 
             await maybeHelpServerClaim(chainSwap);
-            return;
-        }
-
-        if (isEvmSwap(currentSwap)) {
-            if (
-                data.status === swapStatusPending.TransactionMempool &&
-                data.transaction !== undefined
-            ) {
-                const lockupTxId = data.transaction.id;
-                if (lockupTxId === undefined) {
-                    return;
-                }
-
-                await modifySwap(swapId, (s) => {
-                    s.lockupTx = lockupTxId;
-                });
-            }
-
             return;
         }
 

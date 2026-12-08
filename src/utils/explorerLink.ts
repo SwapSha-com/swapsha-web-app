@@ -1,74 +1,15 @@
-import { prefix0x } from "boltz-swaps/evm";
-import { ExplorerKind, NetworkTransport } from "boltz-swaps/types";
-
 import { chooseUrl, config } from "../config";
-import { getNetworkTransport } from "../consts/Assets";
 
-const getExplorerBaseUrl = (
-    asset: string,
-    explorer: ExplorerKind,
-): string | undefined => {
-    switch (explorer) {
-        case ExplorerKind.Asset:
-            return chooseUrl(config.assets?.[asset]?.blockExplorerUrl);
-
-        case ExplorerKind.LayerZero:
-            return config.layerZeroExplorerUrl;
-
-        case ExplorerKind.Cctp:
-            return config.cctpExplorerUrl;
-    }
-};
-
-const normalizeExplorerValue = (
-    asset: string,
-    isTxId: boolean,
-    val: string,
-    explorer: ExplorerKind,
-): string => {
-    if (
-        isTxId &&
-        explorer === ExplorerKind.LayerZero &&
-        getNetworkTransport(asset) === NetworkTransport.Tron
-    ) {
-        return prefix0x(val);
-    }
-
-    return val;
-};
-
-const encodeExplorerUrl = (
-    baseUrl: string,
-    path: string,
-    params?: Record<string, string>,
-): string => {
-    const query = params ? `?${new URLSearchParams(params).toString()}` : "";
-    return `${baseUrl}/${path}${query}`;
-};
-
+// SwapSha: a link to the asset's block explorer, when one is configured.
 export const blockExplorerLink = (
     asset: string,
     isTxId: boolean,
     val: string,
-    explorer: ExplorerKind = ExplorerKind.Asset,
 ): string | undefined => {
-    const basePath = getExplorerBaseUrl(asset, explorer);
-    if (basePath === undefined) {
+    const baseUrl = chooseUrl(config.assets?.[asset]?.blockExplorerUrl);
+    if (baseUrl === undefined) {
         return undefined;
     }
-    if (isTxId && explorer === ExplorerKind.Cctp) {
-        return encodeExplorerUrl(basePath, "messages", {
-            transactionHash: val,
-        });
-    }
 
-    return encodeExplorerUrl(
-        basePath,
-        `${isTxId ? "tx" : "address"}/${normalizeExplorerValue(
-            asset,
-            isTxId,
-            val,
-            explorer,
-        )}`,
-    );
+    return `${baseUrl}/${isTxId ? "tx" : "address"}/${val}`;
 };

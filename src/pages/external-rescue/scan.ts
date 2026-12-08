@@ -6,7 +6,6 @@ import { formatError } from "../../utils/errors";
 import { RescueAction } from "../../utils/rescue";
 import { type RescueFile, getXpub } from "../../utils/rescueFile";
 import type { SomeSwap } from "../../utils/swapCreator";
-import type { SwapMetadataLocalFields } from "../../utils/swapMetadata";
 import { mapSwap } from "../RefundRescue";
 import type { UnifiedRescueResult } from "./types";
 
@@ -94,10 +93,8 @@ export const fetchPaginatedRestorableSwaps = async (
     return restorableSwaps;
 };
 
-type HydratedRestorableSwap = RestorableSwap & SwapMetadataLocalFields;
-
-export const mapHydratedRestorableSwaps = (
-    swaps: HydratedRestorableSwap[],
+export const mapRestorableSwaps = (
+    swaps: RestorableSwap[],
 ): Partial<SomeSwap>[] =>
     swaps
         .map(mapSwap)

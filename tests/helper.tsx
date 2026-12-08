@@ -33,9 +33,6 @@ export const TestComponent = () => {
     if (globalSignals.pairs() === undefined) {
         globalSignals.setPairs(testPairs);
     }
-    if (globalSignals.regularPairs() === undefined) {
-        globalSignals.setRegularPairs(testPairs);
-    }
 
     signals = createSignals;
 

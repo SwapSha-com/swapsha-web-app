@@ -48,11 +48,9 @@ import { getFeeEstimationsFailover } from "./fees";
 import { parseBlindingKey, parsePrivateKey } from "./helper";
 import {
     type ChainSwap,
-    type CommitmentSwap,
     type ReverseSwap,
     type SomeSwap,
     type SubmarineSwap,
-    isEvmSwap,
 } from "./swapCreator";
 
 export enum RescueAction {
@@ -79,7 +77,6 @@ export const isSwapClaimable = ({
     status,
     type,
     zeroConf,
-    swap = undefined,
     includeSuccess = false,
 }: {
     status: string;
@@ -88,10 +85,6 @@ export const isSwapClaimable = ({
     zeroConf: boolean;
     includeSuccess?: boolean;
 }) => {
-    if (swap !== undefined && isEvmSwap(swap)) {
-        return false;
-    }
-
     switch (type) {
         case SwapType.Reverse: {
             const statuses = [swapStatusPending.TransactionConfirmed];
@@ -136,8 +129,6 @@ export const hasSwapTimedOut = (swap: SomeSwap, currentBlockHeight: number) => {
             (swap as ChainSwap).lockupDetails.timeoutBlockHeight,
         [SwapType.Reverse]: () => (swap as ReverseSwap).timeoutBlockHeight,
         [SwapType.Submarine]: () => (swap as SubmarineSwap).timeoutBlockHeight,
-        [SwapType.Commitment]: () =>
-            (swap as CommitmentSwap).timeoutBlockHeight,
     };
 
     const timeoutBlockHeight = swapTimeoutBlockHeight[swap.type]?.();

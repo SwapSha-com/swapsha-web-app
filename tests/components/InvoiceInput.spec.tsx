@@ -7,12 +7,7 @@ import { BTC, LBTC, LN } from "../../src/consts/Assets";
 import { Side } from "../../src/consts/Enums";
 import Pair from "../../src/utils/Pair";
 import { extractInvoice, invoicePrefix } from "../../src/utils/invoice";
-import {
-    TestComponent,
-    contextWrapper,
-    globalSignals,
-    signals,
-} from "../helper";
+import { TestComponent, contextWrapper, signals } from "../helper";
 
 vi.mock("boltz-swaps/invoice", async () => {
     const actual = await vi.importActual("boltz-swaps/invoice");
@@ -420,39 +415,6 @@ describe("InvoiceInput", () => {
             });
         },
     );
-
-    test("should keep bitcoin-only mode on bitcoin assets when pasting another chain address", async () => {
-        render(
-            () => (
-                <>
-                    <TestComponent />
-                    <InvoiceInput />
-                </>
-            ),
-            { wrapper: contextWrapper },
-        );
-
-        globalSignals.setBitcoinOnly(true);
-        setPairAssets(BTC, LN);
-
-        const input = (await screen.findByTestId(
-            "invoice",
-        )) as HTMLInputElement;
-
-        fireEvent.input(input, {
-            target: {
-                value: "el1qq2yjqfz9evc3c5m0rzw0cdtfcdfl5kmcf9xsskpsgza34zhezxzq7y6y4dnldxhtd935k8dn63n8cywy3jlzuvftycsmytjmu",
-            },
-        });
-
-        await waitFor(() => {
-            expect(signals.pair().fromAsset).toEqual(BTC);
-            expect(signals.pair().toAsset).toEqual(LN);
-            expect(signals.onchainAddress()).toEqual("");
-            expect(signals.invoiceValid()).toEqual(false);
-            expect(input.className).toContain("invalid");
-        });
-    });
 
     test("should ignore stale quote results when invoice validation reruns", async () => {
         render(

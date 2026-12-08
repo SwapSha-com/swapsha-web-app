@@ -13,12 +13,7 @@ import {
     USDT0,
 } from "../../src/consts/Assets";
 import Pair from "../../src/utils/Pair";
-import {
-    TestComponent,
-    contextWrapper,
-    globalSignals,
-    signals,
-} from "../helper";
+import { TestComponent, contextWrapper, signals } from "../helper";
 
 afterEach(() => {
     vi.restoreAllMocks();
@@ -158,41 +153,6 @@ describe("signals", () => {
         },
     );
 
-    test.each`
-        fromAsset | toAsset
-        ${LBTC}   | ${RBTC}
-        ${LN}     | ${LBTC}
-        ${RBTC}   | ${LN}
-    `(
-        "should normalize $fromAsset → $toAsset to LN → BTC",
-        ({ fromAsset, toAsset }) => {
-            render(() => <TestComponent />, { wrapper: contextWrapper });
-            setPairAssets(fromAsset, toAsset);
-            globalSignals.setBitcoinOnly(true);
-            expect(signals.pair().fromAsset).toEqual(LN);
-            expect(signals.pair().toAsset).toEqual(BTC);
-        },
-    );
-
-    test("should clear incompatible destination state when bitcoinOnly normalizes the pair", () => {
-        render(() => <TestComponent />, { wrapper: contextWrapper });
-
-        signals.setAmountValid(true);
-        signals.setOnchainAddress("0xdeadbeef");
-        signals.setAddressValid(true);
-        setPairAssets(BTC, RBTC);
-
-        expect(signals.valid()).toEqual(true);
-
-        globalSignals.setBitcoinOnly(true);
-
-        expect(signals.pair().fromAsset).toEqual(LN);
-        expect(signals.pair().toAsset).toEqual(BTC);
-        expect(signals.onchainAddress()).toEqual("");
-        expect(signals.addressValid()).toEqual(false);
-        expect(signals.valid()).toEqual(false);
-    });
-
     const lockedInvoiceFixture =
         "lnbcrt1500u1p5az9mypp5jlkdaygjwdzd7m06ll348lcvl24ffhpjht8m56fv3aqxpxu804xqdqqcqpjxqyz5vqsp5sq6khl9gvcw70x76nv7vxs5gq28qheehatdtlg6lxgjky029zcws9qxpqysgq762ls0zjnv82zg9rezt5y5ywh4qskmrw42r8ulynra56qa26pru4qjfrn6mz8ek3245905fvs5v969pu3cuvnw9l4f50gwq5c7kcrxgqklqs8h";
 
@@ -255,25 +215,6 @@ describe("signals", () => {
         expect(signals.destinationLocked()).toBe(false);
 
         decodeSpy.mockRestore();
-    });
-
-    test("should preserve destination state when locked even if bitcoinOnly normalizes the pair", () => {
-        render(() => <TestComponent />, { wrapper: contextWrapper });
-
-        const lockedInvoice = "lnbc1lockedinvoice";
-        setPairAssets(BTC, RBTC);
-        signals.setOnchainAddress("0xdeadbeef");
-        signals.setAddressValid(true);
-        signals.setInvoice(lockedInvoice);
-        signals.setInvoiceValid(true);
-        signals.setDestinationLocked(true);
-
-        globalSignals.setBitcoinOnly(true);
-
-        expect(signals.onchainAddress()).toEqual("0xdeadbeef");
-        expect(signals.addressValid()).toEqual(true);
-        expect(signals.invoice()).toEqual(lockedInvoice);
-        expect(signals.invoiceValid()).toEqual(true);
     });
 
     test.each`

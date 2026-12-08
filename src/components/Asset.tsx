@@ -4,7 +4,6 @@ import type { Accessor } from "solid-js";
 import { getAssetDisplaySymbol, getNetworkBadge } from "../consts/Assets";
 import { AssetSelection, type Side } from "../consts/Enums";
 import { useCreateContext } from "../context/Create";
-import { useGlobalContext } from "../context/Global";
 import "../style/asset.scss";
 
 const Asset = (props: {
@@ -12,13 +11,8 @@ const Asset = (props: {
     signal: Accessor<string>;
     disabled?: boolean;
 }) => {
-    const { bitcoinOnly, notify, t } = useGlobalContext();
-
     const openSelect = () => {
-        if (props.disabled || bitcoinOnly()) {
-            if (bitcoinOnly()) {
-                notify("error", t("bitcoin_only_warning"));
-            }
+        if (props.disabled) {
             return;
         }
         setAssetSelected(props.side);
@@ -31,9 +25,7 @@ const Asset = (props: {
         <button
             type="button"
             disabled={props.disabled}
-            class={`asset-wrap${
-                bitcoinOnly() || props.disabled ? " no-select" : ""
-            }`}
+            class={`asset-wrap${props.disabled ? " no-select" : ""}`}
             onClick={openSelect}>
             <div
                 data-testid={`asset-${props.side}`}

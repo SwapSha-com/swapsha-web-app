@@ -109,10 +109,6 @@ export const SwapChecker = () => {
 
     onMount(async () => {
         const swapsToCheck = (await getSwaps()).filter((swap) => {
-            if (swap.type === SwapType.Commitment) {
-                return false;
-            }
-
             if (
                 swap.status === undefined ||
                 !swapStatusFinal.includes(swap.status)
@@ -140,9 +136,6 @@ export const SwapChecker = () => {
     createEffect(() => {
         const activeSwap = swap();
         if (activeSwap === undefined || activeSwap === null) {
-            return;
-        }
-        if (activeSwap.type === SwapType.Commitment) {
             return;
         }
         subscribeSwap(activeSwap.id);

@@ -12,7 +12,6 @@ export const handleCreateSwapError = async (
     notify: notifyFn,
     t: tFn,
     pair: Accessor<Pair>,
-    regularPairs: Accessor<Pairs | undefined>,
     setPairs: Setter<Pairs | undefined>,
     setSendAmount: Setter<BigNumber>,
     setAmountChanged: Setter<Side>,
@@ -30,12 +29,7 @@ export const handleCreateSwapError = async (
     if (tooLow || tooHigh) {
         const fresh = await getPairs();
         const current = pair();
-        const refreshed = new Pair(
-            fresh,
-            current.fromAsset,
-            current.toAsset,
-            regularPairs(),
-        );
+        const refreshed = new Pair(fresh, current.fromAsset, current.toAsset);
         const newAmount = tooLow
             ? await refreshed.getMinimum()
             : await refreshed.getMaximum();

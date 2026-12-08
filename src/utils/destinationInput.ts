@@ -6,12 +6,7 @@ import { isValidTronAddress } from "boltz-swaps/tron";
 import { NetworkTransport } from "boltz-swaps/types";
 import { getAddress, isAddress } from "viem";
 
-import {
-    LN,
-    getNetworkTransport,
-    isBitcoinOnlyAsset,
-    isEvmAsset,
-} from "../consts/Assets";
+import { LN, getNetworkTransport, isEvmAsset } from "../consts/Assets";
 import Pair from "./Pair";
 import { probeUserInput } from "./compat";
 import { btcToSat } from "./denomination";
@@ -77,7 +72,6 @@ const createSwitchedPair = (
     currentPair: Pair,
     actualAsset: string,
     pairs: Pairs | undefined,
-    regularPairs: Pairs | undefined,
 ) => {
     if (actualAsset === LN) {
         return new Pair(
@@ -86,7 +80,6 @@ const createSwitchedPair = (
                 ? currentPair.toAsset
                 : currentPair.fromAsset,
             LN,
-            regularPairs,
         );
     }
 
@@ -97,7 +90,7 @@ const createSwitchedPair = (
                 : currentPair.fromAsset
             : currentPair.toAsset;
 
-    return new Pair(pairs, fromAsset, actualAsset, regularPairs);
+    return new Pair(pairs, fromAsset, actualAsset);
 };
 
 const invalidResult = (
@@ -113,9 +106,7 @@ export const parseDestinationInput = async (
     inputValue: string,
     currentPair: Pair,
     pairs: Pairs | undefined,
-    regularPairs: Pairs | undefined,
     minerFee: number,
-    bitcoinOnly: boolean,
     isStale: () => boolean = () => false,
 ): Promise<DestinationInputResult> => {
     if (inputValue.length === 0) {
@@ -187,17 +178,9 @@ export const parseDestinationInput = async (
             return invalidResult(DestinationInputError.UnknownAsset);
         }
 
-        if (
-            actualAsset !== LN &&
-            bitcoinOnly &&
-            !isBitcoinOnlyAsset(actualAsset)
-        ) {
-            return invalidResult(DestinationInputError.BitcoinOnly);
-        }
-
         const switched = assetName !== actualAsset;
         const nextPair = switched
-            ? createSwitchedPair(currentPair, actualAsset, pairs, regularPairs)
+            ? createSwitchedPair(currentPair, actualAsset, pairs)
             : currentPair;
 
         let amount: DestinationAmount | undefined;

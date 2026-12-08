@@ -27,7 +27,7 @@ const QrScan = () => {
         setReceiveAmount,
         setSendAmount,
     } = useCreateContext();
-    const { t, notify, pairs, regularPairs, bitcoinOnly } = useGlobalContext();
+    const { t, notify, pairs } = useGlobalContext();
 
     const [camera, setCamera] = createSignal<boolean>(false);
     const [scanning, setScanning] = createSignal(false);
@@ -48,9 +48,7 @@ const QrScan = () => {
             scannedValue,
             pair(),
             pairs(),
-            regularPairs(),
             minerFee(),
-            bitcoinOnly(),
         );
 
         if (result.status === DestinationInputStatus.Invalid) {

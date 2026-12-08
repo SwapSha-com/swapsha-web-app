@@ -7,7 +7,7 @@ import Pair from "../utils/Pair";
 import { getDecimals } from "../utils/denomination";
 
 const Reverse = () => {
-    const { pairs, regularPairs } = useGlobalContext();
+    const { pairs } = useGlobalContext();
     const {
         pair,
         setPair,
@@ -40,9 +40,7 @@ const Reverse = () => {
         if (!destinationLocked()) {
             setInvoice("");
         }
-        setPair(
-            new Pair(pairs(), pair().toAsset, pair().fromAsset, regularPairs()),
-        );
+        setPair(new Pair(pairs(), pair().toAsset, pair().fromAsset));
     };
 
     return (

@@ -17,7 +17,7 @@ const AddressInput = () => {
     let inputRef!: HTMLInputElement;
     let validationRequest = 0;
 
-    const { t, notify, pairs, regularPairs, bitcoinOnly } = useGlobalContext();
+    const { t, notify, pairs } = useGlobalContext();
     const {
         pair,
         setPair,
@@ -50,9 +50,7 @@ const AddressInput = () => {
             inputValue,
             pair(),
             pairs(),
-            regularPairs(),
             minerFee(),
-            bitcoinOnly(),
             isStale,
         );
 

@@ -4,8 +4,7 @@ import {
     getChainSwapNewQuote,
     getChainSwapTransactions,
 } from "boltz-swaps/client";
-import { calculateAmountOutMin } from "boltz-swaps/helper";
-import { SwapPosition, SwapType } from "boltz-swaps/types";
+import { SwapType } from "boltz-swaps/types";
 import { getOutputAmount, getTransaction } from "boltz-swaps/utxo";
 import log from "loglevel";
 import { ImArrowDown } from "solid-icons/im";
@@ -21,30 +20,17 @@ import {
 
 import LoadingSpinner from "../components/LoadingSpinner";
 import RefundButton, { incorrectAssetError } from "../components/RefundButton";
-import { isEvmAsset } from "../consts/Assets";
 import { useGlobalContext } from "../context/Global";
 import { usePayContext } from "../context/Pay";
 import { useModifySwap } from "../hooks/useModifySwap";
 import type { DictKey } from "../i18n/i18n";
 import NotFound from "../pages/NotFound";
-import Pair from "../utils/Pair";
 import { withChainSwapQuoteLock } from "../utils/chainSwapQuote";
 import { decodeAddress, findOutputByScript } from "../utils/compat";
-import {
-    formatAmount,
-    formatDenomination,
-    formatSwapAmountForLog,
-    getDecimals,
-} from "../utils/denomination";
+import { formatAmount, formatSwapAmountForLog } from "../utils/denomination";
 import { formatError } from "../utils/errors";
-import { parseBlindingKey } from "../utils/helper";
 import { isRefundableSwapType } from "../utils/rescue";
-import {
-    type ChainSwap,
-    type SubmarineSwap,
-    getFinalAssetReceive,
-    getFinalAssetSend,
-} from "../utils/swapCreator";
+import type { ChainSwap, SubmarineSwap } from "../utils/swapCreator";
 import SwapRefunded from "./SwapRefunded";
 
 type ReplacementQuote = {
@@ -59,17 +45,10 @@ const applyReplacementQuote = (
 ) => {
     swap.receiveAmount = quoteData.receiveAmount;
     swap.claimDetails.amount = quoteData.quote;
-    if (swap.dex !== undefined) {
-        swap.dex.quoteAmount =
-            swap.dex.position === SwapPosition.Pre
-                ? quoteData.sentAmount
-                : quoteData.receiveAmount;
-    }
 };
 
 const Amount = (props: { label: DictKey; amount: number; asset: string }) => {
     const { t, denomination, separator } = useGlobalContext();
-    const isErc20 = () => getDecimals(props.asset).isErc20;
 
     return (
         <div>
@@ -83,18 +62,7 @@ const Amount = (props: { label: DictKey; amount: number; asset: string }) => {
                         props.asset,
                     ) || 0
                 }`}
-                <Show
-                    when={!isErc20()}
-                    fallback={
-                        <span class="asset-fallback">
-                            {formatDenomination(denomination(), props.asset)}
-                        </span>
-                    }>
-                    <span
-                        class="denominator"
-                        data-denominator={denomination()}
-                    />
-                </Show>
+                <span class="denominator" data-denominator={denomination()} />
             </span>
         </div>
     );
@@ -103,13 +71,10 @@ const Amount = (props: { label: DictKey; amount: number; asset: string }) => {
 const TransactionLockupFailed = (props: {
     setStatusOverride: Setter<string | undefined>;
 }) => {
-    const { t, fetchPairs, pairs, slippage } = useGlobalContext();
+    const { t, fetchPairs, pairs } = useGlobalContext();
     const { failureReason, swap, setFailureReason } = usePayContext();
     const modifySwap = useModifySwap();
     const [loading, setLoading] = createSignal(false);
-    const [autoAcceptedQuote, setAutoAcceptedQuote] = createSignal<
-        number | undefined
-    >(undefined);
 
     const [newQuote, newQuoteActions] = createResource<
         ReplacementQuote | undefined
@@ -126,11 +91,6 @@ const TransactionLockupFailed = (props: {
                 {
                     assetSend: chainSwap.assetSend,
                     assetReceive: chainSwap.assetReceive,
-                    finalAssetSend: getFinalAssetSend(chainSwap),
-                    finalAssetReceive: getFinalAssetReceive(chainSwap),
-                    dexPosition: chainSwap.dex?.position,
-                    hasDex: chainSwap.dex !== undefined,
-                    hasBridge: chainSwap.bridge !== undefined,
                 },
             );
             const [quote, transactions] = await Promise.all([
@@ -152,13 +112,7 @@ const TransactionLockupFailed = (props: {
             let sentAmountSource = "swap.sendAmount";
             let outputAmount = chainSwap.sendAmount;
 
-            if (chainSwap.dex?.position === SwapPosition.Pre) {
-                sentAmountSource = "dex.quoteAmount";
-                outputAmount = Number(chainSwap.dex.quoteAmount);
-            } else if (
-                !isEvmAsset(chainSwap.assetSend) &&
-                lockupTxHex !== undefined
-            ) {
+            if (lockupTxHex !== undefined) {
                 sentAmountSource = "userLock.transaction.hex";
                 const lockTransaction = getTransaction(
                     chainSwap.assetSend,
@@ -173,26 +127,12 @@ const TransactionLockupFailed = (props: {
                     lockTransaction,
                     lockupScript,
                 );
-                outputAmount = await getOutputAmount(chainSwap.assetSend, {
-                    ...output,
-                    blindingPrivateKey: parseBlindingKey(chainSwap, true),
-                } as never);
+                outputAmount = await getOutputAmount(
+                    chainSwap.assetSend,
+                    output as never,
+                );
             }
-            const boltzReceiveAmount = BigNumber(quote.amount - claimFee);
-            const routePair = new Pair(
-                currentPairs,
-                getFinalAssetSend(chainSwap),
-                getFinalAssetReceive(chainSwap),
-            );
-            const receiveAmount = routePair.isRoutable
-                ? await routePair.calculatePostBoltzReceiveAmount(
-                      boltzReceiveAmount,
-                      chainSwap.getGasToken,
-                      chainSwap.originalDestination ||
-                          chainSwap.signer ||
-                          chainSwap.claimAddress,
-                  )
-                : boltzReceiveAmount;
+            const receiveAmount = BigNumber(quote.amount - claimFee);
 
             log.info(
                 `Prepared replacement quote for chain swap ${chainSwap.id}`,
@@ -205,20 +145,15 @@ const TransactionLockupFailed = (props: {
                         claimFee,
                         chainSwap.assetReceive,
                     ),
-                    boltzReceiveAmount: formatSwapAmountForLog(
-                        boltzReceiveAmount,
-                        chainSwap.assetReceive,
-                    ),
-                    finalReceiveAmount: formatSwapAmountForLog(
+                    receiveAmount: formatSwapAmountForLog(
                         receiveAmount,
-                        getFinalAssetReceive(chainSwap),
+                        chainSwap.assetReceive,
                     ),
                     sentAmount: formatSwapAmountForLog(
                         outputAmount,
                         chainSwap.assetSend,
                     ),
                     sentAmountSource,
-                    routedQuote: routePair.isRoutable,
                 },
             );
 
@@ -255,12 +190,10 @@ const TransactionLockupFailed = (props: {
                     quoteData.quote,
                     currentSwap.assetReceive,
                 ),
-                finalReceiveAmount: formatSwapAmountForLog(
+                receiveAmount: formatSwapAmountForLog(
                     quoteData.receiveAmount,
-                    getFinalAssetReceive(currentSwap),
+                    currentSwap.assetReceive,
                 ),
-                hasDex: currentSwap.dex !== undefined,
-                hasBridge: currentSwap.bridge !== undefined,
             },
         );
         setLoading(true);
@@ -271,7 +204,6 @@ const TransactionLockupFailed = (props: {
                 );
                 await acceptChainSwapNewQuote(currentSwap.id, quoteData.quote);
             });
-            setAutoAcceptedQuote(quoteData.quote);
             log.info(
                 `Accepted replacement quote for chain swap ${currentSwap.id}`,
             );
@@ -282,70 +214,6 @@ const TransactionLockupFailed = (props: {
             setLoading(false);
         }
     };
-
-    createEffect(() => {
-        const currentSwap = swap();
-        const quoteData = newQuote();
-        if (
-            currentSwap === null ||
-            currentSwap.type !== SwapType.Chain ||
-            currentSwap.dex === undefined ||
-            currentSwap.dex.position !== SwapPosition.Pre ||
-            quoteData === undefined ||
-            quoteRejected() ||
-            loading() ||
-            autoAcceptedQuote() === quoteData.quote
-        ) {
-            return;
-        }
-
-        const chainSwap = currentSwap as ChainSwap;
-
-        const quoteThreshold = calculateAmountOutMin(
-            BigInt(new BigNumber(chainSwap.receiveAmount).toFixed(0)),
-            slippage(),
-        );
-        const quotedReceiveAmount = BigInt(
-            new BigNumber(quoteData.receiveAmount).toFixed(0),
-        );
-        if (quotedReceiveAmount < quoteThreshold) {
-            log.info(
-                `Skipping auto-accept for chain swap ${chainSwap.id}: quote outside slippage`,
-                {
-                    quotedReceiveAmount: formatSwapAmountForLog(
-                        quotedReceiveAmount,
-                        getFinalAssetReceive(chainSwap),
-                    ),
-                    quoteThreshold: formatSwapAmountForLog(
-                        quoteThreshold,
-                        getFinalAssetReceive(chainSwap),
-                    ),
-                    slippage: slippage(),
-                },
-            );
-            return;
-        }
-
-        log.info(
-            `Auto-accepting replacement quote for chain swap ${chainSwap.id}`,
-            {
-                quotedReceiveAmount: formatSwapAmountForLog(
-                    quotedReceiveAmount,
-                    getFinalAssetReceive(chainSwap),
-                ),
-                quoteThreshold: formatSwapAmountForLog(
-                    quoteThreshold,
-                    getFinalAssetReceive(chainSwap),
-                ),
-                slippage: slippage(),
-                backendQuoteAmount: formatSwapAmountForLog(
-                    quoteData.quote,
-                    chainSwap.assetReceive,
-                ),
-            },
-        );
-        void acceptQuote(chainSwap, quoteData);
-    });
 
     createEffect(() => {
         if (quoteRejected()) {
@@ -391,18 +259,13 @@ const TransactionLockupFailed = (props: {
                         <Amount
                             label={"sent"}
                             amount={newQuote()!.sentAmount}
-                            asset={
-                                (swap() as ChainSwap).dex?.position ===
-                                SwapPosition.Pre
-                                    ? getFinalAssetSend(swap() as ChainSwap)
-                                    : swap()!.assetSend
-                            }
+                            asset={swap()!.assetSend}
                         />
                         <ImArrowDown size={15} style={{ opacity: 0.5 }} />
                         <Amount
                             label={"will_receive"}
                             amount={newQuote()!.receiveAmount}
-                            asset={getFinalAssetReceive(swap() as ChainSwap)}
+                            asset={swap()!.assetReceive}
                         />
                     </div>
 

@@ -9,13 +9,7 @@ import { InvoiceType, decodeInvoice } from "boltz-swaps/invoice";
 import { resolveInvoice } from "boltz-swaps/resolveInvoice";
 import { SwapType } from "boltz-swaps/types";
 import log from "loglevel";
-import {
-    type Accessor,
-    createEffect,
-    createMemo,
-    createSignal,
-    on,
-} from "solid-js";
+import { createEffect, createMemo, createSignal, on } from "solid-js";
 
 import { BTC, LN, btcChains } from "../consts/Assets";
 import type { ButtonLabelParams } from "../consts/Types";
@@ -39,15 +33,12 @@ import { findMagicRoutingHint } from "../utils/magicRoutingHint";
 import { canSendAsset } from "../utils/selectableAsset";
 import {
     type ChainSwap,
-    type GasAbstraction,
-    GasAbstractionType,
     type ReverseSwap,
     type SubmarineSwap,
     createChain,
     createReverse,
     createSubmarine,
 } from "../utils/swapCreator";
-import { patchEncryptedSwapMetadata } from "../utils/swapMetadata";
 import { validateResponse } from "../utils/validation";
 import LoadingSpinner from "./LoadingSpinner";
 import { getMagicRoutingHintSavedFees } from "./OptimizedRoute";
@@ -64,21 +55,6 @@ const userErrorLabelKeys = new Set<DictKey>([
     "max_amount_destination",
 ]);
 
-// SwapSha: on-chain claims go straight to the address the user entered. No
-// gas abstraction, smart wallets, DEX hops or bridges (D52).
-export const getClaimAddress = (
-    onchainAddress: Accessor<string>,
-): {
-    gasAbstraction: GasAbstraction;
-    claimAddress: string;
-} => ({
-    gasAbstraction: {
-        lockup: GasAbstractionType.None,
-        claim: GasAbstractionType.None,
-    },
-    claimAddress: onchainAddress(),
-});
-
 const CreateButton = () => {
     const navigate = useNavigate();
     const {
@@ -93,7 +69,6 @@ const CreateButton = () => {
         newKey,
         deriveKey,
         rescueFile,
-        regularPairs,
     } = useGlobalContext();
     const {
         pair,
@@ -151,10 +126,7 @@ const CreateButton = () => {
     const assetReceive = () => pair().toAsset;
     const deferredInvoiceDestination = () => lnurl() || bolt12Offer();
     const canCreateSwap = () => valid() || validWayToFetchInvoice();
-    const getSwapCreationLogContext = (
-        claimAddress?: string,
-        gasAbstraction?: GasAbstraction,
-    ) => ({
+    const getSwapCreationLogContext = (claimAddress?: string) => ({
         swapType: swapType() ?? "unknown",
         assetSend: assetSend(),
         assetReceive: assetReceive(),
@@ -162,7 +134,6 @@ const CreateButton = () => {
         receiveAmount: formatSwapAmountForLog(receiveAmount(), assetReceive()),
         onchainAddress: onchainAddress(),
         claimAddress,
-        gasAbstraction,
         originalDestination: originalDestination(),
         hasInvoice: Boolean(invoice()),
         hasLnurl: Boolean(lnurl()),
@@ -385,10 +356,7 @@ const CreateButton = () => {
         }
     };
 
-    const createSwap = async (
-        claimAddress: string,
-        gasAbstraction: GasAbstraction,
-    ): Promise<boolean> => {
+    const createSwap = async (claimAddress: string): Promise<boolean> => {
         try {
             let data!: SubmarineSwap | ReverseSwap | ChainSwap;
             switch (swapType()) {
@@ -408,7 +376,6 @@ const CreateButton = () => {
                             creationData.receiveAmount,
                             invoice(),
                             creationData.pairHash,
-                            gasAbstraction,
                             newKey,
                             originalDestination(),
                         );
@@ -516,14 +483,7 @@ const CreateButton = () => {
                             break;
                         }
 
-                        setPair(
-                            new Pair(
-                                pairs(),
-                                assetSend(),
-                                bip21Asset,
-                                regularPairs(),
-                            ),
-                        );
+                        setPair(new Pair(pairs(), assetSend(), bip21Asset));
                         setOnchainAddress(chainAddress);
                         setReceiveAmount(bip21AmountSats);
                         setSendAmount(mrhSendAmount);
@@ -540,7 +500,6 @@ const CreateButton = () => {
                             receiveAmount(),
                             onchainAddress(),
                             chainPair.hash,
-                            gasAbstraction,
                             mrhRescue,
                             newKey,
                             originalDestination(),
@@ -554,10 +513,7 @@ const CreateButton = () => {
                         break;
                     } catch (e) {
                         log.error("Error creating MRH swap", {
-                            ...getSwapCreationLogContext(
-                                claimAddress,
-                                gasAbstraction,
-                            ),
+                            ...getSwapCreationLogContext(claimAddress),
                             bip21Asset,
                             chainAddress,
                             bip21Amount: formatSwapAmountForLog(
@@ -589,7 +545,6 @@ const CreateButton = () => {
                         creationData.receiveAmount,
                         claimAddress,
                         creationData.pairHash,
-                        gasAbstraction,
                         rescue,
                         newKey,
                         getOriginalDestination(),
@@ -616,7 +571,6 @@ const CreateButton = () => {
                         creationData.receiveAmount,
                         claimAddress,
                         creationData.pairHash,
-                        gasAbstraction,
                         rescue,
                         newKey,
                         getOriginalDestination(),
@@ -645,10 +599,7 @@ const CreateButton = () => {
                 ),
             });
 
-            const storedSwap = { ...data };
-
-            await setSwapStorage(storedSwap);
-            await patchEncryptedSwapMetadata(storedSwap, rescueFile());
+            await setSwapStorage(data);
 
             setInvoice("");
             setInvoiceValid(false);
@@ -661,7 +612,7 @@ const CreateButton = () => {
             return true;
         } catch (err) {
             log.error("Swap creation failed", {
-                ...getSwapCreationLogContext(claimAddress, gasAbstraction),
+                ...getSwapCreationLogContext(claimAddress),
                 error: formatError(err),
             });
 
@@ -670,7 +621,6 @@ const CreateButton = () => {
                 notify,
                 t,
                 pair,
-                regularPairs,
                 setPairs,
                 setSendAmount,
                 setAmountChanged,
@@ -693,8 +643,9 @@ const CreateButton = () => {
                 }
             }
 
-            const { gasAbstraction, claimAddress } =
-                getClaimAddress(onchainAddress);
+            // SwapSha: on-chain claims go straight to the address the user
+            // entered.
+            const claimAddress = onchainAddress();
 
             if (
                 btcChains.includes(assetReceive()) &&
@@ -706,7 +657,7 @@ const CreateButton = () => {
 
             if (!valid()) return;
 
-            await createSwap(claimAddress, gasAbstraction);
+            await createSwap(claimAddress);
         } catch (e) {
             log.error("Swap creation setup failed", {
                 ...getSwapCreationLogContext(),

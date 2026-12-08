@@ -4,8 +4,6 @@ import { VsArrowSmallRight } from "solid-icons/vs";
 import { getAssetDisplaySymbol, getNetworkBadge } from "../consts/Assets";
 import "../style/asset.scss";
 import {
-    type BridgeDetail,
-    type DexDetail,
     type SomeSwap,
     type SwapAssetRoute,
     getFinalAssetReceive,
@@ -21,11 +19,6 @@ export const SwapListAssetIcon = (props: { asset: string }) => (
     </span>
 );
 
-type RestorableSwapWithRoute = RestorableSwap & {
-    bridge?: BridgeDetail;
-    dex?: DexDetail;
-};
-
 export type SwapIconAssets = {
     send: string;
     receive: string;
@@ -37,14 +30,12 @@ export const getSwapIconAssets = (swap: SomeSwap): SwapIconAssets => ({
 });
 
 export const getRestoredSwapIconAssets = (
-    swap: RestorableSwapWithRoute,
+    swap: RestorableSwap,
 ): SwapIconAssets => {
     const displaySwap: SwapAssetRoute = {
         type: swap.type,
         assetSend: swap.from,
         assetReceive: swap.to,
-        bridge: swap.bridge,
-        dex: swap.dex,
     };
 
     return {

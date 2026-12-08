@@ -1,7 +1,6 @@
 import { SwapType } from "boltz-swaps/types";
-import { type Accessor, Show, createEffect, onMount } from "solid-js";
+import { type Accessor, Show, createEffect } from "solid-js";
 
-import { config } from "../config";
 import { LBTC } from "../consts/Assets";
 import { useCreateContext } from "../context/Create";
 import { useGlobalContext } from "../context/Global";
@@ -14,25 +13,6 @@ const ppmFactor = 10_000;
 // When sending to an unconfidential address, we need to add an extra
 // confidential OP_RETURN output with 1 sat inside
 export const unconfidentialExtra = 5;
-
-export const getFeeHighlightClass = (
-    fee: number,
-    regularFee?: number,
-): string | undefined => {
-    if (regularFee === undefined) {
-        return undefined;
-    }
-
-    if (fee < 0) {
-        return "negative-fee";
-    }
-
-    if (fee >= 0 && fee < regularFee) {
-        return "lower-fee";
-    }
-
-    return "";
-};
 
 export const isToUnconfidentialLiquid = ({
     assetReceive,
@@ -64,7 +44,7 @@ export const RoutingFee = () => {
 };
 
 const Fees = () => {
-    const { pairs, fetchPairs, fetchRegularPairs } = useGlobalContext();
+    const { pairs, fetchPairs } = useGlobalContext();
     const {
         pair,
         setMaximum,
@@ -150,12 +130,6 @@ const Fees = () => {
     });
 
     void fetchPairs();
-
-    onMount(() => {
-        if (config.isPro) {
-            void fetchRegularPairs();
-        }
-    });
 
     return (
         <div class="fees-dyn">

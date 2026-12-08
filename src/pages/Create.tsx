@@ -18,7 +18,6 @@ import CreateButton from "../components/CreateButton";
 import Fees from "../components/Fees";
 import FiatAmount from "../components/FiatAmount";
 import InvoiceInput from "../components/InvoiceInput";
-import NetworkSelect from "../components/NetworkSelect";
 import QrScan from "../components/QrScan";
 import Reverse from "../components/Reverse";
 import SwapLimits from "../components/SwapLimits";
@@ -65,7 +64,6 @@ const Create = () => {
     const {
         pair,
         setPair,
-        getGasToken,
         assetSelection,
         assetSelected,
         invoice,
@@ -144,31 +142,13 @@ const Create = () => {
             }
         };
 
-        if (!pair().needsNetworkForQuote) {
-            ++quoteRequestId;
-            clearQuoteDebounce();
-            setQuoteLoading(false);
-            const id = quoteRequestId;
-            void runQuote(() => id === quoteRequestId);
-            return;
-        }
-
-        const requestId = ++quoteRequestId;
-        setQuoteLoading(true);
+        // SwapSha: quotes come from the provider's pair data, computed here
+        // without a network call (no DEX or bridge legs).
+        ++quoteRequestId;
         clearQuoteDebounce();
-
-        quoteDebounceTimeout = window.setTimeout(() => {
-            quoteDebounceTimeout = undefined;
-            void (async () => {
-                try {
-                    await runQuote(() => requestId === quoteRequestId);
-                } finally {
-                    if (requestId === quoteRequestId) {
-                        setQuoteLoading(false);
-                    }
-                }
-            })();
-        }, 500);
+        setQuoteLoading(false);
+        const id = quoteRequestId;
+        void runQuote(() => id === quoteRequestId);
     };
 
     onCleanup(() => {
@@ -243,8 +223,6 @@ const Create = () => {
             const sendAmount = await pair().calculateSendAmount(
                 satAmount,
                 minerFee(),
-                getGasToken(),
-                onchainAddress(),
             );
             if (!isCurrent()) {
                 return;
@@ -285,9 +263,6 @@ const Create = () => {
             const newReceiveAmount = await pair().calculateReceiveAmount(
                 satAmount,
                 minerFee(),
-                undefined,
-                getGasToken(),
-                onchainAddress(),
             );
             if (!isCurrent()) {
                 return;
@@ -424,9 +399,6 @@ const Create = () => {
             const newReceiveAmount = await pair().calculateReceiveAmount(
                 BigNumber(amount),
                 minerFee(),
-                undefined,
-                getGasToken(),
-                onchainAddress(),
             );
             if (!isCurrent()) {
                 return;
@@ -446,7 +418,7 @@ const Create = () => {
     });
 
     createEffect(
-        on([boltzFee, minerFee, pair, getGasToken, onchainAddress], () => {
+        on([boltzFee, minerFee, pair, onchainAddress], () => {
             loadingGuard(async (isCurrent) => {
                 if (amountChanged() === Side.Receive) {
                     if (receiveAmount().isZero()) {
@@ -455,8 +427,6 @@ const Create = () => {
                         const result = await pair().calculateSendAmount(
                             receiveAmount(),
                             minerFee(),
-                            getGasToken(),
-                            onchainAddress(),
                         );
                         if (!isCurrent()) {
                             return;
@@ -467,9 +437,6 @@ const Create = () => {
                     const result = await pair().calculateReceiveAmount(
                         sendAmount(),
                         minerFee(),
-                        undefined,
-                        getGasToken(),
-                        onchainAddress(),
                     );
                     if (!isCurrent()) {
                         return;
@@ -764,7 +731,6 @@ const Create = () => {
                 </Show>
                 <CreateButton />
                 <AssetSelect />
-                <NetworkSelect />
                 <SettingsMenu />
             </div>
         </Show>

@@ -7,11 +7,7 @@ import dict from "../../src/i18n/i18n";
 import History from "../../src/pages/History";
 import { latestStorageVersion } from "../../src/utils/migration";
 import { RescueAction } from "../../src/utils/rescue";
-import {
-    GasAbstractionType,
-    type SomeSwap,
-    createUniformGasAbstraction,
-} from "../../src/utils/swapCreator";
+import type { SomeSwap } from "../../src/utils/swapCreator";
 import { TestComponent, contextWrapper } from "../helper";
 
 const { createRescueListMock, downloadJsonMock, iterateStoreMock } = vi.hoisted(
@@ -82,7 +78,6 @@ const sampleSwap = {
     invoice: "lnbc1test",
     claimPrivateKeyIndex: 3,
     refundPrivateKeyIndex: 7,
-    gasAbstraction: createUniformGasAbstraction(GasAbstractionType.None),
 };
 
 const renderHistory = () =>
@@ -248,10 +243,9 @@ describe("History", () => {
         });
     });
 
-    test("should export swaps and rdns without mnemonic data", async () => {
+    test("should export swaps without mnemonic data", async () => {
         const user = userEvent.setup();
         storedSwaps = [sampleSwap];
-        storedRdns = [{ address: "0xabc", rdns: "wallet.example" }];
 
         renderHistory();
 
@@ -274,7 +268,6 @@ describe("History", () => {
         expect(exportPayload).toEqual({
             version: latestStorageVersion,
             swaps: [sampleSwap],
-            rdns: storedRdns,
         });
         expect(exportPayload).not.toHaveProperty("mnemonic");
     });

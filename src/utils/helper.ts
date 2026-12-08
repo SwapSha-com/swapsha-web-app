@@ -19,7 +19,6 @@ import {
     type ReverseSwap,
     type SomeSwap,
     type SubmarineSwap,
-    isEvmSwap,
 } from "./swapCreator";
 
 export const defaultTimeoutDuration = isTor() ? 45_000 : 15_000;
@@ -227,14 +226,6 @@ export const getDestinationAddress = (
 ): string => {
     if (swap === null || swap === undefined) {
         return "";
-    }
-
-    if (swap.type === SwapType.Commitment) {
-        return "";
-    }
-
-    if (isEvmSwap(swap) && swap.signer !== undefined) {
-        return swap.signer;
     }
 
     if (swap.type === SwapType.Submarine) {

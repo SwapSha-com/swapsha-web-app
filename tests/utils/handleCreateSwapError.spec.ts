@@ -50,7 +50,6 @@ describe("handleCreateSwapError", () => {
             notify,
             t,
             () => pair,
-            () => undefined,
             setPairs,
             setSendAmount,
             setAmountChanged,

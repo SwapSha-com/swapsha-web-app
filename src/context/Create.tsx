@@ -1,7 +1,6 @@
 import { makePersisted } from "@solid-primitives/storage";
 import { type Navigator, useNavigate } from "@solidjs/router";
 import BigNumber from "bignumber.js";
-import { isKnownTokenAddress } from "boltz-swaps/evm";
 import { decodeInvoice } from "boltz-swaps/invoice";
 import {
     type Accessor,
@@ -22,7 +21,6 @@ import {
     LN,
     SHA256,
     assets,
-    isBitcoinOnlyPair,
 } from "../consts/Assets";
 import { type AssetSelection, Side, UrlParam } from "../consts/Enums";
 import type { DictKey } from "../i18n/i18n";
@@ -267,8 +265,6 @@ const handleUrlParams = (
 export type CreateContextType = {
     pair: Accessor<Pair>;
     setPair: Setter<Pair>;
-    getGasToken: Accessor<boolean | undefined>;
-    setGetGasToken: Setter<boolean | undefined>;
     invoice: Accessor<string>;
     setInvoice: Setter<string>;
     lnurl: Accessor<string>;
@@ -281,8 +277,6 @@ export type CreateContextType = {
     setAssetSelection: Setter<AssetSelection | null>;
     assetSelected: Accessor<string>;
     setAssetSelected: Setter<string>;
-    networkSelectCanonical: Accessor<string | undefined>;
-    setNetworkSelectCanonical: Setter<string | undefined>;
     valid: Accessor<boolean>;
     setValid: Setter<boolean>;
     invoiceValid: Accessor<boolean>;
@@ -328,7 +322,7 @@ const CreateContext = createContext<CreateContextType>();
 
 const CreateProvider = (props: { children: JSX.Element }) => {
     const navigate = useNavigate();
-    const { pairs, regularPairs, bitcoinOnly } = useGlobalContext();
+    const { pairs } = useGlobalContext();
 
     const [invoice, setInvoice] = createSignal<string>("");
     const [lnurl, setLnurl] = createSignal("");
@@ -352,17 +346,11 @@ const CreateProvider = (props: { children: JSX.Element }) => {
     const [pair, setPair] = createSignal<Pair>(
         new Pair(undefined, assetFrom(), assetTo()),
     );
-    const [getGasToken, setGetGasToken] = createSignal<boolean | undefined>(
-        undefined,
-    );
 
     // asset selection
     const [assetSelection, setAssetSelection] =
         createSignal<AssetSelection | null>(null);
     const [assetSelected, setAssetSelected] = createSignal<string>("");
-    const [networkSelectCanonical, setNetworkSelectCanonical] = createSignal<
-        string | undefined
-    >(undefined);
 
     // validation
     const [valid, setValid] = createSignal(false);
@@ -379,39 +367,11 @@ const CreateProvider = (props: { children: JSX.Element }) => {
     );
     const [destinationLocked, setDestinationLocked] = createSignal(false);
 
-    const resetDestinationState = () => {
-        if (destinationLocked()) {
-            return;
-        }
-        setInvoice("");
-        setInvoiceValid(false);
-        setInvoiceError(undefined);
-        setLnurl("");
-        setBolt12Offer(undefined);
-        setOnchainAddress("");
-        setAddressValid(false);
-    };
-
-    const normalizeBitcoinOnlyPair = (current: Pair) => {
-        if (isBitcoinOnlyPair(current.fromAsset, current.toAsset)) {
-            return current;
-        }
-
-        return new Pair(pairs(), LN, BTC, regularPairs());
-    };
-
-    const hasBlockedOnchainAddress = () =>
-        isKnownTokenAddress(pair().toAsset, onchainAddress());
-
     createEffect(() => {
         if (amountValid() && pair().isRoutable) {
             const requiredInput = pair().requiredInput;
-            const validDestinationAddress =
-                addressValid() && !hasBlockedOnchainAddress();
             if (
-                ((requiredInput === RequiredInput.Address ||
-                    requiredInput === RequiredInput.Web3) &&
-                    validDestinationAddress) ||
+                (requiredInput === RequiredInput.Address && addressValid()) ||
                 (requiredInput === RequiredInput.Invoice && invoiceValid())
             ) {
                 setValid(true);
@@ -421,22 +381,9 @@ const CreateProvider = (props: { children: JSX.Element }) => {
         setValid(false);
     });
 
-    createEffect(() => {
-        if (addressValid() && hasBlockedOnchainAddress()) {
-            setAddressValid(false);
-        }
-    });
-
     createEffect(
-        on([pairs, regularPairs], () => {
-            setPair(
-                new Pair(
-                    pairs(),
-                    pair().fromAsset,
-                    pair().toAsset,
-                    regularPairs(),
-                ),
-            );
+        on([pairs], () => {
+            setPair(new Pair(pairs(), pair().fromAsset, pair().toAsset));
         }),
     );
 
@@ -444,25 +391,6 @@ const CreateProvider = (props: { children: JSX.Element }) => {
         const latest = pair();
         setAssetFrom(latest.fromAsset);
         setAssetTo(latest.toAsset);
-    });
-
-    createEffect(() => {
-        if (!bitcoinOnly()) return;
-
-        const latest = pair();
-        const normalized = normalizeBitcoinOnlyPair(latest);
-        if (
-            latest.fromAsset === normalized.fromAsset &&
-            latest.toAsset === normalized.toAsset
-        ) {
-            return;
-        }
-
-        if (latest.toAsset !== normalized.toAsset) {
-            resetDestinationState();
-        }
-
-        setPair(normalized);
     });
 
     // amounts
@@ -509,8 +437,6 @@ const CreateProvider = (props: { children: JSX.Element }) => {
             value={{
                 pair,
                 setPair,
-                getGasToken,
-                setGetGasToken,
                 invoice,
                 setInvoice,
                 lnurl,
@@ -523,8 +449,6 @@ const CreateProvider = (props: { children: JSX.Element }) => {
                 setAssetSelection,
                 assetSelected,
                 setAssetSelected,
-                networkSelectCanonical,
-                setNetworkSelectCanonical,
                 valid,
                 setValid,
                 invoiceValid,

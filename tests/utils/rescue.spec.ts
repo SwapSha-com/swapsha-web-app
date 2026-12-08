@@ -228,16 +228,6 @@ describe("rescue", () => {
     });
 
     describe("hasSwapTimedOut", () => {
-        test("uses commitment lockup timeout block height", () => {
-            const swap = {
-                type: SwapType.Commitment,
-                timeoutBlockHeight: 123,
-            } as SomeSwap;
-
-            expect(hasSwapTimedOut(swap, 122)).toBe(false);
-            expect(hasSwapTimedOut(swap, 123)).toBe(true);
-        });
-
         test("does not time out commitments without persisted timeout data", () => {
             expect(
                 hasSwapTimedOut(

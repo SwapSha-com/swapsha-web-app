@@ -3,13 +3,8 @@ import { IoClose } from "solid-icons/io";
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 
 import {
-    getAssetBridge,
     getAssetDisplaySymbol,
     getAssetNetwork,
-    getBridgeVariants,
-    getNetworkBadge,
-    isBridgeCanonicalAsset,
-    isBridgeVariant,
     assets as orderedAssets,
 } from "../consts/Assets";
 import { AssetSelection, Side } from "../consts/Enums";
@@ -20,13 +15,8 @@ import { findEnabledIndex, handleListKeyDown } from "../utils/assetSearch";
 import { shouldPreserveOnchainAddress } from "../utils/preserveDestination";
 import { canSelectAsset, isAssetDisabled } from "../utils/selectableAsset";
 
-// True if this canonical hub has >= 1 chain-specific variant registered.
-const hasBridgeVariants = (asset: string) =>
-    isBridgeCanonicalAsset(asset) && getBridgeVariants(asset).length > 0;
-
 const SelectAsset = () => {
-    const { t, fetchPairs, pairs, regularPairs, bitcoinOnly } =
-        useGlobalContext();
+    const { t, fetchPairs, pairs } = useGlobalContext();
 
     const {
         pair,
@@ -36,18 +26,13 @@ const SelectAsset = () => {
         assetSelected,
         setInvoice,
         setOnchainAddress,
-        setNetworkSelectCanonical,
         destinationLocked,
     } = useCreateContext();
 
     const [focusedIndex, setFocusedIndex] = createSignal(0);
 
     const assets = createMemo(() =>
-        orderedAssets.filter(
-            (asset) =>
-                !isBridgeVariant(asset) &&
-                canSelectAsset(assetSelected(), asset),
-        ),
+        orderedAssets.filter((asset) => canSelectAsset(assetSelected(), asset)),
     );
 
     const isIndexDisabled = (i: number) => isAssetDisabled(assets()[i]);
@@ -147,13 +132,13 @@ const SelectAsset = () => {
             if (toAsset === newAsset) {
                 toAsset = pair().fromAsset;
             }
-            nextPair = new Pair(pairs(), newAsset, toAsset, regularPairs());
+            nextPair = new Pair(pairs(), newAsset, toAsset);
         } else {
             let fromAsset = pair().fromAsset;
             if (fromAsset === newAsset) {
                 fromAsset = pair().toAsset;
             }
-            nextPair = new Pair(pairs(), fromAsset, newAsset, regularPairs());
+            nextPair = new Pair(pairs(), fromAsset, newAsset);
         }
 
         if (!shouldPreserveOnchainAddress(pair(), nextPair)) {
@@ -172,26 +157,17 @@ const SelectAsset = () => {
         if (isAssetDisabled(asset)) {
             return;
         }
-        if (hasBridgeVariants(asset)) {
-            setNetworkSelectCanonical(asset);
-            setAssetSelection(AssetSelection.AssetNetwork);
-            return;
-        }
         changeAsset(asset);
     };
 
     const isSelected = (asset: string) => {
         const current =
             assetSelected() === Side.Send ? pair().fromAsset : pair().toAsset;
-        if (hasBridgeVariants(asset)) {
-            return getAssetBridge(current)?.canonicalAsset === asset;
-        }
         return asset === current;
     };
 
     return (
-        <Show
-            when={assetSelection() === AssetSelection.Asset && !bitcoinOnly()}>
+        <Show when={assetSelection() === AssetSelection.Asset}>
             <div class="asset-select-overlay" onClick={close}>
                 <div
                     class="asset-select-modal asset-select-modal--assets"
@@ -221,11 +197,6 @@ const SelectAsset = () => {
                                 <button
                                     type="button"
                                     class={`asset-select-item asset-${getAssetDisplaySymbol(asset)}`}
-                                    data-network={
-                                        hasBridgeVariants(asset)
-                                            ? null
-                                            : getNetworkBadge(asset)
-                                    }
                                     data-selected={isSelected(asset)}
                                     data-focused={focusedIndex() === i()}
                                     data-disabled={isAssetDisabled(asset)}
@@ -239,9 +210,7 @@ const SelectAsset = () => {
                                             {getAssetDisplaySymbol(asset)}
                                         </span>
                                         <span class="asset-select-network">
-                                            {hasBridgeVariants(asset)
-                                                ? t("select_network")
-                                                : getAssetNetwork(asset)}
+                                            {getAssetNetwork(asset)}
                                         </span>
                                     </div>
                                 </button>

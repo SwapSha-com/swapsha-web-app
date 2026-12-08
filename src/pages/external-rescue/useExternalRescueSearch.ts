@@ -17,11 +17,10 @@ import {
 } from "../../utils/rescue";
 import type { RescueFile } from "../../utils/rescueFile";
 import type { SomeSwap } from "../../utils/swapCreator";
-import { hydrateRestorableSwapsMetadata } from "../../utils/swapMetadata";
 import {
     fetchPaginatedRestorableSwaps,
     getSwapDate,
-    mapHydratedRestorableSwaps,
+    mapRestorableSwaps,
     sortUnifiedResults,
 } from "./scan";
 import {
@@ -255,15 +254,10 @@ export const useExternalRescueSearch = () => {
                 return;
             }
 
-            const hydratedRestorableSwaps =
-                await hydrateRestorableSwapsMetadata(
-                    restorableSwaps,
-                    currentRescueFile.mnemonic,
-                );
-            setRescuableSwaps(hydratedRestorableSwaps);
+            setRescuableSwaps(restorableSwaps);
 
             setBtcState({
-                swaps: mapHydratedRestorableSwaps(hydratedRestorableSwaps),
+                swaps: mapRestorableSwaps(restorableSwaps),
                 searchState: BtcSearchState.Ready,
             });
         } catch (e) {

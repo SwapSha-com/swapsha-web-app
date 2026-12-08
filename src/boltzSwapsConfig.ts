@@ -3,7 +3,6 @@ import { setBoltzSwapsConfig } from "boltz-swaps";
 import { config } from "./config";
 import { chooseUrl } from "./configs/base";
 import { getReferral } from "./utils/helper";
-import { gasTopUpSupported, getGasTopUpNativeAmount } from "./utils/quoter";
 
 export const configureBoltzSwaps = () => {
     setBoltzSwapsConfig({
@@ -40,8 +39,6 @@ export const configureBoltzSwaps = () => {
         get dnsOverHttps() {
             return config.dnsOverHttps;
         },
-        gasTopUpSupported,
-        getGasTopUpNativeAmount,
         cooperativeDisabled: config.cooperativeDisabled === true,
     });
 };

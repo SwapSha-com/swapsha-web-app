@@ -69,53 +69,7 @@ describe("Global context", () => {
         vi.restoreAllMocks();
     });
 
-    describe("pair fetching", () => {
-        test("fetchRegularPairs uses the regular referral on the pro site", async () => {
-            // Regression: previously fetchRegularPairs called getReferral(),
-            // which on the pro site returns "pro" — making fetchPairs and
-            // fetchRegularPairs return identical data and breaking the
-            // FeeComparisonTable opportunity filter.
-            configMock.isPro = true;
-            getPairsMock.mockResolvedValue(emptyPairs);
-
-            render(() => (
-                <GlobalProvider>
-                    <Probe />
-                </GlobalProvider>
-            ));
-
-            await globalSignals.fetchRegularPairs();
-
-            expect(getPairsMock).toHaveBeenCalledTimes(1);
-            expect(getPairsMock).toHaveBeenCalledWith({
-                headers: { referral: "boltz_webapp_desktop" },
-            });
-        });
-
-        test("fetchPairs and fetchRegularPairs send different referrals on the pro site", async () => {
-            configMock.isPro = true;
-            getPairsMock.mockResolvedValue(emptyPairs);
-
-            render(() => (
-                <GlobalProvider>
-                    <Probe />
-                </GlobalProvider>
-            ));
-
-            await globalSignals.fetchPairs();
-            await globalSignals.fetchRegularPairs();
-
-            expect(getPairsMock).toHaveBeenCalledTimes(2);
-            // fetchPairs sends no override — fetcher will fall back to
-            // getReferral() which is "pro" on the pro site.
-            expect(getPairsMock).toHaveBeenNthCalledWith(1);
-            // fetchRegularPairs must explicitly override with the regular
-            // referral so the opportunity comparison sees non-pro rates.
-            expect(getPairsMock).toHaveBeenNthCalledWith(2, {
-                headers: { referral: "boltz_webapp_desktop" },
-            });
-        });
-    });
+    describe("pair fetching", () => {});
 
     describe("embeddedMode", () => {
         test("defaults to false when initialEmbeddedMode is not provided", () => {

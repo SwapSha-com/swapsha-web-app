@@ -1,13 +1,14 @@
-import { BsEnvelopeFill, BsGithub, BsTwitter, BsYoutube } from "solid-icons/bs";
+import { BsGithub } from "solid-icons/bs";
 import { Show } from "solid-js";
 
-import nostr from "../assets/nostr.svg";
-import substack from "../assets/substack.svg";
 import { config } from "../config";
 import { useGlobalContext } from "../context/Global";
 import "../style/footer.scss";
 import ExternalLink from "./ExternalLink";
 
+// SwapSha: the source code link, the onion address when one is configured,
+// and the build. Upstream's social, partner, branding, status and regtest
+// links were Boltz's own.
 const Footer = () => {
     const { t } = useGlobalContext();
 
@@ -15,72 +16,21 @@ const Footer = () => {
         <footer>
             <div class="socials">
                 <ExternalLink
-                    title="Github"
+                    title="GitHub"
                     class="github"
                     href={config.githubUrl}>
                     <BsGithub size={22} color="#22374F" />
                 </ExternalLink>
-                <ExternalLink
-                    title="Twitter"
-                    class="twitter"
-                    href={config.twitterUrl}>
-                    <BsTwitter size={22} color="#22374F" />
-                </ExternalLink>
-                <ExternalLink
-                    title="Nostr"
-                    class="nostr"
-                    href={config.nostrUrl}>
-                    <img src={nostr} alt="Nostr Logo" />
-                </ExternalLink>
-                <ExternalLink
-                    title="Substack"
-                    class="substack"
-                    href={config.blogUrl}>
-                    <img src={substack} alt="Substack Logo" />
-                </ExternalLink>
-                <ExternalLink
-                    title="Youtube"
-                    class="youtube"
-                    href={config.youtubeUrl}>
-                    <BsYoutube size={22} color="#22374F" />
-                </ExternalLink>
-                <ExternalLink
-                    title={t("email")}
-                    class="email"
-                    href={"mailto:" + config.email}>
-                    <BsEnvelopeFill size={22} color="#22374F" />
-                </ExternalLink>
             </div>
-            <p class="footer-nav">
-                <ExternalLink href={config.partnerUrl}>
-                    {t("partner")}
-                </ExternalLink>{" "}
-                |{" "}
-                <ExternalLink href={config.brandingUrl}>
-                    {t("branding")}
-                </ExternalLink>{" "}
-                |{" "}
-                <ExternalLink href={config.statusUrl}>
-                    {t("status")}
-                </ExternalLink>{" "}
-                |{" "}
-                <ExternalLink href={config.regtestUrl}>
-                    {t("regtest")}
-                </ExternalLink>
-                <Show when={config.torUrl}>
-                    |{" "}
+            <Show when={config.torUrl}>
+                <p class="footer-nav">
                     <ExternalLink href={config.torUrl!}>
                         {t("onion")}
                     </ExternalLink>
-                </Show>
-            </p>
+                </p>
+            </Show>
             <p class="version">
-                {t("version")}:{" "}
-                <ExternalLink
-                    href={`${config.repoUrl}/releases/tag/v${__APP_VERSION__}`}>
-                    {__APP_VERSION__}
-                </ExternalLink>
-                , {t("commithash")}:{" "}
+                {t("version")}: {__APP_VERSION__}, {t("commithash")}:{" "}
                 <ExternalLink
                     href={`${config.repoUrl}/commit/${__GIT_COMMIT__}`}>
                     {__GIT_COMMIT__}

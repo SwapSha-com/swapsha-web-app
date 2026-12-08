@@ -1,5 +1,4 @@
 import { makePersisted } from "@solid-primitives/storage";
-import { type Navigator, useNavigate } from "@solidjs/router";
 import BigNumber from "bignumber.js";
 import { decodeInvoice } from "boltz-swaps/invoice";
 import {
@@ -13,7 +12,6 @@ import {
     useContext,
 } from "solid-js";
 
-import { config } from "../config";
 import {
     type AssetType,
     BTC,
@@ -162,7 +160,6 @@ const handleUrlParams = (
     setAddressValid: Setter<boolean>,
     setInvoiceValid: Setter<boolean>,
     setDestinationLocked: Setter<boolean>,
-    navigate: Navigator,
 ) => {
     const setAssetReceive = (asset: string) => {
         setPair(new Pair(pair().pairs, pair().fromAsset, asset));
@@ -248,13 +245,6 @@ const handleUrlParams = (
         UrlParam.ParentOrigin,
     ];
 
-    if (
-        config.isPro &&
-        params.some((param) => urlParamIsSet(getUrlParam(param)))
-    ) {
-        navigate("/swap");
-    }
-
     params.forEach((param) => {
         if (urlParamIsSet(getUrlParam(param))) {
             resetUrlParam(param);
@@ -321,7 +311,6 @@ export type CreateContextType = {
 const CreateContext = createContext<CreateContextType>();
 
 const CreateProvider = (props: { children: JSX.Element }) => {
-    const navigate = useNavigate();
     const { pairs } = useGlobalContext();
 
     const [invoice, setInvoice] = createSignal<string>("");
@@ -429,7 +418,6 @@ const CreateProvider = (props: { children: JSX.Element }) => {
         setAddressValid,
         setInvoiceValid,
         setDestinationLocked,
-        navigate,
     );
 
     return (

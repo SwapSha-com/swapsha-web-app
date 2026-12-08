@@ -10,7 +10,7 @@ import locales from "../i18n/i18n";
 import "../style/nav.scss";
 import ExternalLink from "./ExternalLink";
 
-const Nav = (props: { network: string; isPro?: boolean }) => {
+const Nav = (props: { network: string }) => {
     let languagesRef: HTMLDivElement | undefined;
 
     const { t, setHideHero, setI18nConfigured } = useGlobalContext();
@@ -42,7 +42,7 @@ const Nav = (props: { network: string; isPro?: boolean }) => {
                 <A id="logo" href="/" onClick={() => setHideHero(false)}>
                     <div
                         id="logo-mask"
-                        boltz-theme={props.isPro ? "pro" : "default"}
+                        boltz-theme="default"
                         role="img"
                         aria-label="Boltz logo"
                     />
@@ -50,11 +50,6 @@ const Nav = (props: { network: string; isPro?: boolean }) => {
                 <Show when={props.network !== "mainnet"}>
                     <div id="network" class="btn btn-small">
                         {props.network.toUpperCase()}
-                    </div>
-                </Show>
-                <Show when={props.isPro}>
-                    <div id="network" boltz-theme="pro" class="btn btn-small">
-                        {t("pro").toUpperCase()}
                     </div>
                 </Show>
                 <div
@@ -103,12 +98,6 @@ const Nav = (props: { network: string; isPro?: boolean }) => {
                     <Show when={config.supportUrl}>
                         <ExternalLink class="external" href={config.supportUrl}>
                             {t("help")}
-                            <OcLinkexternal2 size={23} />
-                        </ExternalLink>
-                    </Show>
-                    <Show when={config.docsUrl}>
-                        <ExternalLink class="external" href={config.docsUrl}>
-                            {t("docs")}
                             <OcLinkexternal2 size={23} />
                         </ExternalLink>
                     </Show>

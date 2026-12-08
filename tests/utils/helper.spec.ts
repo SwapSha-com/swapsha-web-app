@@ -228,18 +228,7 @@ describe("helper", () => {
             expect(getRegularReferral()).toBe("boltz_webapp_mobile");
         });
 
-        test("getRegularReferral ignores config.isPro", () => {
-            configMock.isPro = true;
-            setUserAgent("Mozilla/5.0 (X11; Linux x86_64)");
-            expect(getRegularReferral()).toBe("boltz_webapp_desktop");
-        });
-
-        test("getReferral returns 'pro' when config.isPro is true", () => {
-            configMock.isPro = true;
-            expect(getReferral()).toBe("pro");
-        });
-
-        test("getReferral returns regular referral when config.isPro is false", () => {
+        test("getReferral returns the regular referral", () => {
             configMock.isPro = false;
             setUserAgent("Mozilla/5.0 (X11; Linux x86_64)");
             expect(getReferral()).toBe("boltz_webapp_desktop");

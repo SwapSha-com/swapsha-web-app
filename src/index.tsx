@@ -74,9 +74,7 @@ const initialTheme = isEmbedded
     ? validThemes.includes(themeParam || "")
         ? themeParam!
         : "default"
-    : config.isPro
-      ? "pro"
-      : "default";
+    : "default";
 document.documentElement.setAttribute("boltz-theme", initialTheme);
 document.body.classList.remove("loading");
 
@@ -95,10 +93,7 @@ const App = (props: RouteSectionProps) => {
                     <RescueProvider>
                         <SwapChecker />
                         <Show when={!isEmbedded}>
-                            <Nav
-                                isPro={config.isPro}
-                                network={config.network}
-                            />
+                            <Nav network={config.network} />
                         </Show>
                         <Show when={!isEmbeddedRoot()} fallback={<Create />}>
                             {props.children}

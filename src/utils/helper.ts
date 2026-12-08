@@ -31,12 +31,7 @@ export const isMobile = () =>
 export const getRegularReferral = (): string =>
     isMobile() ? "boltz_webapp_mobile" : "boltz_webapp_desktop";
 
-export const getReferral = (): string => {
-    if (config.isPro) {
-        return "pro";
-    }
-    return getRegularReferral();
-};
+export const getReferral = (): string => getRegularReferral();
 
 export const cropString = (str: string, maxLen = 40, subStrSize = 19) => {
     if (str.length < maxLen) {

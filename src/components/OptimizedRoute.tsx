@@ -10,35 +10,31 @@ import { SwapType } from "boltz-swaps/types";
 import { BiSolidHelpCircle } from "solid-icons/bi";
 import { type Accessor, Show, createResource } from "solid-js";
 
-import { LBTC, LN } from "../consts/Assets";
+import { LN } from "../consts/Assets";
 import { useCreateContext } from "../context/Create";
 import { useGlobalContext } from "../context/Global";
 import { calculateBoltzFeeOnSend } from "../utils/calculate";
 import { formatAmount, formatDenomination } from "../utils/denomination";
 import { getPair, isMobile } from "../utils/helper";
 import type { ChainSwap } from "../utils/swapCreator";
-import {
-    unconfidentialExtra as extraFee,
-    isToUnconfidentialLiquid,
-} from "./Fees";
 import Tooltip from "./settings/Tooltip";
 
 const getTotalChainFees = ({
     pairs,
     sendAmount,
     assetSend,
-    unconfidentialExtra,
+    assetReceive,
 }: {
     sendAmount: Accessor<BigNumber>;
     pairs: Accessor<Pairs | undefined>;
     assetSend: Accessor<string>;
-    unconfidentialExtra: number;
+    assetReceive: Accessor<string>;
 }) => {
     const chainPair = getPair(
         pairs(),
         SwapType.Chain,
         assetSend(),
-        LBTC,
+        assetReceive(),
     ) as ChainPairTypeTaproot;
 
     const chainMinerFees =
@@ -48,9 +44,7 @@ const getTotalChainFees = ({
         chainPair.fees.percentage,
         chainMinerFees,
         SwapType.Chain,
-    )
-        .plus(chainMinerFees)
-        .plus(unconfidentialExtra);
+    ).plus(chainMinerFees);
 };
 
 const getTotalSubmarineFees = ({
@@ -80,17 +74,17 @@ const getTotalSubmarineFees = ({
 const getTotalReverseFees = ({
     pairs,
     sendAmount,
-    unconfidentialExtra,
+    assetReceive,
 }: {
     pairs: Accessor<Pairs | undefined>;
     sendAmount: Accessor<BigNumber>;
-    unconfidentialExtra: number;
+    assetReceive: Accessor<string>;
 }) => {
     const reversePair = getPair(
         pairs(),
         SwapType.Reverse,
         LN,
-        LBTC,
+        assetReceive(),
     ) as ReversePairTypeTaproot;
 
     const reverseMinerFees =
@@ -100,39 +94,28 @@ const getTotalReverseFees = ({
         reversePair.fees.percentage,
         reverseMinerFees,
         SwapType.Reverse,
-    )
-        .plus(reverseMinerFees)
-        .plus(unconfidentialExtra);
+    ).plus(reverseMinerFees);
 };
 
+// SwapSha: the fees a direct chain swap saves over paying a Lightning invoice
+// whose magic routing hint names an on-chain address (submarine plus reverse).
+// Upstream assumed the hint pointed to Liquid; here it uses the hint's asset.
 export const getMagicRoutingHintSavedFees = ({
     pairs,
     assetSend,
     sendAmount,
     assetReceive,
-    addressValid,
-    onchainAddress,
 }: {
     pairs: Accessor<Pairs | undefined>;
     assetSend: Accessor<string>;
     sendAmount: Accessor<BigNumber>;
     assetReceive: Accessor<string>;
-    addressValid: Accessor<boolean>;
-    onchainAddress: Accessor<string>;
 }) => {
-    const unconfidentialExtra = isToUnconfidentialLiquid({
-        assetReceive,
-        addressValid,
-        onchainAddress,
-    })
-        ? extraFee
-        : 0;
-
     const chainFee = getTotalChainFees({
         pairs,
         sendAmount,
         assetSend,
-        unconfidentialExtra,
+        assetReceive,
     });
     const submarineFee = getTotalSubmarineFees({
         pairs,
@@ -142,7 +125,7 @@ export const getMagicRoutingHintSavedFees = ({
     const reverseFee = getTotalReverseFees({
         pairs,
         sendAmount,
-        unconfidentialExtra,
+        assetReceive,
     });
 
     const savedFees = submarineFee.plus(reverseFee).minus(chainFee);

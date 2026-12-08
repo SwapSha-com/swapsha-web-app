@@ -1,7 +1,7 @@
 import BigNumber from "bignumber.js";
 import { getConfiguredNetwork } from "boltz-swaps/config";
 
-import { BTC, LBTC, LN } from "../../src/consts/Assets";
+import { BTC, LN } from "../../src/consts/Assets";
 import { Denomination, InvoiceValidation } from "../../src/consts/Enums";
 import { formatAmount, formatDenomination } from "../../src/utils/denomination";
 import {
@@ -51,7 +51,7 @@ describe("invoice", () => {
         result   | prefix
         ${true}  | ${"bitcoin:"}
         ${true}  | ${"BITCOIN:"}
-        ${true}  | ${"liquidnetwork:"}
+        ${false} | ${"liquidnetwork:"}
         ${false} | ${"liquid:"}
         ${false} | ${"boltz:"}
     `("should be bip21 $prefix -> $result", ({ result, prefix }) => {
@@ -59,19 +59,16 @@ describe("invoice", () => {
     });
 
     test.each`
-        bip21                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | invoice
-        ${"bitcoin:BC1QYLH3U67J673H6Y6ALV70M0PL2YZ53TZHVXGG7U?amount=0.00001&label=sbddesign%3A%20For%20lunch%20Tuesday&message=For%20lunch%20Tuesday&lightning=LNBC10U1P3PJ257PP5YZTKWJCZ5FTL5LAXKAV23ZMZEKAW37ZK6KMV80PK4XAEV5QHTZ7QDPDWD3XGER9WD5KWM36YPRX7U3QD36KUCMGYP282ETNV3SHJCQZPGXQYZ5VQSP5USYC4LK9CHSFP53KVCNVQ456GANH60D89REYKDNGSMTJ6YW3NHVQ9QYYSSQJCEWM5CJWZ4A6RFJX77C490YCED6PEMK0UPKXHY89CMM7SCT66K8GNEANWYKZGDRWRFJE69H9U5U0W57RRCSYSAS7GADWMZXC8C6T0SPJAZUP6"}                                                                                                                          | ${"lnbc10u1p3pj257pp5yztkwjcz5ftl5laxkav23zmzekaw37zk6kmv80pk4xaev5qhtz7qdpdwd3xger9wd5kwm36yprx7u3qd36kucmgyp282etnv3shjcqzpgxqyz5vqsp5usyc4lk9chsfp53kvcnvq456ganh60d89reykdngsmtj6yw3nhvq9qyyssqjcewm5cjwz4a6rfjx77c490yced6pemk0upkxhy89cmm7sct66k8gneanwykzgdrwrfje69h9u5u0w57rrcsysas7gadwmzxc8c6t0spjazup6"}
-        ${"liquidnetwork:el1qq2hwpl8uvskkjrznyltjlamk86nh7r69amjmj2kvfwe7pxmfjxl5wjnhvd5am8s7mnv5rtnwflkcgfwesnz2gz8qau0ghppzehf4grt89szq8tex5keq?amount=0.00100135&label=Send%20to%20BTC%20lightning&assetid=5ac9f65c0efcc4775e0baec4ec03abdde22473cd3cf33c0419ca290e0751b225&lightning=lnbc10u1p3pj257pp5yztkwjcz5ftl5laxkav23zmzekaw37zk6kmv80pk4xaev5qhtz7qdpdwd3xger9wd5kwm36yprx7u3qd36kucmgyp282etnv3shjcqzpgxqyz5vqsp5usyc4lk9chsfp53kvcnvq456ganh60d89reykdngsmtj6yw3nhvq9qyyssqjcewm5cjwz4a6rfjx77c490yced6pemk0upkxhy89cmm7sct66k8gneanwykzgdrwrfje69h9u5u0w57rrcsysas7gadwmzxc8c6t0spjazup6"} | ${"lnbc10u1p3pj257pp5yztkwjcz5ftl5laxkav23zmzekaw37zk6kmv80pk4xaev5qhtz7qdpdwd3xger9wd5kwm36yprx7u3qd36kucmgyp282etnv3shjcqzpgxqyz5vqsp5usyc4lk9chsfp53kvcnvq456ganh60d89reykdngsmtj6yw3nhvq9qyyssqjcewm5cjwz4a6rfjx77c490yced6pemk0upkxhy89cmm7sct66k8gneanwykzgdrwrfje69h9u5u0w57rrcsysas7gadwmzxc8c6t0spjazup6"}
+        bip21                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | invoice
+        ${"bitcoin:BC1QYLH3U67J673H6Y6ALV70M0PL2YZ53TZHVXGG7U?amount=0.00001&label=sbddesign%3A%20For%20lunch%20Tuesday&message=For%20lunch%20Tuesday&lightning=LNBC10U1P3PJ257PP5YZTKWJCZ5FTL5LAXKAV23ZMZEKAW37ZK6KMV80PK4XAEV5QHTZ7QDPDWD3XGER9WD5KWM36YPRX7U3QD36KUCMGYP282ETNV3SHJCQZPGXQYZ5VQSP5USYC4LK9CHSFP53KVCNVQ456GANH60D89REYKDNGSMTJ6YW3NHVQ9QYYSSQJCEWM5CJWZ4A6RFJX77C490YCED6PEMK0UPKXHY89CMM7SCT66K8GNEANWYKZGDRWRFJE69H9U5U0W57RRCSYSAS7GADWMZXC8C6T0SPJAZUP6"} | ${"lnbc10u1p3pj257pp5yztkwjcz5ftl5laxkav23zmzekaw37zk6kmv80pk4xaev5qhtz7qdpdwd3xger9wd5kwm36yprx7u3qd36kucmgyp282etnv3shjcqzpgxqyz5vqsp5usyc4lk9chsfp53kvcnvq456ganh60d89reykdngsmtj6yw3nhvq9qyyssqjcewm5cjwz4a6rfjx77c490yced6pemk0upkxhy89cmm7sct66k8gneanwykzgdrwrfje69h9u5u0w57rrcsysas7gadwmzxc8c6t0spjazup6"}
     `("should trim bip21 lightning invoice", ({ bip21, invoice }) => {
         expect(extractInvoice(bip21)).toEqual(invoice);
     });
 
     test.each`
-        bip21                                                                                                                                                                                                                                                                    | address
-        ${"bitcoin:BC1QYLH3U67J673H6Y6ALV70M0PL2YZ53TZHVXGG7U?amount=0.00001&label=sbddesign%3A%20For%20lunch%20Tuesday&message=For%20lunch%20Tuesday"}                                                                                                                          | ${"BC1QYLH3U67J673H6Y6ALV70M0PL2YZ53TZHVXGG7U"}
-        ${"liquidnetwork:el1qq2hwpl8uvskkjrznyltjlamk86nh7r69amjmj2kvfwe7pxmfjxl5wjnhvd5am8s7mnv5rtnwflkcgfwesnz2gz8qau0ghppzehf4grt89szq8tex5keq?amount=0.00100135&label=Send%20to%20BTC%20lightning&assetid=5ac9f65c0efcc4775e0baec4ec03abdde22473cd3cf33c0419ca290e0751b225"} | ${"el1qq2hwpl8uvskkjrznyltjlamk86nh7r69amjmj2kvfwe7pxmfjxl5wjnhvd5am8s7mnv5rtnwflkcgfwesnz2gz8qau0ghppzehf4grt89szq8tex5keq"}
-        ${"bitcoin:3G4bhXLN64wGN6efUd4MoHjmxBWrUNacPY?amount=0.00183723&label=Send%20to%20BTC%20lightning"}                                                                                                                                                                      | ${"3G4bhXLN64wGN6efUd4MoHjmxBWrUNacPY"}
-        ${"liquidnetwork:VJL8BMWCv7HUq4dgCBJAQA1gHTWibWXPTjP1vXF92doTmpnD7a6b24t7epT3fXNi8nJfW2vYdLLf15vo"}                                                                                                                                                                      | ${"VJL8BMWCv7HUq4dgCBJAQA1gHTWibWXPTjP1vXF92doTmpnD7a6b24t7epT3fXNi8nJfW2vYdLLf15vo"}
+        bip21                                                                                                                                           | address
+        ${"bitcoin:BC1QYLH3U67J673H6Y6ALV70M0PL2YZ53TZHVXGG7U?amount=0.00001&label=sbddesign%3A%20For%20lunch%20Tuesday&message=For%20lunch%20Tuesday"} | ${"BC1QYLH3U67J673H6Y6ALV70M0PL2YZ53TZHVXGG7U"}
+        ${"bitcoin:3G4bhXLN64wGN6efUd4MoHjmxBWrUNacPY?amount=0.00183723&label=Send%20to%20BTC%20lightning"}                                             | ${"3G4bhXLN64wGN6efUd4MoHjmxBWrUNacPY"}
     `("should trim bip21 address: $bip21", ({ bip21, address }) => {
         expect(extractAddress(bip21)).toEqual(address);
     });
@@ -79,7 +76,6 @@ describe("invoice", () => {
     test.each`
         bip21
         ${"bitcoin:BC1QYLH3U67J673H6Y6ALV70M0PL2YZ53TZHVXGG7U?amount=0.00001&label=sbddesign%3A%20For%20lunch%20Tuesday&message=For%20lunch%20Tuesday"}
-        ${"liquidnetwork:el1qq2hwpl8uvskkjrznyltjlamk86nh7r69amjmj2kvfwe7pxmfjxl5wjnhvd5am8s7mnv5rtnwflkcgfwesnz2gz8qau0ghppzehf4grt89szq8tex5keq?amount=0.00100135&label=Send%20to%20BTC%20lightning&assetid=5ac9f65c0efcc4775e0baec4ec03abdde22473cd3cf33c0419ca290e0751b225"}
     `("should not return invoice on bip21 address: $bip21", ({ bip21 }) => {
         expect(extractInvoice(bip21)).toEqual(null);
     });
@@ -87,7 +83,6 @@ describe("invoice", () => {
     test.each`
         data                                                                               | amount
         ${"bitcoin:BC1QYLH3U67J673H6Y6ALV70M0PL2YZ53TZHVXGG7U?amount=0.00001&label=lunch"} | ${BigNumber("0.00001")}
-        ${"liquidnetwork:ert1qhtlluwskenvrf4w8hwds70w9wdwem4fwsd0pk8?amount=0.00100135"}   | ${BigNumber("0.00100135")}
         ${"BITCOIN:BC1QYLH3U67J673H6Y6ALV70M0PL2YZ53TZHVXGG7U?AMOUNT=0.00001&LABEL=LUNCH"} | ${BigNumber("0.00001")}
         ${"bitcoin:BC1QYLH3U67J673H6Y6ALV70M0PL2YZ53TZHVXGG7U?label=lunch"}                | ${null}
         ${"bitcoin:BC1QYLH3U67J673H6Y6ALV70M0PL2YZ53TZHVXGG7U"}                            | ${null}
@@ -119,12 +114,10 @@ describe("invoice", () => {
 
     describe("getAssetByBip21Prefix", () => {
         test.each`
-            prefix              | expected
-            ${"bitcoin:"}       | ${BTC}
-            ${"liquidnetwork:"} | ${LBTC}
-            ${"liquidtestnet:"} | ${LBTC}
-            ${"lightning:"}     | ${LN}
-            ${"unknown:"}       | ${""}
+            prefix          | expected
+            ${"bitcoin:"}   | ${BTC}
+            ${"lightning:"} | ${LN}
+            ${"unknown:"}   | ${""}
         `("maps $prefix to its asset", ({ prefix, expected }) => {
             expect(getAssetByBip21Prefix(prefix)).toBe(expected);
         });

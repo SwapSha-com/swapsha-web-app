@@ -1,31 +1,12 @@
 import { SwapType } from "boltz-swaps/types";
-import { type Accessor, Show, createEffect } from "solid-js";
+import { Show, createEffect } from "solid-js";
 
-import { LBTC } from "../consts/Assets";
 import { useCreateContext } from "../context/Create";
 import { useGlobalContext } from "../context/Global";
-import { isConfidentialAddress } from "../utils/compat";
 import FeesCollapse from "./FeesCollapse";
 import Denomination from "./settings/Denomination";
 
 const ppmFactor = 10_000;
-
-// When sending to an unconfidential address, we need to add an extra
-// confidential OP_RETURN output with 1 sat inside
-export const unconfidentialExtra = 5;
-
-export const isToUnconfidentialLiquid = ({
-    assetReceive,
-    addressValid,
-    onchainAddress,
-}: {
-    assetReceive: Accessor<string>;
-    addressValid: Accessor<boolean>;
-    onchainAddress: Accessor<string>;
-}) =>
-    assetReceive() === LBTC &&
-    addressValid() &&
-    !isConfidentialAddress(onchainAddress());
 
 export const RoutingFee = () => {
     const { t } = useGlobalContext();
@@ -52,11 +33,7 @@ const Fees = () => {
         setLimitsLoading,
         setMinerFee,
         setBoltzFee,
-        onchainAddress,
-        addressValid,
     } = useCreateContext();
-
-    const assetReceive = () => pair().toAsset;
 
     createEffect(() => {
         const updateMinerFee = (fee: number) => {
@@ -90,18 +67,7 @@ const Fees = () => {
 
             case SwapType.Reverse:
             case SwapType.Chain: {
-                let fee = pair().minerFees;
-                if (
-                    isToUnconfidentialLiquid({
-                        assetReceive,
-                        addressValid,
-                        onchainAddress,
-                    })
-                ) {
-                    fee += unconfidentialExtra;
-                }
-
-                updateMinerFee(fee);
+                updateMinerFee(pair().minerFees);
                 break;
             }
         }

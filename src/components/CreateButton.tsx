@@ -469,8 +469,6 @@ const CreateButton = () => {
                         const savedFees = getMagicRoutingHintSavedFees({
                             pairs,
                             assetSend,
-                            addressValid,
-                            onchainAddress,
                             sendAmount: () => mrhSendAmount,
                             assetReceive: () => bip21Asset,
                         });

@@ -1,3 +1,4 @@
+import type { Transaction as BtcTransaction } from "@scure/btc-signer";
 import BigNumber from "bignumber.js";
 import {
     acceptChainSwapNewQuote,
@@ -19,7 +20,7 @@ import {
 } from "solid-js";
 
 import LoadingSpinner from "../components/LoadingSpinner";
-import RefundButton, { incorrectAssetError } from "../components/RefundButton";
+import RefundButton from "../components/RefundButton";
 import { useGlobalContext } from "../context/Global";
 import { usePayContext } from "../context/Pay";
 import { useModifySwap } from "../hooks/useModifySwap";
@@ -123,8 +124,7 @@ const TransactionLockupFailed = (props: {
                 );
 
                 const output = findOutputByScript(
-                    chainSwap.assetSend,
-                    lockTransaction,
+                    lockTransaction as BtcTransaction,
                     lockupScript,
                 );
                 outputAmount = await getOutputAmount(
@@ -168,10 +168,7 @@ const TransactionLockupFailed = (props: {
                 `Getting new quote for swap ${swap()?.id} failed: ${formatError(e)}`,
             );
 
-            // We use that specific error to determine the refund type
-            if (failureReason() !== incorrectAssetError) {
-                setFailureReason(formatError(e));
-            }
+            setFailureReason(formatError(e));
         }
 
         return undefined;

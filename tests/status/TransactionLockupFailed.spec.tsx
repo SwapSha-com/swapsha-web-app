@@ -3,7 +3,7 @@ import { OutputType } from "boltz-core";
 import { SwapType } from "boltz-swaps/types";
 import { createSignal } from "solid-js";
 
-import { BTC, RBTC } from "../../src/consts/Assets";
+import { BTC } from "../../src/consts/Assets";
 import { swapStatusFailed } from "../../src/consts/SwapStatus";
 import i18n from "../../src/i18n/i18n";
 import TransactionLockupFailed from "../../src/status/TransactionLockupFailed";
@@ -35,34 +35,6 @@ describe("TransactionLockupFailed", () => {
         payContext.setSwap({
             assetReceive: BTC,
             version: OutputType.Taproot,
-            type: SwapType.Chain,
-        } as SomeSwap);
-        payContext.setRefundableUTXOs([{ hex: "0x0" }]);
-
-        await expect(
-            screen.findByText(i18n.en.refund),
-        ).resolves.not.toBeUndefined();
-    });
-
-    test("should show refund button for RBTC swaps", async () => {
-        // eslint-disable-next-line solid/reactivity
-        const [, setStatusOverride] = createSignal<string>();
-
-        render(
-            () => (
-                <>
-                    <TestComponent />
-                    <TransactionLockupFailed
-                        setStatusOverride={setStatusOverride}
-                    />
-                </>
-            ),
-            {
-                wrapper: contextWrapper,
-            },
-        );
-        payContext.setSwap({
-            assetReceive: RBTC,
             type: SwapType.Chain,
         } as SomeSwap);
         payContext.setRefundableUTXOs([{ hex: "0x0" }]);

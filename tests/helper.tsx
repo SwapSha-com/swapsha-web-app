@@ -6,7 +6,6 @@ import {
     CreateProvider,
     useCreateContext,
 } from "../src/context/Create";
-import { FiatProvider } from "../src/context/Fiat";
 import {
     type GlobalContextType,
     GlobalProvider,
@@ -44,20 +43,18 @@ const createContextWrapper =
     (_noFetch: boolean) => (props: { children: JSX.Element }) => {
         const App = () => (
             <GlobalProvider>
-                <FiatProvider>
-                    <CreateProvider>
-                        <PayProvider>
-                            <RescueProvider>
-                                <Router>
-                                    <Route
-                                        path="/"
-                                        component={() => props.children}
-                                    />
-                                </Router>
-                            </RescueProvider>
-                        </PayProvider>
-                    </CreateProvider>
-                </FiatProvider>
+                <CreateProvider>
+                    <PayProvider>
+                        <RescueProvider>
+                            <Router>
+                                <Route
+                                    path="/"
+                                    component={() => props.children}
+                                />
+                            </Router>
+                        </RescueProvider>
+                    </PayProvider>
+                </CreateProvider>
             </GlobalProvider>
         );
 

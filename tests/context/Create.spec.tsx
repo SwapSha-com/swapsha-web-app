@@ -1,58 +1,13 @@
 import { render, waitFor } from "@solidjs/testing-library";
 import { SwapType } from "boltz-swaps/types";
 
-import { config as runtimeConfig } from "../../src/config";
-import type * as ConfigModule from "../../src/config";
-import {
-    BTC,
-    LBTC,
-    LN,
-    RBTC,
-    TBTC,
-    USDC,
-    USDT0,
-} from "../../src/consts/Assets";
+import { BTC, LN, SHA256 } from "../../src/consts/Assets";
 import Pair from "../../src/utils/Pair";
 import { TestComponent, contextWrapper, signals } from "../helper";
 
 afterEach(() => {
     vi.restoreAllMocks();
     localStorage.clear();
-});
-
-vi.mock("../../src/config", async () => {
-    const actual =
-        await vi.importActual<typeof ConfigModule>("../../src/config");
-
-    return {
-        ...actual,
-        config: {
-            ...actual.config,
-            assets: {
-                ...actual.config.assets!,
-                "USDT0-ETH": {
-                    ...actual.config.assets!.USDT0,
-                    canSend: true,
-                    network: {
-                        ...actual.config.assets!.USDT0.network,
-                        chainName: "Ethereum",
-                        symbol: "ETH",
-                        gasToken: "ETH",
-                        chainId: 1,
-                        nativeCurrency: {
-                            name: "ETH",
-                            symbol: "ETH",
-                            decimals: 18,
-                        },
-                    },
-                    token: {
-                        ...actual.config.assets!.USDT0.token,
-                        address: "0x0000000000000000000000000000000000000001",
-                    },
-                },
-            },
-        },
-    };
 });
 
 const setPairAssets = (fromAsset: string, toAsset: string) => {
@@ -63,8 +18,8 @@ describe("signals", () => {
     test.each`
         assetSend | assetReceive | expected
         ${LN}     | ${BTC}       | ${SwapType.Reverse}
-        ${LBTC}   | ${LN}        | ${SwapType.Submarine}
-        ${BTC}    | ${LBTC}      | ${SwapType.Chain}
+        ${SHA256} | ${LN}        | ${SwapType.Submarine}
+        ${BTC}    | ${SHA256}    | ${SwapType.Chain}
     `(
         "should set swap_type to $expected based on $assetSend > $assetReceive",
         ({ assetSend, assetReceive, expected }) => {
@@ -79,8 +34,8 @@ describe("signals", () => {
         ${LN}     | ${BTC}       | ${true}      | ${false}     | ${true}
         ${BTC}    | ${LN}        | ${false}     | ${true}      | ${true}
         ${BTC}    | ${LN}        | ${false}     | ${false}     | ${false}
-        ${BTC}    | ${LBTC}      | ${false}     | ${false}     | ${false}
-        ${BTC}    | ${LBTC}      | ${true}      | ${false}     | ${true}
+        ${BTC}    | ${SHA256}    | ${false}     | ${false}     | ${false}
+        ${BTC}    | ${SHA256}    | ${true}      | ${false}     | ${true}
     `(
         "should set valid to $valid based on $assetSend > $assetReceive",
         ({ assetSend, assetReceive, addressValid, invoiceValid, valid }) => {
@@ -94,18 +49,11 @@ describe("signals", () => {
     );
 
     test.each`
-        sendAsset      | receiveAsset   | amount
-        ${BTC}         | ${LBTC}        | ${1000000}
-        ${BTC}         | ${RBTC}        | ${0}
-        ${LN}          | ${RBTC}        | ${1000000}
-        ${LN}          | ${BTC}         | ${0}
-        ${LBTC}        | ${LN}          | ${1000000}
-        ${LBTC}        | ${BTC}         | ${0}
-        ${RBTC}        | ${BTC}         | ${1000000}
-        ${RBTC}        | ${LN}          | ${0}
-        ${"USDT0-ETH"} | ${BTC}         | ${1000000}
-        ${"USDT0-ETH"} | ${LN}          | ${0}
-        ${LN}          | ${"USDT0-ETH"} | ${1000000}
+        sendAsset | receiveAsset | amount
+        ${BTC}    | ${SHA256}    | ${1000000}
+        ${LN}     | ${BTC}       | ${0}
+        ${SHA256} | ${LN}        | ${1000000}
+        ${SHA256} | ${BTC}       | ${0}
     `(
         "should set assets $sendAsset > $receiveAsset based on urlParams",
         ({ sendAsset, receiveAsset, amount }) => {
@@ -127,10 +75,10 @@ describe("signals", () => {
     );
 
     test.each`
-        receiveAsset | destination                                                                                                | expectedReceiveAsset
-        ${BTC}       | ${"test@lnurl.com"}                                                                                        | ${LN}
-        ${LBTC}      | ${"bcrt1qgzzhsnvstqjd5nyr0u6fz706up6ap0jy4ajs3x"}                                                          | ${BTC}
-        ${BTC}       | ${"el1qqd60krw3zqwdg97gs4skuqjf05lgf6jht3w8fsg0hyhtyv203yqnjuhnd96t0an6nz8e35n0ndqh0rvmaq5g7dj999pl26nwr"} | ${LBTC}
+        receiveAsset | destination                                       | expectedReceiveAsset
+        ${BTC}       | ${"test@lnurl.com"}                               | ${LN}
+        ${SHA256}    | ${"bcrt1qgzzhsnvstqjd5nyr0u6fz706up6ap0jy4ajs3x"} | ${SHA256}
+        ${BTC}       | ${"bcrt1qgzzhsnvstqjd5nyr0u6fz706up6ap0jy4ajs3x"} | ${BTC}
     `(
         "should have destination taking precedence over receiveAsset",
         ({ receiveAsset, destination, expectedReceiveAsset }) => {
@@ -216,24 +164,4 @@ describe("signals", () => {
 
         decodeSpy.mockRestore();
     });
-
-    test.each`
-        receiveAsset | address
-        ${TBTC}      | ${runtimeConfig.assets!.TBTC.token!.address}
-        ${USDC}      | ${runtimeConfig.assets!.USDC.token!.address}
-        ${USDT0}     | ${runtimeConfig.assets!.USDC.token!.address}
-    `(
-        "should mark known token addresses invalid",
-        async ({ receiveAsset, address }) => {
-            render(() => <TestComponent />, { wrapper: contextWrapper });
-
-            setPairAssets(LN, receiveAsset);
-            signals.setOnchainAddress(address);
-            signals.setAddressValid(true);
-
-            await waitFor(() => {
-                expect(signals.addressValid()).toEqual(false);
-            });
-        },
-    );
 });

@@ -6,7 +6,6 @@ import type {
     SubmarinePairTypeTaproot,
 } from "boltz-swaps/client";
 import { SwapType } from "boltz-swaps/types";
-import { Buffer } from "buffer";
 
 import { chooseUrl, config } from "../config";
 import { isTor } from "../configs/base";
@@ -37,24 +36,6 @@ export const getReferral = (): string => {
         return "pro";
     }
     return getRegularReferral();
-};
-
-export const parseBlindingKey = (swap: SomeSwap, isRefund: boolean) => {
-    let blindingKey: string | undefined;
-
-    switch (swap.type) {
-        case SwapType.Chain:
-            if (isRefund) {
-                blindingKey = (swap as ChainSwap).lockupDetails.blindingKey;
-            } else {
-                blindingKey = (swap as ChainSwap).claimDetails.blindingKey;
-            }
-            break;
-        default:
-            blindingKey = (swap as SubmarineSwap | ReverseSwap).blindingKey;
-    }
-
-    return blindingKey ? Buffer.from(blindingKey, "hex") : undefined;
 };
 
 export const cropString = (str: string, maxLen = 40, subStrSize = 19) => {

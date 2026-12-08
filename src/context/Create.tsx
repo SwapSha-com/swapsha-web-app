@@ -17,10 +17,10 @@ import { config } from "../config";
 import {
     type AssetType,
     BTC,
-    LBTC,
     LN,
     SHA256,
     assets,
+    btcChains,
 } from "../consts/Assets";
 import { type AssetSelection, Side, UrlParam } from "../consts/Enums";
 import type { DictKey } from "../i18n/i18n";
@@ -30,7 +30,7 @@ import { isInvoice, isLnurl } from "../utils/invoice";
 import { getUrlParam, resetUrlParam, urlParamIsSet } from "../utils/urlParams";
 import { useGlobalContext } from "./Global";
 
-const isValidForAsset = (asset: typeof BTC | typeof LBTC, address: string) => {
+const isValidForAsset = (asset: string, address: string) => {
     try {
         return validateAddress(asset, address);
 
@@ -70,18 +70,6 @@ const handleDestination: Partial<
             return { destinationAsset: BTC, destination };
         },
     },
-    [LBTC]: {
-        isValid: (destination) => isValidForAsset(LBTC, destination),
-        action: (
-            destination,
-            { setOnchainAddress, setAssetReceive, setAddressValid },
-        ) => {
-            setOnchainAddress(destination);
-            setAssetReceive(LBTC);
-            setAddressValid(true);
-            return { destinationAsset: LBTC, destination };
-        },
-    },
     [LN]: {
         isValid: (destination) =>
             isInvoice(destination) || isLnurl(destination),
@@ -107,6 +95,18 @@ const setDestination = (
 ): { destinationAsset?: string; destination?: string } => {
     const destination = getUrlParam("destination");
     if (urlParamIsSet(destination)) {
+        // SwapSha: BTC and Spamcoin addresses look alike, so an address is
+        // taken for the receive asset in the link when it is valid there.
+        if (
+            btcChains.includes(receiveAsset) &&
+            isValidForAsset(receiveAsset, destination)
+        ) {
+            setOnchainAddress(destination);
+            setAssetReceive(receiveAsset);
+            setAddressValid(true);
+            return { destinationAsset: receiveAsset, destination };
+        }
+
         for (const { isValid, action } of Object.values(handleDestination)) {
             if (isValid(destination)) {
                 return action(destination, {
@@ -119,7 +119,7 @@ const setDestination = (
             }
         }
 
-        if (receiveAsset === BTC || receiveAsset === LBTC) {
+        if (btcChains.includes(receiveAsset)) {
             setOnchainAddress(destination);
             setAssetReceive(receiveAsset);
             setAddressValid(false);

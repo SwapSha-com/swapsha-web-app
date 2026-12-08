@@ -9,7 +9,6 @@ import type { DictKey } from "../../i18n/i18n";
 import "../../style/settings.scss";
 import { isMobile } from "../../utils/helper";
 import Denomination from "./Denomination";
-import FiatCurrencySetting from "./FiatCurrencySetting";
 import Logs from "./Logs";
 import PrivacyMode from "./PrivacyMode";
 import RescueFile from "./RescueKey";
@@ -105,11 +104,6 @@ const SettingsMenuContent = () => {
                             label={"denomination"}
                             tooltipLabel={"denomination_tooltip"}
                             settingElement={<Denomination />}
-                        />
-                        <Entry
-                            label={"fiat_currency"}
-                            tooltipLabel={"fiat_currency_tooltip"}
-                            settingElement={<FiatCurrencySetting />}
                         />
                         <Entry
                             label={"decimal_separator"}

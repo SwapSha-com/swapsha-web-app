@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@solidjs/testing-library";
 import { SwapType } from "boltz-swaps/types";
 import { createSignal } from "solid-js";
 
-import { BTC, RBTC } from "../../src/consts/Assets";
+import { BTC, SHA256 } from "../../src/consts/Assets";
 import type * as PayContextModule from "../../src/context/Pay";
 import i18n from "../../src/i18n/i18n";
 import TransactionMempool from "../../src/status/TransactionMempool";
@@ -51,7 +51,7 @@ describe("TransactionMempool", () => {
     test("renders the chain swap warning for chain swaps", () => {
         const [swap] = createSignal<SomeSwap | null>({
             type: SwapType.Chain,
-            assetReceive: RBTC,
+            assetReceive: SHA256,
         } as SomeSwap);
 
         render(() => <TransactionMempool swap={swap} />, {
@@ -83,7 +83,7 @@ describe("TransactionMempool", () => {
         const [swap] = createSignal<SomeSwap | null>({
             id: "swap-claiming",
             type: SwapType.Chain,
-            assetReceive: RBTC,
+            assetReceive: SHA256,
         } as SomeSwap);
 
         render(() => <TransactionMempool swap={swap} />, {
@@ -147,7 +147,7 @@ describe("TransactionMempool", () => {
         const [swap] = createSignal<SomeSwap | null>({
             id: "swap-reactive",
             type: SwapType.Chain,
-            assetReceive: RBTC,
+            assetReceive: SHA256,
         } as SomeSwap);
 
         render(() => <TransactionMempool swap={swap} />, {

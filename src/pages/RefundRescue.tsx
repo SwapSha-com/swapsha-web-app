@@ -30,7 +30,6 @@ import {
     type AssetType,
     type RefundableAssetType,
     type blockChainsAssets,
-    isEvmAsset,
 } from "../consts/Assets";
 import { swapStatusFailed } from "../consts/SwapStatus";
 import { useGlobalContext } from "../context/Global";
@@ -66,7 +65,6 @@ export const mapSwap = (
                 assetSend: swap.from,
                 assetReceive: swap.to,
                 version: OutputType.Taproot,
-                blindingKey: refund.blindingKey,
                 address: refund.lockupAddress,
                 refundPrivateKeyIndex: refund.keyIndex,
                 claimPublicKey: refund.serverPublicKey,
@@ -75,7 +73,7 @@ export const mapSwap = (
         }
         case SwapType.Chain: {
             const refund = swap.refundDetails;
-            if (refund === undefined && !isEvmAsset(swap.from)) {
+            if (refund === undefined) {
                 return undefined;
             }
             const { claimDetails, refundDetails, ...rest } = swap;

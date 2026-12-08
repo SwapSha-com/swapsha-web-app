@@ -1,11 +1,10 @@
-import { BTC, RBTC, TBTC } from "../../src/consts/Assets";
+import { BTC, SHA256 } from "../../src/consts/Assets";
 import { mnemonicToHDKey } from "../../src/utils/rescueDerivation";
 import {
     Errors,
     type RescueFile,
     derivationPath,
     deriveKey,
-    deriveKeyGasAbstraction,
     derivePreimageFromRescueKey,
     generateRescueFile,
     getXpub,
@@ -94,39 +93,18 @@ describe("rescueFile", () => {
             },
         );
 
+        // SwapSha: one key path and one counter for both chains (D51)
         test.each([0, 1, 2])(
-            "should derive different keys for RBTC vs BTC at index %i",
+            "should derive the same key for BTC and Spamcoin at index %i",
             (index) => {
                 const btcKey = deriveKey(rescueFile, index, BTC);
-                const rbtcKey = deriveKey(rescueFile, index, RBTC);
+                const spamKey = deriveKey(rescueFile, index, SHA256);
 
-                expect(btcKey.privateKey).toBeDefined();
-                expect(rbtcKey.privateKey).toBeDefined();
-                expect(
-                    Buffer.from(btcKey.privateKey!).toString("hex"),
-                ).not.toEqual(Buffer.from(rbtcKey.privateKey!).toString("hex"));
+                expect(Buffer.from(btcKey.privateKey!).toString("hex")).toEqual(
+                    Buffer.from(spamKey.privateKey!).toString("hex"),
+                );
             },
         );
-
-        test("should use EVM derivation path for RBTC", () => {
-            const key1 = deriveKey(rescueFile, 0, RBTC);
-            const key2 = deriveKey(rescueFile, 1, RBTC);
-            expect(key1.privateKey).toBeDefined();
-            expect(key2.privateKey).toBeDefined();
-            expect(Buffer.from(key1.privateKey!).toString("hex")).not.toEqual(
-                Buffer.from(key2.privateKey!).toString("hex"),
-            );
-        });
-
-        test("should use EVM derivation path for ERC20 assets", () => {
-            const key = deriveKey(rescueFile, 0, TBTC);
-            expect(key.privateKey).toBeDefined();
-
-            const btcKey = deriveKey(rescueFile, 0, BTC);
-            expect(Buffer.from(key.privateKey!).toString("hex")).not.toEqual(
-                Buffer.from(btcKey.privateKey!).toString("hex"),
-            );
-        });
 
         test("should derive the same key when hdKey is provided", () => {
             const hdKey = mnemonicToHDKey(rescueFile.mnemonic);
@@ -137,76 +115,9 @@ describe("rescueFile", () => {
                 Buffer.from(withoutHdKey.privateKey!).toString("hex"),
             ).toEqual(Buffer.from(withHdKey.privateKey!).toString("hex"));
         });
-
-        test("should use provided hdKey for EVM asset", () => {
-            const hdKey = mnemonicToHDKey(rescueFile.mnemonic);
-            const withoutHdKey = deriveKey(rescueFile, 0, RBTC);
-            const withHdKey = deriveKey(rescueFile, 0, RBTC, hdKey);
-
-            expect(
-                Buffer.from(withoutHdKey.privateKey!).toString("hex"),
-            ).toEqual(Buffer.from(withHdKey.privateKey!).toString("hex"));
-        });
-    });
-
-    describe("deriveKeyGasAbstraction", () => {
-        test("should derive a key for gas abstraction", () => {
-            const key = deriveKeyGasAbstraction(rescueFile, 33);
-            expect(key).toBeDefined();
-            expect(key.privateKey).toBeDefined();
-        });
-
-        test("should derive different keys for different chain IDs", () => {
-            const key1 = deriveKeyGasAbstraction(rescueFile, 33);
-            const key2 = deriveKeyGasAbstraction(rescueFile, 42161);
-
-            expect(Buffer.from(key1.privateKey!).toString("hex")).not.toEqual(
-                Buffer.from(key2.privateKey!).toString("hex"),
-            );
-        });
-
-        test("should be deterministic for the same inputs", () => {
-            const key1 = deriveKeyGasAbstraction(rescueFile, 33);
-            const key2 = deriveKeyGasAbstraction(rescueFile, 33);
-
-            expect(Buffer.from(key1.privateKey!).toString("hex")).toEqual(
-                Buffer.from(key2.privateKey!).toString("hex"),
-            );
-        });
-
-        test("should derive a different key than deriveKey for RBTC", () => {
-            const gasKey = deriveKeyGasAbstraction(rescueFile, 33);
-            const regularKey = deriveKey(rescueFile, 0, RBTC);
-
-            expect(Buffer.from(gasKey.privateKey!).toString("hex")).not.toEqual(
-                Buffer.from(regularKey.privateKey!).toString("hex"),
-            );
-        });
     });
 
     describe("derivePreimageFromRescueKey", () => {
-        test.each([0, 1, 2])(
-            "should derive different preimages for RBTC vs BTC at index %i",
-            (index) => {
-                const btcPreimage = derivePreimageFromRescueKey(
-                    rescueFile,
-                    index,
-                    BTC,
-                );
-                const rbtcPreimage = derivePreimageFromRescueKey(
-                    rescueFile,
-                    index,
-                    RBTC,
-                );
-
-                expect(btcPreimage).toBeInstanceOf(Buffer);
-                expect(rbtcPreimage).toBeInstanceOf(Buffer);
-                expect(btcPreimage.toString("hex")).not.toEqual(
-                    rbtcPreimage.toString("hex"),
-                );
-            },
-        );
-
         test("should return a 32-byte sha256 hash", () => {
             const preimage = derivePreimageFromRescueKey(rescueFile, 0, BTC);
             expect(preimage).toBeInstanceOf(Buffer);

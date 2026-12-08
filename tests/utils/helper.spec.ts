@@ -14,11 +14,7 @@ import {
     getRegularReferral,
     parsePrivateKey,
 } from "../../src/utils/helper";
-import type {
-    ChainSwap,
-    ReverseSwap,
-    SubmarineSwap,
-} from "../../src/utils/swapCreator";
+import type { ChainSwap, SubmarineSwap } from "../../src/utils/swapCreator";
 
 vi.mock("../../src/utils/ecpair", () => {
     return {
@@ -55,18 +51,18 @@ describe("helper", () => {
         swapType       | assetSend     | assetReceive  | expected
         ${"submarine"} | ${"notFound"} | ${"notFound"} | ${undefined}
         ${"submarine"} | ${"BTC"}      | ${"BTC"}      | ${undefined}
-        ${"submarine"} | ${"L-BTC"}    | ${"L-BTC"}    | ${undefined}
-        ${"submarine"} | ${"L-BTC"}    | ${"BTC"}      | ${{ pair: 1 }}
+        ${"submarine"} | ${"SHA256"}   | ${"SHA256"}   | ${undefined}
+        ${"submarine"} | ${"SHA256"}   | ${"BTC"}      | ${{ pair: 1 }}
         ${"reverse"}   | ${"BTC"}      | ${"BTC"}      | ${undefined}
-        ${"reverse"}   | ${"L-BTC"}    | ${"BTC"}      | ${undefined}
-        ${"reverse"}   | ${"BTC"}      | ${"L-BTC"}    | ${{ pair: 2 }}
-        ${"chain"}     | ${"BTC"}      | ${"L-BTC"}    | ${{ pair: 3 }}
+        ${"reverse"}   | ${"SHA256"}   | ${"BTC"}      | ${undefined}
+        ${"reverse"}   | ${"BTC"}      | ${"SHA256"}   | ${{ pair: 2 }}
+        ${"chain"}     | ${"BTC"}      | ${"SHA256"}   | ${{ pair: 3 }}
     `(
         "should get pair from config, expect: `$expected` from `$swapType: $assetSend > $assetReceive`",
         ({ swapType, assetSend, assetReceive, expected }) => {
             const config = {
                 submarine: {
-                    "L-BTC": {
+                    SHA256: {
                         BTC: {
                             pair: 1,
                         },
@@ -74,14 +70,14 @@ describe("helper", () => {
                 },
                 reverse: {
                     BTC: {
-                        "L-BTC": {
+                        SHA256: {
                             pair: 2,
                         },
                     },
                 },
                 chain: {
                     BTC: {
-                        "L-BTC": {
+                        SHA256: {
                             pair: 3,
                         },
                     },
@@ -181,8 +177,8 @@ describe("helper", () => {
         test("should return originalDestination for chain swap (MRH case)", () => {
             const swap = {
                 type: SwapType.Chain,
-                assetReceive: "L-BTC",
-                claimAddress: "liquid1qabcdefghijklmnopqrstuvwxyz",
+                assetReceive: "SHA256",
+                claimAddress: "bcrt1q78qtnjrt53gauk6h2w32wane62jjg2gvval6w5",
                 originalDestination: "user@getalby.com",
             } as ChainSwap;
 
@@ -192,37 +188,12 @@ describe("helper", () => {
         test("should fallback to claimAddress for chain swap without originalDestination", () => {
             const swap = {
                 type: SwapType.Chain,
-                assetReceive: "L-BTC",
-                claimAddress: "liquid1qabcdefghijklmnopqrstuvwxyz",
+                assetReceive: "SHA256",
+                claimAddress: "bcrt1q78qtnjrt53gauk6h2w32wane62jjg2gvval6w5",
             } as ChainSwap;
 
             expect(getDestinationAddress(swap)).toBe(
-                "liquid1qabcdefghijklmnopqrstuvwxyz",
-            );
-        });
-
-        test("returns the connected signer for an EVM reverse swap", () => {
-            const swap = {
-                type: SwapType.Reverse,
-                assetReceive: "RBTC",
-                signer: "0x000000000000000000000000000000000000beef",
-                claimAddress: "0x000000000000000000000000000000000000dEad",
-            } as unknown as ReverseSwap;
-
-            expect(getDestinationAddress(swap)).toBe(
-                "0x000000000000000000000000000000000000beef",
-            );
-        });
-
-        test("falls back to claimAddress for an EVM reverse swap without signer", () => {
-            const swap = {
-                type: SwapType.Reverse,
-                assetReceive: "RBTC",
-                claimAddress: "0x000000000000000000000000000000000000dEad",
-            } as unknown as ReverseSwap;
-
-            expect(getDestinationAddress(swap)).toBe(
-                "0x000000000000000000000000000000000000dEad",
+                "bcrt1q78qtnjrt53gauk6h2w32wane62jjg2gvval6w5",
             );
         });
 

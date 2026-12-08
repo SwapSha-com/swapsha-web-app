@@ -16,7 +16,6 @@ import Asset from "../components/Asset";
 import AssetSelect from "../components/AssetSelect";
 import CreateButton from "../components/CreateButton";
 import Fees from "../components/Fees";
-import FiatAmount from "../components/FiatAmount";
 import InvoiceInput from "../components/InvoiceInput";
 import QrScan from "../components/QrScan";
 import Reverse from "../components/Reverse";
@@ -28,7 +27,6 @@ import { config } from "../config";
 import { LN } from "../consts/Assets";
 import { Denomination, Side } from "../consts/Enums";
 import { useCreateContext } from "../context/Create";
-import { useFiatContext } from "../context/Fiat";
 import { useGlobalContext } from "../context/Global";
 import Pair, { RequiredInput } from "../utils/Pair";
 import {
@@ -60,7 +58,6 @@ const Create = () => {
         t,
         notify,
     } = useGlobalContext();
-    const { fetchBtcPrice } = useFiatContext();
     const {
         pair,
         setPair,
@@ -544,10 +541,6 @@ const Create = () => {
         }),
     );
 
-    createEffect(() => {
-        void fetchBtcPrice();
-    });
-
     return (
         <Show when={wasmSupported()} fallback={<ErrorWasm />}>
             <div class="frame">
@@ -622,13 +615,6 @@ const Create = () => {
                                     onInput={(e) => changeSendAmount(e)}
                                 />
                             </div>
-                            <FiatAmount
-                                asset={() => pair().fromAsset}
-                                amount={BigNumber(sendAmount()).toNumber()}
-                                variant="label"
-                                for="sendAmount"
-                                loading={sendAmountQuoteLoading}
-                            />
                         </div>
                     </div>
                     <Show when={!destinationLocked()}>
@@ -687,13 +673,6 @@ const Create = () => {
                                     onInput={(e) => changeReceiveAmount(e)}
                                 />
                             </div>
-                            <FiatAmount
-                                asset={() => pair().toAsset}
-                                amount={BigNumber(receiveAmount()).toNumber()}
-                                variant="label"
-                                for="receiveAmount"
-                                loading={receiveAmountQuoteLoading}
-                            />
                         </div>
                     </div>
                 </div>

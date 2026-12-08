@@ -3,7 +3,7 @@ import { BigNumber } from "bignumber.js";
 import { vi } from "vitest";
 
 import InvoiceInput from "../../src/components/InvoiceInput";
-import { BTC, LBTC, LN } from "../../src/consts/Assets";
+import { BTC, LN } from "../../src/consts/Assets";
 import { Side } from "../../src/consts/Enums";
 import Pair from "../../src/utils/Pair";
 import { extractInvoice, invoicePrefix } from "../../src/utils/invoice";
@@ -57,13 +57,6 @@ vi.mock("../../src/utils/compat", async () => {
                 input.startsWith("tb1")
             ) {
                 return BTC;
-            }
-            if (
-                input.startsWith("el1") ||
-                input.startsWith("ert1") ||
-                input.startsWith("ex1")
-            ) {
-                return LBTC;
             }
             if (
                 expectedAsset !== "" &&
@@ -244,9 +237,8 @@ describe("InvoiceInput", () => {
     });
 
     test.each`
-        asset   | input
-        ${BTC}  | ${"bcrt1q7vq47xpsg4t080205edaulc3sdsjpdxy9svhr3"}
-        ${LBTC} | ${"el1qq2yjqfz9evc3c5m0rzw0cdtfcdfl5kmcf9xsskpsgza34zhezxzq7y6y4dnldxhtd935k8dn63n8cywy3jlzuvftycsmytjmu"}
+        asset  | input
+        ${BTC} | ${"bcrt1q7vq47xpsg4t080205edaulc3sdsjpdxy9svhr3"}
     `("should switch asset based on input $input", async ({ asset, input }) => {
         render(
             () => (

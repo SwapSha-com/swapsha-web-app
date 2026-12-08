@@ -1,3 +1,4 @@
+import type { Transaction as BtcTransaction } from "@scure/btc-signer";
 import {
     type ChainPairTypeTaproot,
     type LockupTransaction,
@@ -20,7 +21,7 @@ import {
 } from "solid-js";
 
 import { hiddenInformation } from "../components/settings/PrivacyMode";
-import { BTC, LBTC } from "../consts/Assets";
+import { SHA256 } from "../consts/Assets";
 import { swapStatusPending, swapStatusSuccess } from "../consts/SwapStatus";
 import { createSwapModifier } from "../hooks/useModifySwap";
 import { getTransactionOutSpend } from "../utils/blockchain";
@@ -36,7 +37,7 @@ import {
 } from "../utils/claim";
 import { decodeAddress, findOutputByScript } from "../utils/compat";
 import { formatError } from "../utils/errors";
-import { getPair, parseBlindingKey } from "../utils/helper";
+import { getPair } from "../utils/helper";
 import { isSwapClaimable } from "../utils/rescue";
 import {
     type ChainSwap,
@@ -82,7 +83,10 @@ type SwapStatusTransaction = {
     id?: string;
 };
 
-const coopClaimableSymbols = [BTC, LBTC];
+// Lockups whose provider claim the page helps sign cooperatively (MuSig2).
+// SwapSha: Spamcoin only for now; BTC joins in stage 3, once the page signs
+// BTC with SIGHASH_UNIFIED (0x21) as the BLAKE2b chain requires.
+const coopClaimableSymbols = [SHA256];
 
 const PayProvider = (props: { children: JSX.Element }) => {
     const {
@@ -195,8 +199,9 @@ const PayProvider = (props: { children: JSX.Element }) => {
         }
 
         const output = findOutputByScript(
-            swap.assetReceive,
-            getTransaction(swap.assetReceive).fromHex(lockupTxHex),
+            getTransaction(swap.assetReceive).fromHex(
+                lockupTxHex,
+            ) as BtcTransaction,
             decodeAddress(swap.assetReceive, swap.claimDetails.lockupAddress)
                 .script,
         );
@@ -206,10 +211,10 @@ const PayProvider = (props: { children: JSX.Element }) => {
             );
         }
 
-        const lockupAmount = await getOutputAmount(swap.assetReceive, {
-            ...output,
-            blindingPrivateKey: parseBlindingKey(swap, false),
-        } as never);
+        const lockupAmount = await getOutputAmount(
+            swap.assetReceive,
+            output as never,
+        );
         const receiveAmount = lockupAmount - (claimFee + 1);
         if (receiveAmount <= 0) {
             throw new Error(

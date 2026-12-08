@@ -2,7 +2,7 @@ import { Explorer } from "boltz-swaps/types";
 import { beforeEach, vi } from "vitest";
 
 import { config } from "../../src/config";
-import { BTC, LBTC } from "../../src/consts/Assets";
+import { BTC } from "../../src/consts/Assets";
 import { getFeeEstimationsFailover } from "../../src/utils/fees";
 
 const mockGetFeeEstimationsFromBoltz = vi.fn();
@@ -53,9 +53,8 @@ describe("fees", () => {
         });
 
         test.each`
-            asset   | explorerFee | expectedFee
-            ${BTC}  | ${1}        | ${2}
-            ${LBTC} | ${0.05}     | ${0.1}
+            asset  | explorerFee | expectedFee
+            ${BTC} | ${1}        | ${2}
         `(
             "should apply floor for $asset on explorer fallback",
             async ({ asset, explorerFee, expectedFee }) => {

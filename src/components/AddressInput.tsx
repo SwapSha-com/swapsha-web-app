@@ -2,7 +2,6 @@ import { SwapType } from "boltz-swaps/types";
 import log from "loglevel";
 import { createEffect, on } from "solid-js";
 
-import { isEvmAsset } from "../consts/Assets";
 import { Side } from "../consts/Enums";
 import { useCreateContext } from "../context/Create";
 import { useGlobalContext } from "../context/Global";
@@ -97,7 +96,6 @@ const AddressInput = () => {
             if (
                 sendAmount().isGreaterThan(0) &&
                 pair().swapToCreate?.type !== SwapType.Submarine &&
-                !isEvmAsset(pair().toAsset) &&
                 onchainAddress() === ""
             ) {
                 setAddressValid(false);

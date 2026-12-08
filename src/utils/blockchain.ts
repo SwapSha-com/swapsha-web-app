@@ -10,11 +10,7 @@ import log from "loglevel";
 import { chooseUrl, config } from "../config";
 import {
     BTC,
-    ETH,
-    LBTC,
-    RBTC,
     SHA256,
-    TBTC,
     type blockChainsAssets,
     refundableAssets,
 } from "../consts/Assets";
@@ -41,9 +37,6 @@ type MempoolFeeEstimation = Record<
 export const blockTimeMinutes: Record<blockChainsAssets, number> = {
     [BTC]: 10,
     [SHA256]: 10,
-    [LBTC]: 1,
-    [RBTC]: 25 / 60,
-    [ETH]: 12 / 60,
 };
 
 export const getNetworkName = (asset: string) => {
@@ -52,14 +45,6 @@ export const getNetworkName = (asset: string) => {
             return "BLAKE2b";
         case SHA256:
             return "SHA-256";
-        case LBTC:
-            return "Liquid";
-        case RBTC:
-            return "Rootstock";
-        case TBTC:
-            return "Arbitrum";
-        case ETH:
-            return "Ethereum";
         default:
             return "";
     }

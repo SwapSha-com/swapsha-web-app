@@ -22,7 +22,6 @@ import Notification from "./components/Notification";
 import { SwapChecker } from "./components/SwapChecker";
 import { config } from "./config";
 import { CreateProvider } from "./context/Create";
-import { FiatProvider } from "./context/Fiat";
 import { GlobalProvider } from "./context/Global";
 import { PayProvider } from "./context/Pay";
 import { RescueProvider } from "./context/Rescue";
@@ -91,30 +90,26 @@ const App = (props: RouteSectionProps) => {
         <GlobalProvider
             initialEmbeddedMode={isEmbedded}
             initialParentOrigin={parentOriginParam ?? undefined}>
-            <FiatProvider>
-                <CreateProvider>
-                    <PayProvider>
-                        <RescueProvider>
-                            <SwapChecker />
-                            <Show when={!isEmbedded}>
-                                <Nav
-                                    isPro={config.isPro}
-                                    network={config.network}
-                                />
-                            </Show>
-                            <Show
-                                when={!isEmbeddedRoot()}
-                                fallback={<Create />}>
-                                {props.children}
-                            </Show>
-                            <Notification />
-                            <Show when={!isEmbedded}>
-                                <Footer />
-                            </Show>
-                        </RescueProvider>
-                    </PayProvider>
-                </CreateProvider>
-            </FiatProvider>
+            <CreateProvider>
+                <PayProvider>
+                    <RescueProvider>
+                        <SwapChecker />
+                        <Show when={!isEmbedded}>
+                            <Nav
+                                isPro={config.isPro}
+                                network={config.network}
+                            />
+                        </Show>
+                        <Show when={!isEmbeddedRoot()} fallback={<Create />}>
+                            {props.children}
+                        </Show>
+                        <Notification />
+                        <Show when={!isEmbedded}>
+                            <Footer />
+                        </Show>
+                    </RescueProvider>
+                </PayProvider>
+            </CreateProvider>
         </GlobalProvider>
     );
 };

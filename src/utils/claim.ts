@@ -5,14 +5,9 @@ import {
     type Types,
     detectSwap,
 } from "boltz-core";
-import {
-    getChainSwapTransactions,
-    getReverseTransaction,
-} from "boltz-swaps/client";
 import { signSubmarineClaim } from "boltz-swaps/submarine";
 import { SwapType } from "boltz-swaps/types";
 import {
-    type LiquidTransactionOutputWithKey,
     type PartialSignatureResponse,
     type TransactionInterface,
     type UtxoAsset,
@@ -28,16 +23,14 @@ import {
 import log from "loglevel";
 
 import { config } from "../config";
-import { type AssetType, LBTC, RBTC, isEvmAsset } from "../consts/Assets";
+import type { AssetType } from "../consts/Assets";
 import type { deriveKeyFn } from "../context/Global";
-import { getClaimBlindingData } from "./blindedExplorer";
 import { broadcastTransaction } from "./blockchain";
 import type { ECKeys } from "./ecpair";
-import { parseBlindingKey, parsePrivateKey } from "./helper";
+import { parsePrivateKey } from "./helper";
 import {
     type ChainSwap,
     type ReverseSwap,
-    type SomeSwap,
     type SubmarineSwap,
     getRelevantAssetForSwap,
 } from "./swapCreator";
@@ -120,15 +113,12 @@ const claimReverseSwap = async (
         swap.claimPrivateKeyIndex,
         swap.claimPrivateKey,
     );
-    const blindingKey = parseBlindingKey(swap, false);
-
     const result = await claimReverseUtxo({
         id: swap.id,
         asset: swap.assetReceive as UtxoAsset,
         network: config.network as UtxoNetwork,
         serverPublicKey: swap.refundPublicKey,
         swapTree: swap.swapTree,
-        blindingKey: blindingKey ? hex.encode(blindingKey) : undefined,
         claimKeys,
         preimage: hex.decode(swap.preimage),
         claimAddress: swap.claimAddress,
@@ -144,11 +134,6 @@ export const createTheirPartialChainSwapSignature = async (
     deriveKey: deriveKeyFn,
     swap: ChainSwap,
 ): Promise<PartialSignatureResponse | undefined> => {
-    // EVM claim transactions can't be signed cooperatively
-    if (isEvmAsset(swap.assetSend)) {
-        return undefined;
-    }
-
     return await createCooperativeSourceClaimSignature(swap.id, {
         asset: swap.assetSend as UtxoAsset,
         refundKeys: parsePrivateKey(
@@ -176,20 +161,17 @@ const claimChainSwap = async (
         swap.claimPrivateKey,
     );
 
-    // Cooperatively co-sign the server's source claim only when the source is
-    // a UTXO chain; EVM sources reveal the preimage on-chain instead.
-    const cooperativeSource = !isEvmAsset(swap.assetSend)
-        ? {
-              asset: swap.assetSend as UtxoAsset,
-              refundKeys: parsePrivateKey(
-                  deriveKey,
-                  swap.assetSend as AssetType,
-                  swap.refundPrivateKeyIndex,
-                  swap.refundPrivateKey,
-              ),
-              sourceSwapTree: swap.lockupDetails.swapTree,
-          }
-        : undefined;
+    // Cooperatively co-sign the provider's claim of the user's lockup
+    const cooperativeSource = {
+        asset: swap.assetSend as UtxoAsset,
+        refundKeys: parsePrivateKey(
+            deriveKey,
+            swap.assetSend as AssetType,
+            swap.refundPrivateKeyIndex,
+            swap.refundPrivateKey,
+        ),
+        sourceSwapTree: swap.lockupDetails.swapTree,
+    };
 
     const result = await claimChainSwapUtxo({
         id: swap.id,
@@ -197,7 +179,6 @@ const claimChainSwap = async (
         network: config.network as UtxoNetwork,
         serverPublicKey: swap.claimDetails.serverPublicKey,
         swapTree: swap.claimDetails.swapTree,
-        blindingKey: swap.claimDetails.blindingKey,
         claimKeys,
         preimage: hex.decode(swap.preimage),
         claimAddress: swap.claimAddress,
@@ -219,54 +200,6 @@ export const findSwapOutputVout = (
     return findSwapOutput(tweaked, lockupTx)?.vout;
 };
 
-// Builds the Blockstream "#blinded=" fragment for a Liquid claim transaction on
-// demand: it re-fetches the lockup output the claim spent and unblinds it with
-// the swap's blinding key. Returns undefined for non-Liquid swaps, before the
-// claim exists, or if anything required is missing.
-export const getClaimTransactionBlindingData = async (
-    deriveKey: deriveKeyFn,
-    swap: SomeSwap,
-): Promise<string | undefined> => {
-    if (
-        swap.assetReceive !== LBTC ||
-        swap.claimTx === undefined ||
-        (swap.type !== SwapType.Reverse && swap.type !== SwapType.Chain)
-    ) {
-        return undefined;
-    }
-
-    try {
-        const claimableSwap = swap as ClaimableSwap;
-
-        // The claim spends the server's lockup output: the reverse lockup for
-        // reverse swaps, the server lockup leg for chain swaps. (The chain
-        // userLock is the asset we sent, not the one we claim.)
-        const lockupHex =
-            swap.type === SwapType.Reverse
-                ? (await getReverseTransaction(swap.id)).hex
-                : (await getChainSwapTransactions(swap.id)).serverLock
-                      .transaction.hex;
-        if (lockupHex === undefined) {
-            return undefined;
-        }
-
-        const lockupTx = getTransaction(swap.assetReceive).fromHex(lockupHex);
-        const { tweaked } = getClaimTaprootContext(deriveKey, claimableSwap);
-        const swapOutput = findSwapOutput(tweaked, lockupTx);
-        if (swapOutput === undefined) {
-            return undefined;
-        }
-
-        return getClaimBlindingData(swap.assetReceive, {
-            ...swapOutput,
-            blindingPrivateKey: parseBlindingKey(claimableSwap, false),
-        } as unknown as LiquidTransactionOutputWithKey);
-    } catch (e) {
-        log.warn("Could not build claim unblinding data", e);
-        return undefined;
-    }
-};
-
 export const claim = async <T extends ReverseSwap | ChainSwap>(
     deriveKey: deriveKeyFn,
     swap: T,
@@ -274,9 +207,6 @@ export const claim = async <T extends ReverseSwap | ChainSwap>(
     cooperative: boolean,
 ): Promise<T | undefined> => {
     const asset = getRelevantAssetForSwap(swap);
-    if (asset === RBTC) {
-        return undefined;
-    }
 
     const lockupTx = getTransaction(swap.assetReceive).fromHex(
         swapStatusTransaction.hex,
@@ -317,10 +247,6 @@ export const createSubmarineSignature = async (
     deriveKey: deriveKeyFn,
     swap: SubmarineSwap,
 ) => {
-    if (getRelevantAssetForSwap(swap) === RBTC) {
-        return;
-    }
-
     log.info("Creating cooperative claim signature for", swap.id);
 
     await signSubmarineClaim({

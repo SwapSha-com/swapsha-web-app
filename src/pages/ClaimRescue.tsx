@@ -26,16 +26,12 @@ import {
 import BlockExplorer, {
     BlockExplorerTargetKind,
 } from "../components/BlockExplorer";
-import {
-    isToUnconfidentialLiquid,
-    unconfidentialExtra,
-} from "../components/Fees";
 import LoadingSpinner from "../components/LoadingSpinner";
 import SwapHeader from "../components/SwapHeader";
 import { getSwapIconAssets } from "../components/SwapIcons";
 import { hiddenInformation } from "../components/settings/PrivacyMode";
 import SettingsMenu from "../components/settings/SettingsMenu";
-import { type AssetType, LN, isEvmAsset } from "../consts/Assets";
+import { type AssetType, LN } from "../consts/Assets";
 import { useCreateContext } from "../context/Create";
 import { useGlobalContext } from "../context/Global";
 import { useRescueContext } from "../context/Rescue";
@@ -83,17 +79,9 @@ export const mapClaimableSwap = ({
         return undefined;
     }
 
-    const unconfidentialExtraFee = isToUnconfidentialLiquid({
-        assetReceive: () => swap.to,
-        addressValid: () => true,
-        onchainAddress: () => claim.lockupAddress,
-    })
-        ? unconfidentialExtra
-        : 0;
-
     if (swap.type === SwapType.Chain) {
         const refund = swap.refundDetails;
-        if (refund === undefined && !isEvmAsset(swap.from)) {
+        if (refund === undefined) {
             return undefined;
         }
         return {
@@ -103,8 +91,7 @@ export const mapClaimableSwap = ({
             assetReceive: swap.to,
             receiveAmount:
                 claim.amount -
-                ((pair as ChainPairTypeTaproot).fees.minerFees.user.claim +
-                    unconfidentialExtraFee),
+                (pair as ChainPairTypeTaproot).fees.minerFees.user.claim,
             version: OutputType.Taproot,
             claimPrivateKeyIndex: claim.keyIndex,
             claimDetails: {
@@ -129,14 +116,12 @@ export const mapClaimableSwap = ({
             assetSend: swap.from,
             assetReceive: swap.to,
             version: OutputType.Taproot,
-            blindingKey: claim.blindingKey,
             claimPrivateKeyIndex: claim.keyIndex,
             refundPublicKey: claim.serverPublicKey,
             swapTree: claim.tree,
             receiveAmount:
                 claim.amount -
-                ((pair as ReversePairTypeTaproot).fees.minerFees.claim +
-                    unconfidentialExtraFee),
+                (pair as ReversePairTypeTaproot).fees.minerFees.claim,
         };
     }
 

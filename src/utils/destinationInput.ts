@@ -1,12 +1,7 @@
 import type { Pairs } from "boltz-swaps/client";
-import { isKnownTokenAddress } from "boltz-swaps/evm";
 import { decodeInvoice } from "boltz-swaps/invoice";
-import { isValidSolanaAddress } from "boltz-swaps/solana";
-import { isValidTronAddress } from "boltz-swaps/tron";
-import { NetworkTransport } from "boltz-swaps/types";
-import { getAddress, isAddress } from "viem";
 
-import { LN, getNetworkTransport, isEvmAsset } from "../consts/Assets";
+import { LN } from "../consts/Assets";
 import Pair from "./Pair";
 import { probeUserInput } from "./compat";
 import { btcToSat } from "./denomination";
@@ -35,9 +30,7 @@ export enum DestinationInputType {
 }
 
 export enum DestinationInputError {
-    TokenAddress = "token_address",
     UnknownAsset = "unknown_asset",
-    BitcoinOnly = "bitcoin_only",
     InvalidInvoice = "invalid_invoice",
     AmountCalculation = "amount_calculation",
     InvalidInput = "invalid_input",
@@ -125,47 +118,6 @@ export const parseDestinationInput = async (
     const assetName = currentPair.toAsset;
 
     try {
-        if (isKnownTokenAddress(assetName, address)) {
-            return invalidResult(DestinationInputError.TokenAddress);
-        }
-
-        if (isEvmAsset(assetName) && isAddress(address)) {
-            return {
-                status: DestinationInputStatus.Valid,
-                nextPair: currentPair,
-                switched: false,
-                destination: {
-                    type: DestinationInputType.Address,
-                    address: getAddress(address),
-                },
-            };
-        }
-
-        const transport = getNetworkTransport(assetName);
-        if (
-            transport === NetworkTransport.Solana &&
-            isValidSolanaAddress(address)
-        ) {
-            return {
-                status: DestinationInputStatus.Valid,
-                nextPair: currentPair,
-                switched: false,
-                destination: { type: DestinationInputType.Address, address },
-            };
-        }
-
-        if (
-            transport === NetworkTransport.Tron &&
-            isValidTronAddress(address)
-        ) {
-            return {
-                status: DestinationInputStatus.Valid,
-                nextPair: currentPair,
-                switched: false,
-                destination: { type: DestinationInputType.Address, address },
-            };
-        }
-
         const actualAsset =
             probeUserInput(assetName, invoice) ??
             probeUserInput(assetName, address);

@@ -1,7 +1,7 @@
 import { getChainSwapClaimDetails } from "boltz-swaps/client";
 import { describe, expect, test, vi } from "vitest";
 
-import { BTC, RBTC, TBTC, USDC, USDT0, WBTC } from "../../src/consts/Assets";
+import { BTC } from "../../src/consts/Assets";
 import type { ChainSwap } from "../../src/utils/swapCreator";
 
 vi.mock("boltz-swaps/client", () => ({
@@ -14,21 +14,6 @@ const { createTheirPartialChainSwapSignature } =
 const deriveKey = vi.fn();
 
 describe("createTheirPartialChainSwapSignature", () => {
-    test.each([RBTC, TBTC, WBTC, USDT0, USDC])(
-        "returns undefined without hitting the backend when assetSend is %s",
-        async (assetSend) => {
-            vi.mocked(getChainSwapClaimDetails).mockClear();
-
-            const swap = { id: "evm-swap", assetSend } as unknown as ChainSwap;
-
-            await expect(
-                createTheirPartialChainSwapSignature(deriveKey, swap),
-            ).resolves.toBeUndefined();
-
-            expect(getChainSwapClaimDetails).not.toHaveBeenCalled();
-        },
-    );
-
     const utxoSourceSwap = {
         id: "btc-swap",
         assetSend: BTC,

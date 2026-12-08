@@ -60,7 +60,7 @@ const { PayProvider, usePayContext } = await import("../../src/context/Pay");
 const staleSwap = {
     id: "swap-1",
     type: SwapType.Chain,
-    assetSend: "L-BTC",
+    assetSend: "SHA256",
     assetReceive: "BTC",
     receiveAmount: 0,
 } as unknown as ChainSwap;
@@ -143,7 +143,7 @@ describe("PayProvider claimSwap", () => {
         };
         const pairData = {
             [SwapType.Chain]: {
-                "L-BTC": {
+                SHA256: {
                     BTC: { fees: { minerFees: { user: { claim: 100 } } } },
                 },
             },

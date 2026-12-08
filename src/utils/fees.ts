@@ -3,14 +3,14 @@ import { Explorer } from "boltz-swaps/types";
 import log from "loglevel";
 
 import { config } from "../config";
-import { BTC, LBTC } from "../consts/Assets";
+import { BTC, SHA256 } from "../consts/Assets";
 import { getFeeEstimations as getFeeEstimationsFromExplorer } from "./blockchain";
 import { formatError } from "./errors";
 
 // HTLCs are time sensitive, so we need to add a floor to the fee estimations
 const feeFloors = {
     [BTC]: 2,
-    [LBTC]: 0.1,
+    [SHA256]: 2,
 };
 
 const blockExplorerFeePriority = [Explorer.Mempool, Explorer.Esplora];

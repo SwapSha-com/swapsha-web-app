@@ -36,8 +36,6 @@
     "scripts": {
         "start": "bun run swapsha && vite",
         "test": "bun run swapsha && bun --filter boltz-swaps build && vitest run --dir ./tests && bun --filter boltz-swaps test",
-        "test:e2e": "bun run swapsha && bun --filter boltz-swaps build && playwright test",
-        "playwright:install": "playwright install --with-deps chromium",
         "dev": "vite",
         "preview": "vite preview",
         "build": "./build.py && vite build; cp dist/index.html dist/404.html",

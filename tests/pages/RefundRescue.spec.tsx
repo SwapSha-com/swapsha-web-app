@@ -6,7 +6,7 @@ import { SwapType } from "boltz-swaps/types";
 import type { JSX } from "solid-js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { BTC, LBTC, RBTC, TBTC } from "../../src/consts/Assets";
+import { BTC, SHA256 } from "../../src/consts/Assets";
 import type * as RescueContextModule from "../../src/context/Rescue";
 import dict from "../../src/i18n/i18n";
 import RefundRescue, { mapSwap } from "../../src/pages/RefundRescue";
@@ -113,7 +113,7 @@ const failedRestorable: RestorableSwap = {
     status: "transaction.lockupFailed",
     type: SwapType.Submarine,
     from: BTC,
-    to: LBTC,
+    to: SHA256,
     refundDetails: {
         ...baseDetails,
         transaction: { id: lockupTxId, vout: 0 },
@@ -159,7 +159,7 @@ describe("mapSwap", () => {
             ...baseSwap,
             type: SwapType.Submarine,
             from: BTC,
-            to: LBTC,
+            to: SHA256,
             refundDetails: { ...baseDetails, blindingKey: "deadbeef" },
         };
 
@@ -167,7 +167,7 @@ describe("mapSwap", () => {
         expect(mapped).toMatchObject({
             type: SwapType.Submarine,
             assetSend: BTC,
-            assetReceive: LBTC,
+            assetReceive: SHA256,
             version: OutputType.Taproot,
             address: baseDetails.lockupAddress,
             blindingKey: "deadbeef",
@@ -206,7 +206,7 @@ describe("mapSwap", () => {
         const swap: RestorableSwap = {
             ...baseSwap,
             type: SwapType.Chain,
-            from: RBTC,
+            from: SHA256,
             to: BTC,
             claimDetails: { ...baseDetails, keyIndex: 11 },
             refundDetails: { ...baseDetails, keyIndex: 9 },
@@ -215,7 +215,7 @@ describe("mapSwap", () => {
         const mapped = mapSwap(swap);
         expect(mapped).toMatchObject({
             type: SwapType.Chain,
-            assetSend: RBTC,
+            assetSend: SHA256,
             assetReceive: BTC,
             version: OutputType.Taproot,
             refundPrivateKeyIndex: 9,
@@ -235,27 +235,6 @@ describe("mapSwap", () => {
         expect(mapped).not.toHaveProperty("timeoutBlockHeight");
         expect(mapped).not.toHaveProperty("claimDetails");
         expect(mapped).not.toHaveProperty("refundDetails");
-    });
-
-    test("maps an EVM-source chain swap without UTXO refund details", () => {
-        const swap: RestorableSwap = {
-            ...baseSwap,
-            type: SwapType.Chain,
-            from: TBTC,
-            to: LBTC,
-            claimDetails: { ...baseDetails, keyIndex: 11 },
-        };
-
-        const mapped = mapSwap(swap);
-        expect(mapped).toMatchObject({
-            type: SwapType.Chain,
-            assetSend: TBTC,
-            assetReceive: LBTC,
-            version: OutputType.Taproot,
-            claimPrivateKeyIndex: 11,
-        });
-        expect(mapped).not.toHaveProperty("lockupDetails");
-        expect(mapped).not.toHaveProperty("refundPrivateKeyIndex");
     });
 });
 
@@ -346,7 +325,7 @@ describe("RefundRescue", () => {
                 id: pageSwapId,
                 type: SwapType.Chain,
                 from: BTC,
-                to: LBTC,
+                to: SHA256,
                 refundDetails: { ...baseDetails },
             },
         ];

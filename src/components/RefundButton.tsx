@@ -21,8 +21,6 @@ import { RefundType, refund } from "../utils/rescue";
 import type { ChainSwap, SubmarineSwap } from "../utils/swapCreator";
 import LoadingSpinner from "./LoadingSpinner";
 
-export const incorrectAssetError = "incorrect asset was sent";
-
 export const RefundBtc = (props: {
     swap: Accessor<SubmarineSwap | ChainSwap>;
     setRefundTxId: Setter<string>;
@@ -31,8 +29,7 @@ export const RefundBtc = (props: {
 }) => {
     const { setRefundAddress, refundAddress, notify, t, deriveKey } =
         useGlobalContext();
-    const { refundableUTXOs, setRefundableUTXOs, failureReason } =
-        usePayContext();
+    const { refundableUTXOs, setRefundableUTXOs } = usePayContext();
 
     const [timeoutEta, setTimeoutEta] = createSignal<number>(0);
     const [timeoutBlockheight, setTimeoutBlockheight] = createSignal<number>(0);
@@ -104,9 +101,7 @@ export const RefundBtc = (props: {
                 props.swap(),
                 address,
                 refundableUTXOs(),
-                failureReason() === incorrectAssetError
-                    ? RefundType.AssetRescue
-                    : RefundType.Cooperative,
+                RefundType.Cooperative,
             );
 
             props.setRefundTxId?.(refundTxId);

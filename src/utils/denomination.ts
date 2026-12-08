@@ -1,14 +1,6 @@
 import { BigNumber } from "bignumber.js";
-import { assetAmountToSats } from "boltz-swaps/evm";
-import { AssetKind } from "boltz-swaps/types";
 
-import { config } from "../config";
-import {
-    LN,
-    WBTC,
-    getAssetDisplaySymbol,
-    isBridgeAsset,
-} from "../consts/Assets";
+import { getAssetDisplaySymbol } from "../consts/Assets";
 import { Denomination } from "../consts/Enums";
 
 const miliFactor = 1_000;
@@ -25,21 +17,9 @@ export const getValidationRegex = (maximum: number): RegExp => {
     return new RegExp(regex);
 };
 
-export const getDecimals = (asset: string) => {
-    const assetConfig = config.assets?.[asset];
-
-    const usesTokenUnits =
-        asset !== WBTC &&
-        assetConfig?.type === AssetKind.ERC20 &&
-        (assetConfig?.token?.routeVia !== undefined || isBridgeAsset(asset));
-
-    return {
-        isErc20: usesTokenUnits,
-        decimals: usesTokenUnits
-            ? (assetConfig?.token?.decimals ?? satDecimals)
-            : satDecimals,
-    };
-};
+// SwapSha: every asset counts in sats (8 decimals). Upstream's token units
+// are gone (D52).
+const decimals = satDecimals;
 
 export const formatAmount = (
     amount: BigNumber,
@@ -61,15 +41,11 @@ export const formatAmountDenomination = (
     amount: BigNumber,
     denomination: Denomination,
     separator: string,
-    asset: string,
+    _asset: string,
     fixed: boolean = false,
 ): string => {
-    const { isErc20, decimals } = getDecimals(asset);
-
-    if (denomination === Denomination.Btc || isErc20) {
-        const amountBig = amount.div(
-            isErc20 ? BigNumber(10).pow(decimals) : satFactor,
-        );
+    if (denomination === Denomination.Btc) {
+        const amountBig = amount.div(satFactor);
 
         let amountString = amountBig.toString();
         if (fixed) {
@@ -113,31 +89,20 @@ export const formatAmountDenomination = (
 };
 
 export const formatDenomination = (denom: Denomination, asset: string) => {
-    const { isErc20 } = getDecimals(asset);
-    if (isErc20) {
-        return getAssetDisplaySymbol(asset);
-    }
     return denom === Denomination.Sat ? "sats" : getAssetDisplaySymbol(asset);
 };
 
 export const convertAmount = (
-    asset: string,
+    _asset: string,
     amount: BigNumber,
     denom: string,
 ): BigNumber => {
-    const { isErc20, decimals } = getDecimals(asset);
-
-    if (isErc20 || denom === Denomination.Btc) {
+    if (denom === Denomination.Btc) {
         return amount.multipliedBy(BigNumber(10).pow(decimals));
     } else {
         return amount;
     }
 };
-
-export const baseAssetAmountToInternal = (asset: string, amount: bigint) =>
-    getDecimals(asset).isErc20
-        ? BigNumber(amount.toString())
-        : BigNumber(assetAmountToSats(amount, asset).toString());
 
 export const calculateDigits = (
     maximum: number,
@@ -157,76 +122,12 @@ export const calculateDigits = (
     return digits;
 };
 
-// On-chain amount in the asset's smallest unit (ERC20 base units, wei or sats).
-export const formatAssetAmountForLog = (
-    amount: LogAmount,
-    asset: string,
-): string => {
-    try {
-        const assetConfig = config.assets?.[asset];
-        if (asset === LN || assetConfig?.type === AssetKind.UTXO) {
-            return `${amount.toString()} sats`;
-        }
+// Amounts for logs; every SwapSha asset counts in sats
+export const formatAssetAmountForLog = (amount: LogAmount, _asset: string) =>
+    `${amount.toString()} sats`;
 
-        const decimals =
-            assetConfig?.type === AssetKind.EVMNative
-                ? assetConfig.network?.nativeCurrency?.decimals
-                : assetConfig?.token?.decimals;
-        if (decimals === undefined) {
-            throw new Error(`missing decimals for ${asset}`);
-        }
-
-        const formatted = BigNumber(amount.toString()).div(
-            BigNumber(10).pow(decimals),
-        );
-        return `${formatted.toFixed()} ${getAssetDisplaySymbol(asset)}`;
-    } catch {
-        // Logging must never throw; fall back to the raw amount.
-        return `${amount.toString()} ${asset}`;
-    }
-};
-
-// Amount in the network's native gas currency (wei).
-export const formatNativeAmountForLog = (
-    amount: LogAmount,
-    asset: string,
-): string => {
-    try {
-        const nativeCurrency = config.assets?.[asset]?.network?.nativeCurrency;
-        if (nativeCurrency?.decimals === undefined) {
-            throw new Error(`missing native decimals for ${asset}`);
-        }
-
-        const formatted = BigNumber(amount.toString()).div(
-            BigNumber(10).pow(nativeCurrency.decimals),
-        );
-        return `${formatted.toFixed()} ${nativeCurrency.symbol}`;
-    } catch {
-        return `${amount.toString()} ${asset}`;
-    }
-};
-
-// Boltz swap-denomination amount: sats for BTC-pegged assets (incl. RBTC),
-// token units for ERC20. RBTC differs from formatAssetAmountForLog, which uses
-// on-chain wei.
-export const formatSwapAmountForLog = (
-    amount: LogAmount,
-    asset: string,
-): string => {
-    try {
-        const { isErc20, decimals } = getDecimals(asset);
-        const value = BigNumber(amount.toString());
-        const formatted = isErc20
-            ? value.div(BigNumber(10).pow(decimals))
-            : value;
-        return `${formatted.toFixed()} ${formatDenomination(
-            Denomination.Sat,
-            asset,
-        )}`;
-    } catch {
-        return `${amount.toString()} ${asset}`;
-    }
-};
+export const formatSwapAmountForLog = (amount: LogAmount, _asset: string) =>
+    `${amount.toString()} sats`;
 
 export const btcToSat = (btc: BigNumber) => {
     return btc.multipliedBy(satFactor);

@@ -1,7 +1,7 @@
 import { fireEvent, render } from "@solidjs/testing-library";
 
 import Reverse from "../../src/components/Reverse";
-import { BTC, LBTC, LN } from "../../src/consts/Assets";
+import { BTC, LN, SHA256 } from "../../src/consts/Assets";
 import Pair from "../../src/utils/Pair";
 import { TestComponent, contextWrapper, signals } from "../helper";
 
@@ -49,7 +49,7 @@ describe("Reverse", () => {
         );
 
         signals.setOnchainAddress("2N17VNGbi4yUHtkD7vhrc8cpi9JGVmC8scn");
-        setPairAssets(LBTC, BTC);
+        setPairAssets(SHA256, BTC);
 
         fireEvent.click(flip!);
 

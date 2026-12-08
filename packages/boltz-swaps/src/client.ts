@@ -1,18 +1,10 @@
 import { hex } from "@scure/base";
-import type { Address, Hex } from "viem";
 
 import { getReferralHeader, isCooperativeDisabled } from "./config.ts";
 import { fetcher } from "./http/fetcher.ts";
 import { getLogger } from "./logger.ts";
-import {
-    type ContractAddresses,
-    type Contracts,
-    type FetchOptions,
-    SwapType,
-} from "./types.ts";
+import { type FetchOptions, SwapType } from "./types.ts";
 import { defaultFetchTimeoutMs } from "./util/abort.ts";
-
-export type { ContractAddresses, Contracts };
 
 const cooperativeErrorMessage = "cooperative signatures for swaps are disabled";
 const checkCooperative = () => {
@@ -109,12 +101,6 @@ type SwapTree = {
     refundLeaf: SwapTreeLeaf;
 };
 
-type CommitmentLockupDetails = {
-    contract: string;
-    claimAddress: string;
-    timelock: number;
-};
-
 type SubmarineCreatedResponse = {
     id: string;
     address: string;
@@ -183,14 +169,6 @@ type RestorableSwapDetails = {
 
 export type EmptyResponse = Record<string, never>;
 
-type RestorableEvmClaimDetails = {
-    contractAddress: string;
-    claimAddress: string;
-    transaction?: { id: string };
-    amount?: number;
-    timeoutBlockHeight: number;
-};
-
 export type RestorableSwap = {
     id: string;
     type: SwapType;
@@ -202,7 +180,6 @@ export type RestorableSwap = {
     claimPrivateKey?: string;
     claimDetails?: RestorableSwapDetails;
     refundDetails?: RestorableSwapDetails;
-    evmClaimDetails?: RestorableEvmClaimDetails;
     metadata?: string;
 };
 
@@ -222,41 +199,6 @@ export type SwapStatusResponse = {
         hex: string;
     };
 };
-
-export type QuoteData = {
-    quote: string;
-    data: unknown;
-};
-
-export type QuoteCalldata = {
-    to: Address;
-    value: string;
-    data: Hex;
-};
-
-export enum DexQuoteDirection {
-    In = "in",
-    Out = "out",
-}
-
-const sortDexQuotes = (
-    quotes: QuoteData[],
-    direction: DexQuoteDirection,
-): QuoteData[] =>
-    [...quotes].sort((first, second) => {
-        const firstAmount = BigInt(first.quote);
-        const secondAmount = BigInt(second.quote);
-
-        if (firstAmount === secondAmount) {
-            return 0;
-        }
-
-        if (direction === DexQuoteDirection.In) {
-            return firstAmount > secondAmount ? -1 : 1;
-        }
-
-        return firstAmount < secondAmount ? -1 : 1;
-    });
 
 export const getPairs = async (options?: RequestInit): Promise<Pairs> => {
     const [submarine, reverse, chain] = await Promise.all([
@@ -315,8 +257,6 @@ export const createSubmarineSwap = (
     invoice: string,
     pairHash: string,
     refundPublicKey?: string,
-    metadata?: string,
-    refundAddress?: string,
 ): Promise<SubmarineCreatedResponse> =>
     fetcher("/v2/swap/submarine", {
         from,
@@ -325,8 +265,6 @@ export const createSubmarineSwap = (
         refundPublicKey,
         pairHash,
         referralId: getReferralId(),
-        metadata,
-        refundAddress,
     });
 
 export const createReverseSwap = (
@@ -337,7 +275,6 @@ export const createReverseSwap = (
     pairHash: string,
     claimPublicKey?: string,
     claimAddress?: string,
-    metadata?: string,
 ): Promise<ReverseCreatedResponse> =>
     fetcher("/v2/swap/reverse", {
         from,
@@ -348,7 +285,6 @@ export const createReverseSwap = (
         claimAddress,
         referralId: getReferralId(),
         pairHash,
-        metadata,
     });
 
 export const createChainSwap = (
@@ -360,7 +296,6 @@ export const createChainSwap = (
     refundPublicKey: string | undefined,
     claimAddress: string | undefined,
     pairHash: string,
-    metadata?: string,
 ): Promise<ChainSwapCreatedResponse> =>
     fetcher("/v2/swap/chain", {
         from,
@@ -372,18 +307,7 @@ export const createChainSwap = (
         pairHash,
         referralId: getReferralId(),
         userLockAmount,
-        metadata,
     });
-
-export const patchSwapMetadata = (
-    id: string,
-    metadata: string,
-): Promise<EmptyResponse> =>
-    fetcher<EmptyResponse>(
-        `/v2/swap/${id}/metadata`,
-        { metadata },
-        { method: "PATCH" },
-    );
 
 export const getPartialRefundSignature = async (
     id: string,
@@ -457,11 +381,6 @@ export const postSubmarineClaimDetails = (
     });
 };
 
-export const getEipRefundSignature = (id: string, type: SwapType) => {
-    checkCooperative();
-    return fetcher<{ signature: Hex }>(`/v2/swap/${type}/${id}/refund`);
-};
-
 export const getFeeEstimations = () =>
     fetcher<Record<string, number>>("/v2/chain/fees");
 
@@ -476,40 +395,6 @@ export const getNodeStats = () =>
             };
         };
     }>("/v2/nodes/stats");
-
-export const getContracts = () =>
-    fetcher<Record<string, Contracts>>("/v2/chain/contracts");
-
-export const getCommitmentLockupDetails = (currency: string) =>
-    fetcher<CommitmentLockupDetails>(`/v2/commitment/${currency}/details`);
-
-export const postCommitmentSignature = (
-    currency: string,
-    swapId: string,
-    signature: Hex,
-    transactionHash: string,
-    logIndex?: number,
-    maxOverpaymentPercentage?: number,
-) =>
-    fetcher<object>(`/v2/commitment/${currency}`, {
-        swapId,
-        signature,
-        transactionHash,
-        logIndex,
-        maxOverpaymentPercentage,
-    });
-
-export const postCommitmentRefundSignature = (
-    currency: string,
-    transactionHash: string,
-    refundAddressSignature: Hex,
-    logIndex?: number,
-) =>
-    fetcher<{ signature: Hex }>(`/v2/commitment/${currency}/refund`, {
-        transactionHash,
-        refundAddressSignature,
-        logIndex,
-    });
 
 // API-only transaction broadcast. Host wraps this with `broadcastToExplorer`
 // fallback in `src/utils/blockchain.ts` to race the two channels.
@@ -638,98 +523,8 @@ export const getRestorableSwaps = (
     );
 };
 
-export const assetRescueSetup = (
-    asset: string,
-    swapId: string,
-    transactionId: string,
-    vout: number,
-    destination: string,
-) =>
-    fetcher<{
-        musig: {
-            serverPublicKey: string;
-            pubNonce: string;
-            message: string;
-        };
-        transaction: string;
-    }>(`/v2/asset/${asset}/rescue/setup`, {
-        swapId,
-        transactionId,
-        vout,
-        destination,
-    });
-
-export const assetRescueBroadcast = (
-    asset: string,
-    swapId: string,
-    pubNonce: Uint8Array,
-    partialSignature: Uint8Array,
-) =>
-    fetcher<{
-        transactionId: string;
-    }>(`/v2/asset/${asset}/rescue/broadcast`, {
-        swapId,
-        pubNonce: hex.encode(pubNonce),
-        partialSignature: hex.encode(partialSignature),
-    });
-
-export const quoteDexAmountIn = async (
-    chain: string,
-    tokenIn: string,
-    tokenOut: string,
-    amountIn: bigint,
-): Promise<QuoteData[]> => {
-    if (amountIn === 0n) {
-        return [];
-    }
-
-    const params = new URLSearchParams();
-    params.set("tokenIn", tokenIn);
-    params.set("tokenOut", tokenOut);
-    params.set("amountIn", amountIn.toString());
-    return sortDexQuotes(
-        await fetcher(`/v2/quote/${chain}/in?${params.toString()}`),
-        DexQuoteDirection.In,
-    );
-};
-
-export const quoteDexAmountOut = async (
-    chain: string,
-    tokenIn: string,
-    tokenOut: string,
-    amountOut: bigint,
-): Promise<QuoteData[]> => {
-    if (amountOut === 0n) {
-        return [];
-    }
-
-    const params = new URLSearchParams();
-    params.set("tokenIn", tokenIn);
-    params.set("tokenOut", tokenOut);
-    params.set("amountOut", amountOut.toString());
-    return sortDexQuotes(
-        await fetcher(`/v2/quote/${chain}/out?${params.toString()}`),
-        DexQuoteDirection.Out,
-    );
-};
-
-export const encodeDexQuote = (
-    chain: string,
-    recipient: string,
-    amountIn: bigint,
-    amountOutMin: bigint,
-    data: QuoteData["data"],
-) =>
-    fetcher<{ calls: QuoteCalldata[] }>(`/v2/quote/${chain}/encode`, {
-        recipient,
-        amountIn: amountIn.toString(),
-        amountOutMin: amountOutMin.toString(),
-        data,
-    });
-
 export type {
     Pairs,
-    CommitmentLockupDetails,
     PartialSignature,
     ChainPairTypeTaproot,
     ReversePairTypeTaproot,

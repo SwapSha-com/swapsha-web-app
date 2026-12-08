@@ -21,7 +21,6 @@ export default [
             "packages/*/src/generated/**",
             "packages/*/dist/**",
             "packages/*/vitest*.config.mjs",
-            "playwright-report",
         ],
     },
     pluginJs.configs.recommended,
@@ -63,31 +62,10 @@ export default [
                         {
                             message: "It is a heavy dependency",
                             group: [
-                                "@reown/appkit",
-                                "@trezor/connect",
-                                "@trezor/connect-web",
-                                "@solana/web3.js",
-                                "@solana/spl-token",
-                                "@ledgerhq/hw-app-eth",
-                                "@ledgerhq/hw-transport",
-                                "@reown/appkit-adapter-wagmi",
-                                "@reown/appkit-adapter-solana",
-                                "@reown/appkit-adapter-tron",
-                                "@tronweb3/tronwallet-adapter-metamask-tron",
-                                "@tronweb3/tronwallet-adapter-tronlink",
-                                "tronweb",
-                                "@ledgerhq/hw-transport-webhid",
+                                // SwapSha: the Ethereum, Solana, Tron and
+                                // wallet packages are gone (D52); the Liquid
+                                // library stays lazy until stage 3.
                                 "@vulpemventures/secp256k1-zkp",
-                                "@layerzerolabs/lz-solana-sdk-v2/umi",
-                                "@metaplex-foundation/mpl-toolbox",
-                                "@metaplex-foundation/umi",
-                                "@metaplex-foundation/umi-bundle-defaults",
-                                "@metaplex-foundation/umi-signer-wallet-adapters",
-                                "@solana/kit",
-                                "**/generated/solana-oft/src/generated",
-                                "**/generated/solana-oft/src/generated/**",
-                                "**/generated/solana-cctp-token-messenger-minter/src/generated",
-                                "**/generated/solana-cctp-token-messenger-minter/src/generated/**",
                             ],
                             allowTypeImports: true,
                         },
@@ -123,7 +101,7 @@ export default [
         },
     },
     {
-        files: ["tests/**/*.ts", "e2e/**/*.ts"],
+        files: ["tests/**/*.ts"],
         rules: {
             "no-console": "off",
             "no-restricted-imports": "off",
@@ -131,10 +109,7 @@ export default [
         },
     },
     {
-        files: [
-            "packages/boltz-swaps/tests/**/*.ts",
-            "packages/boltz-swaps/integration/**/*.ts",
-        ],
+        files: ["packages/boltz-swaps/tests/**/*.ts"],
         languageOptions: {
             globals: globals.node,
         },

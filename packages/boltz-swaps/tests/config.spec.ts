@@ -1,6 +1,5 @@
 import {
     type BoltzSwapsConfigInput,
-    MAINNET_API_DEFAULTS,
     getBoltzSwapsConfig,
     getDnsOverHttps,
     setBoltzSwapsConfig,
@@ -12,33 +11,20 @@ describe("boltz-swaps config defaults", () => {
         setBoltzSwapsConfig({});
     });
 
-    test("defaults solburnUrl from mainnet API defaults", () => {
+    // SwapSha: no default provider; an empty base URL means the page's own
+    // origin.
+    test("defaults the API URL to the page's origin", () => {
         setBoltzSwapsConfig({});
 
-        expect(getBoltzSwapsConfig().solburnUrl).toBe(
-            MAINNET_API_DEFAULTS.solburnUrl,
+        expect(getBoltzSwapsConfig().boltzApiUrl).toBe("");
+    });
+
+    test("allows overriding the API URL", () => {
+        setBoltzSwapsConfig({ boltzApiUrl: "https://provider.example" });
+
+        expect(getBoltzSwapsConfig().boltzApiUrl).toBe(
+            "https://provider.example",
         );
-    });
-
-    test("allows overriding solburnUrl", () => {
-        setBoltzSwapsConfig({ solburnUrl: "https://solburn.example" });
-
-        expect(getBoltzSwapsConfig().solburnUrl).toBe(
-            "https://solburn.example",
-        );
-    });
-
-    test("round-trips a configured statusSource", () => {
-        const statusSource = { subscribe: () => () => {}, close: () => {} };
-        setBoltzSwapsConfig({ statusSource });
-
-        expect(getBoltzSwapsConfig().statusSource).toBe(statusSource);
-    });
-
-    test("exposes an undefined statusSource when unset", () => {
-        setBoltzSwapsConfig({});
-
-        expect(getBoltzSwapsConfig().statusSource).toBeUndefined();
     });
 });
 

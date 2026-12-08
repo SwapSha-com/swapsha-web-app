@@ -9,29 +9,11 @@ export const configureBoltzSwaps = () => {
         get assets() {
             return config.assets;
         },
-        get cctpApiUrl() {
-            return config.cctpApiUrl;
-        },
-        get solburnUrl() {
-            return config.solburnUrl;
-        },
-        get layerZeroExplorerUrl() {
-            return config.layerZeroExplorerUrl;
-        },
-        get cctpExplorerUrl() {
-            return config.cctpExplorerUrl;
-        },
-        get oftDeploymentsUrl() {
-            return config.oftDeploymentsUrl;
-        },
         get boltzApiUrl() {
-            return chooseUrl(config.apiUrl);
+            return chooseUrl(config.apiUrl) ?? "";
         },
         get referral() {
             return getReferral();
-        },
-        get gasSponsor() {
-            return chooseUrl(config.gasSponsor);
         },
         get network() {
             return config.network;

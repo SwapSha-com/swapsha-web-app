@@ -13,20 +13,8 @@ setBoltzSwapsConfig({
     get assets() {
         return runtimeConfig.assets;
     },
-    get cctpApiUrl() {
-        return runtimeConfig.cctpApiUrl;
-    },
-    get layerZeroExplorerUrl() {
-        return runtimeConfig.layerZeroExplorerUrl;
-    },
-    get cctpExplorerUrl() {
-        return runtimeConfig.cctpExplorerUrl;
-    },
-    get oftDeploymentsUrl() {
-        return runtimeConfig.oftDeploymentsUrl;
-    },
     get boltzApiUrl() {
-        return chooseUrl(runtimeConfig.apiUrl);
+        return chooseUrl(runtimeConfig.apiUrl) ?? "";
     },
     get referral() {
         return "boltz_webapp_desktop";

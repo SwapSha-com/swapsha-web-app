@@ -205,18 +205,6 @@ export default defineConfig({
         commonjsOptions: {
             transformMixedEsModules: true,
         },
-        rollupOptions: {
-            output: {
-                manualChunks(id) {
-                    if (id.includes("/node_modules/viem/")) {
-                        return "viem";
-                    }
-                    if (id.includes("/@solana/web3.js/")) {
-                        return "solana-web3";
-                    }
-                },
-            },
-        },
     },
     css: {
         preprocessorOptions: {

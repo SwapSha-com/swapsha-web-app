@@ -1,31 +1,12 @@
-import type { Address, Hex } from "viem";
-
-export enum NetworkTransport {
-    Evm = "evm",
-    Solana = "solana",
-    Tron = "tron",
-}
+// SwapSha: the Ethereum, Solana, Tron and bridge types (contracts, logs,
+// network transports, bridges, gas abstraction, commitment and DEX swaps)
+// are gone with that code (D52).
 
 export enum SwapType {
     Submarine = "submarine",
     Reverse = "reverse",
     Chain = "chain",
-    Commitment = "commitment",
-    Dex = "dex",
 }
-
-export enum RskRescueMode {
-    Refund = "refund",
-    Claim = "resume",
-}
-
-export enum GasAbstractionType {
-    None = "none",
-    RifRelay = "rifRelay",
-    Signer = "signer",
-}
-
-export const arbitrumChainId = 42161;
 
 export type FetchOptions = {
     signal?: AbortSignal;
@@ -33,105 +14,20 @@ export type FetchOptions = {
     timeoutMs?: number;
 };
 
-// SwapSha: "SHA256" is the SHA-256 chain (shown to users as Spamcoin, D27).
-export type AssetType =
-    | "LN"
-    | "BTC"
-    | "SHA256"
-    | "L-BTC"
-    | "RBTC"
-    | "TBTC"
-    | "WBTC"
-    | "USDT0"
-    | "USDC";
+// SwapSha: "BTC" is the BLAKE2b chain and "SHA256" the SHA-256 chain (shown
+// to users as Spamcoin, D27). "L-BTC" stays only while the UTXO module still
+// carries upstream's Liquid code, which stage 3 replaces.
+export type AssetType = "LN" | "BTC" | "SHA256" | "L-BTC";
 
-export type RefundableAssetType = "BTC" | "SHA256" | "L-BTC" | "RBTC" | "TBTC";
-
-export type ContractAddresses = {
-    EtherSwap: string;
-    ERC20Swap: string;
-};
-
-export type Contracts = {
-    network: {
-        chainId: number;
-        name: string;
-    };
-    swapContracts: ContractAddresses;
-    supportedContracts: Record<
-        string,
-        ContractAddresses & { features: string[] }
-    >;
-    tokens: Record<string, string>;
-};
-
-export type LockupEvent = {
-    preimageHash: Hex;
-    amount: bigint;
-    tokenAddress?: Address;
-    claimAddress: Address;
-    refundAddress: Address;
-    timelock: bigint;
-    logIndex: number;
-};
-
-export type LogRefundData = {
-    asset: AssetType;
-    blockNumber: number;
-    transactionHash: Hex;
-
-    preimageHash: Hex;
-    preimage?: Hex;
-    amount: bigint;
-    tokenAddress?: Address;
-    claimAddress: Address;
-    refundAddress: Address;
-    timelock: bigint;
-};
-
-export enum BridgeKind {
-    Oft = "oft",
-    Cctp = "cctp",
-}
-
-export enum CctpTransferMode {
-    Fast = "fast",
-    Standard = "standard",
-}
-
-export enum CctpReceiveMode {
-    Forwarded = "forwarded",
-    Manual = "manual",
-}
-
-export enum Usdt0Kind {
-    Native = "native",
-    Legacy = "legacy",
-}
-
-export enum SwapPosition {
-    Pre = "pre",
-    Post = "post",
-}
+export type RefundableAssetType = "BTC" | "SHA256" | "L-BTC";
 
 export enum AssetKind {
     UTXO = "UTXO",
-    EVMNative = "EVM_NATIVE",
-    ERC20 = "ERC20",
 }
 
 export enum Explorer {
     Mempool = "mempool",
     Esplora = "esplora",
-    EtherscanStyle = "etherscan-style",
-    Solscan = "solscan",
-    Tronscan = "tronscan",
-}
-
-export enum ExplorerKind {
-    Asset = "asset",
-    Cctp = "cctp",
-    LayerZero = "layerzero",
 }
 
 export type Url = {
@@ -143,43 +39,6 @@ export type ExplorerUrl = Url & {
     id: Explorer;
 };
 
-type OftAssetBridge = {
-    kind: BridgeKind.Oft;
-    canonicalAsset: string;
-    oft?: {
-        mesh?: Usdt0Kind;
-        // Address used to simulate bridge quote transactions when no wallet
-        // is connected. Only needed on Solana.
-        quotePayer?: string;
-    };
-};
-
-type CctpAssetBridge = {
-    kind: BridgeKind.Cctp;
-    canonicalAsset: string;
-    cctp: {
-        domain: number;
-        tokenMessenger: string;
-        messageTransmitter: string;
-        transferMode: CctpTransferMode;
-    };
-};
-
-export type AssetBridge = OftAssetBridge | CctpAssetBridge;
-
-export type SolanaDetails = {
-    blockhash: string;
-};
-
-export type BridgeDetails = {
-    solana?: SolanaDetails;
-};
-
-export type BridgeTransaction = {
-    hash: string;
-    details?: BridgeDetails;
-};
-
 export type Asset = {
     type: AssetKind;
     canSend?: boolean;
@@ -187,33 +46,4 @@ export type Asset = {
 
     blockExplorerUrl?: ExplorerUrl;
     blockExplorerApis?: ExplorerUrl[];
-
-    rifRelay?: string;
-    contracts?: {
-        deployHeight: number;
-        router?: string;
-        smartWalletFactory?: string;
-        deployVerifier?: string;
-    };
-    network?: {
-        chainName: string;
-        symbol: string;
-        gasToken: string;
-        transport: NetworkTransport;
-        chainId?: number;
-        rpcUrls: readonly string[];
-        nativeCurrency?: {
-            name: string;
-            symbol: string;
-            decimals: number;
-            // Minimum native token balance, in base units, to target for gas top-ups.
-            minGas?: bigint;
-        };
-    };
-    bridge?: AssetBridge;
-    token?: {
-        address: string;
-        decimals: number;
-        routeVia?: string;
-    };
 };

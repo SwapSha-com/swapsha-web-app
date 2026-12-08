@@ -7,8 +7,6 @@ export type Config = {
     isBeta?: boolean;
     isPro?: boolean;
     assets?: Record<string, Asset>;
-    cctpApiUrl?: string;
-    solburnUrl?: string;
     torUrl?: string;
 } & typeof defaults;
 
@@ -22,10 +20,6 @@ const defaults = {
 
     loglevel: "info" as log.LogLevelDesc,
     defaultLanguage: "en",
-    gasSponsor: {
-        normal: "https://sponsor.ccxp.space/",
-        tor: "http://bcyxkoqqofgnygmajez5rmpk2ne3bbq3p4l2c6yk57cilvfm4pnbp6ad.onion/",
-    },
     supportUrl: "https://support.boltz.exchange/hc/center",
     twitterUrl: "https://twitter.com/boltzhq",
     githubUrl: "https://github.com/BoltzExchange",
@@ -42,16 +36,9 @@ const defaults = {
     regtestUrl: "https://github.com/BoltzExchange/regtest/",
     email: "hi@bol.tz",
     dnsOverHttps: "https://1.1.1.1/dns-query",
-    chatwootUrl: "https://support.boltz.exchange",
-    preimageValidation: "https://validate-payment.com",
-    layerZeroExplorerUrl: "https://layerzeroscan.com",
-    cctpExplorerUrl: "https://ccxp.space",
-    oftDeploymentsUrl: "https://docs.usdt0.to/api/deployments",
-    rateProviders: {
-        Kraken: "https://api.kraken.com/0/public/Ticker",
-        Mempool: "https://mempool.space/api/v1/prices",
-        CoinGecko: "https://api.coingecko.com/api/v3/simple/price",
-    },
+    // SwapSha: the gas sponsor, CCTP, LayerZero and USDT0 endpoints went with
+    // the Ethereum and bridge code (D52); the price providers, support chat
+    // and outside preimage check went with the features that used them.
 };
 
 const isTor = () =>

@@ -1,14 +1,11 @@
 import { hex } from "@scure/base";
-import type { Hex } from "viem";
 
 import {
     type SubmarineCreatedResponse,
-    getEipRefundSignature,
     getSubmarineClaimDetails,
     postSubmarineClaimDetails,
 } from "./client.ts";
 import { getLogger } from "./logger.ts";
-import { SwapType } from "./types.ts";
 import type {
     ECKeys,
     RefundResult,
@@ -71,7 +68,3 @@ export const refundSubmarineUtxo = async (
     const { refundSubmarineUtxo: impl } = await import("./utxo/refund.ts");
     return impl(params);
 };
-
-export const getSubmarineEvmRefundSignature = (
-    id: string,
-): Promise<{ signature: Hex }> => getEipRefundSignature(id, SwapType.Submarine);

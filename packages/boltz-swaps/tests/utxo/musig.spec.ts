@@ -189,7 +189,7 @@ describe("tweakMusig: asset dispatch", () => {
         expect(liquidSpy).not.toHaveBeenCalled();
     });
 
-    test("any non 'L-BTC' asset (e.g. RBTC) routes to the BTC TaprootUtils branch", () => {
+    test("any non 'L-BTC' asset (e.g. SHA256) routes to the BTC TaprootUtils branch", () => {
         const liquidSpy = vi
             .spyOn(LiquidTaprootUtils, "tweakMusig")
             .mockReturnValue("WRONG" as never);
@@ -197,7 +197,7 @@ describe("tweakMusig: asset dispatch", () => {
             .spyOn(TaprootUtils, "tweakMusig")
             .mockReturnValue(tweakSentinel);
 
-        const result = tweakMusig("RBTC", musigSentinel, tree);
+        const result = tweakMusig("SHA256", musigSentinel, tree);
 
         expect(result).toBe(tweakSentinel);
         expect(btcSpy).toHaveBeenCalledTimes(1);
@@ -364,7 +364,7 @@ describe("hashForWitnessV1: BTC branch", () => {
         );
     });
 
-    test("any non 'L-BTC' asset (e.g. RBTC) uses the BTC preimage branch", () => {
+    test("any non 'L-BTC' asset (e.g. SHA256) uses the BTC preimage branch", () => {
         const liquidSpy = vi
             .spyOn(LiquidTaprootUtils, "hashForWitnessV1")
             .mockReturnValue("WRONG" as never);
@@ -372,7 +372,7 @@ describe("hashForWitnessV1: BTC branch", () => {
         const s0 = new Uint8Array([0xc0]);
 
         const result = hashForWitnessV1(
-            "RBTC",
+            "SHA256",
             btcNetwork,
             [{ script: s0, amount: 555n }] as never,
             { preimageWitnessV1 } as never,

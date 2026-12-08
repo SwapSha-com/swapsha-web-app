@@ -1,13 +1,4 @@
-import {
-    createChainSwap,
-    createReverseSwap,
-    createSubmarineSwap,
-    fetchBolt12Invoice,
-    getSwapStatuses,
-    patchSwapMetadata,
-    quoteDexAmountIn,
-    quoteDexAmountOut,
-} from "boltz-swaps/client";
+import { fetchBolt12Invoice, getSwapStatuses } from "boltz-swaps/client";
 
 import type * as FetcherModule from "../src/http/fetcher.ts";
 
@@ -19,46 +10,6 @@ vi.mock("../src/http/fetcher.ts", async (importActual) => ({
     ...(await importActual<typeof FetcherModule>()),
     fetcher: fetcherMock,
 }));
-
-describe("boltzClient DEX quotes", () => {
-    beforeEach(() => {
-        fetcherMock.mockReset();
-    });
-
-    test("should sort amount-in quotes by highest output first", async () => {
-        const quotes = [
-            { quote: "10", data: { route: "mid" } },
-            { quote: "25", data: { route: "best" } },
-            { quote: "5", data: { route: "worst" } },
-        ];
-        fetcherMock.mockResolvedValue(quotes);
-
-        const result = await quoteDexAmountIn("ETH", "tokenA", "tokenB", 100n);
-
-        expect(fetcherMock).toHaveBeenCalledWith(
-            "/v2/quote/ETH/in?tokenIn=tokenA&tokenOut=tokenB&amountIn=100",
-        );
-        expect(result.map(({ quote }) => quote)).toEqual(["25", "10", "5"]);
-        expect(quotes.map(({ quote }) => quote)).toEqual(["10", "25", "5"]);
-    });
-
-    test("should sort amount-out quotes by lowest input first", async () => {
-        const quotes = [
-            { quote: "10", data: { route: "mid" } },
-            { quote: "25", data: { route: "worst" } },
-            { quote: "5", data: { route: "best" } },
-        ];
-        fetcherMock.mockResolvedValue(quotes);
-
-        const result = await quoteDexAmountOut("ETH", "tokenA", "tokenB", 100n);
-
-        expect(fetcherMock).toHaveBeenCalledWith(
-            "/v2/quote/ETH/out?tokenIn=tokenA&tokenOut=tokenB&amountOut=100",
-        );
-        expect(result.map(({ quote }) => quote)).toEqual(["5", "10", "25"]);
-        expect(quotes.map(({ quote }) => quote)).toEqual(["10", "25", "5"]);
-    });
-});
 
 describe("fetchBolt12Invoice", () => {
     beforeEach(() => {
@@ -177,90 +128,5 @@ describe("getSwapStatuses", () => {
             "could not find swap",
         );
         expect(fetcherMock).toHaveBeenCalledTimes(2);
-    });
-});
-
-describe("boltzClient swap metadata", () => {
-    beforeEach(() => {
-        fetcherMock.mockReset();
-        fetcherMock.mockResolvedValue({});
-    });
-
-    test("create requests store encrypted route metadata when provided", async () => {
-        await createSubmarineSwap(
-            "WBTC",
-            "BTC",
-            "lninvoice",
-            "pair-hash",
-            "refundpub",
-            "encrypted-metadata",
-        );
-
-        expect(fetcherMock).toHaveBeenCalledWith(
-            "/v2/swap/submarine",
-            expect.objectContaining({ metadata: "encrypted-metadata" }),
-        );
-
-        fetcherMock.mockClear();
-        await createReverseSwap(
-            "BTC",
-            "TBTC",
-            1_000,
-            "preimagehash",
-            "pair-hash",
-            "claimpub",
-            "claimaddr",
-            "encrypted-metadata",
-        );
-        expect(fetcherMock).toHaveBeenCalledWith(
-            "/v2/swap/reverse",
-            expect.objectContaining({ metadata: "encrypted-metadata" }),
-        );
-
-        fetcherMock.mockClear();
-        await createChainSwap(
-            "BTC",
-            "TBTC",
-            1_000,
-            "preimagehash",
-            "claimpub",
-            "refundpub",
-            "claimaddr",
-            "pair-hash",
-            "encrypted-metadata",
-        );
-        expect(fetcherMock).toHaveBeenCalledWith(
-            "/v2/swap/chain",
-            expect.objectContaining({ metadata: "encrypted-metadata" }),
-        );
-    });
-
-    test("patches metadata on the metadata endpoint", async () => {
-        await patchSwapMetadata("swap-id", "encrypted-metadata");
-
-        expect(fetcherMock).toHaveBeenCalledWith(
-            "/v2/swap/swap-id/metadata",
-            { metadata: "encrypted-metadata" },
-            { method: "PATCH" },
-        );
-    });
-
-    test("includes the submarine refund address when provided", async () => {
-        await createSubmarineSwap(
-            "TBTC",
-            "BTC",
-            "lninvoice",
-            "pair-hash",
-            undefined,
-            undefined,
-            "0x8382Ab573C5E48270Abb1b0A76564F76eEbc24c5",
-        );
-
-        expect(fetcherMock).toHaveBeenCalledWith(
-            "/v2/swap/submarine",
-            expect.objectContaining({
-                refundAddress: "0x8382Ab573C5E48270Abb1b0A76564F76eEbc24c5",
-            }),
-        );
     });
 });

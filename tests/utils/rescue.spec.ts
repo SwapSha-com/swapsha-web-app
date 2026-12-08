@@ -11,7 +11,6 @@ import {
 import {
     RescueAction,
     createRescueList,
-    hasSwapTimedOut,
     isSwapClaimable,
 } from "../../src/utils/rescue";
 import type {
@@ -224,17 +223,6 @@ describe("rescue", () => {
                 ).toEqual(false);
             },
         );
-    });
-
-    describe("hasSwapTimedOut", () => {
-        test("does not time out commitments without persisted timeout data", () => {
-            expect(
-                hasSwapTimedOut(
-                    { type: SwapType.Commitment } as SomeSwap,
-                    Number.MAX_SAFE_INTEGER,
-                ),
-            ).toBe(false);
-        });
     });
 
     describe("createRescueList", () => {

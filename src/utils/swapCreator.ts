@@ -14,6 +14,7 @@ import { SwapType } from "boltz-swaps/types";
 
 import { type AssetType, LN } from "../consts/Assets";
 import type { newKeyFn } from "../context/Global";
+import { encodeBip21 } from "./bip21";
 import { type RescueFile, derivePreimageFromRescueKey } from "./rescueFile";
 
 // SwapSha: swaps are submarine, reverse or chain swaps on the two chains and
@@ -248,6 +249,15 @@ export const createChain = async (
         claimAddress,
         pairHash,
     );
+
+    // SwapSha D58: no link from the provider for a SHA256 lockup before
+    // backend patch 0067; build it (src/utils/bip21.ts)
+    if (res.lockupDetails.bip21 === undefined) {
+        res.lockupDetails.bip21 = encodeBip21(
+            res.lockupDetails.lockupAddress,
+            res.lockupDetails.amount,
+        );
+    }
 
     return {
         ...annotateSwapBaseData(

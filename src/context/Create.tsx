@@ -20,6 +20,7 @@ import {
     BTC,
     LBTC,
     LN,
+    SHA256,
     assets,
     isBitcoinOnlyPair,
 } from "../consts/Assets";
@@ -336,8 +337,10 @@ const CreateProvider = (props: { children: JSX.Element }) => {
     );
     const [onchainAddress, setOnchainAddress] = createSignal("");
 
+    // SwapSha: open on Spamcoin to BTC (direction A) instead of upstream's
+    // Lightning to BTC.
     // eslint-disable-next-line solid/reactivity
-    const [assetFrom, setAssetFrom] = makePersisted(createSignal(LN), {
+    const [assetFrom, setAssetFrom] = makePersisted(createSignal(SHA256), {
         name: "assetSend",
     });
     const [assetTo, setAssetTo] = makePersisted(

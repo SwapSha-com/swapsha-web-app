@@ -180,29 +180,35 @@ const Web3SignerProvider = (props: {
 
     const [providers, setProviders] = createSignal<
         Record<string, EIP6963ProviderDetail>
-    >({
-        [HardwareRdns.Ledger]: {
-            provider: new LedgerSigner(t),
-            info: {
-                name: "Ledger",
-                uuid: "ledger",
-                icon: LedgerIcon,
-                isHardware: true,
-                rdns: HardwareRdns.Ledger,
-                disabled: navigator.hid === undefined,
-            },
-        },
-        [HardwareRdns.Trezor]: {
-            provider: new TrezorSigner(),
-            info: {
-                name: "Trezor",
-                uuid: "trezor",
-                icon: TrezorIcon,
-                isHardware: true,
-                rdns: HardwareRdns.Trezor,
-            },
-        },
-    });
+    >(
+        // SwapSha: Ledger and Trezor here are Ethereum signers. With no EVM
+        // assets (D52) none are created; this code goes in stage 2.
+        hasEvm
+            ? {
+                  [HardwareRdns.Ledger]: {
+                      provider: new LedgerSigner(t),
+                      info: {
+                          name: "Ledger",
+                          uuid: "ledger",
+                          icon: LedgerIcon,
+                          isHardware: true,
+                          rdns: HardwareRdns.Ledger,
+                          disabled: navigator.hid === undefined,
+                      },
+                  },
+                  [HardwareRdns.Trezor]: {
+                      provider: new TrezorSigner(),
+                      info: {
+                          name: "Trezor",
+                          uuid: "trezor",
+                          icon: TrezorIcon,
+                          isHardware: true,
+                          rdns: HardwareRdns.Trezor,
+                      },
+                  },
+              }
+            : {},
+    );
     const [connectedWallet, setConnectedWallet] = createSignal<
         ConnectedWallet | undefined
     >(undefined);

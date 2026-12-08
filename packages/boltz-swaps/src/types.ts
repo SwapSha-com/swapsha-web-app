@@ -33,10 +33,19 @@ export type FetchOptions = {
     timeoutMs?: number;
 };
 
+// SwapSha: "SHA256" is the SHA-256 chain (shown to users as Spamcoin, D27).
 export type AssetType =
-    "LN" | "BTC" | "L-BTC" | "RBTC" | "TBTC" | "WBTC" | "USDT0" | "USDC";
+    | "LN"
+    | "BTC"
+    | "SHA256"
+    | "L-BTC"
+    | "RBTC"
+    | "TBTC"
+    | "WBTC"
+    | "USDT0"
+    | "USDC";
 
-export type RefundableAssetType = "BTC" | "L-BTC" | "RBTC" | "TBTC";
+export type RefundableAssetType = "BTC" | "SHA256" | "L-BTC" | "RBTC" | "TBTC";
 
 export type ContractAddresses = {
     EtherSwap: string;

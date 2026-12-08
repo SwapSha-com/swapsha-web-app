@@ -10,6 +10,8 @@ import { config } from "../config";
 
 export const LN = "LN";
 export const BTC = "BTC";
+// SwapSha: the SHA-256 chain. Internal symbol only; users see "Spamcoin" (D27).
+export const SHA256 = "SHA256";
 export const LBTC = "L-BTC";
 export const RBTC = "RBTC";
 export const TBTC = "TBTC";
@@ -21,6 +23,7 @@ export const ETH = "ETH";
 export type AssetType =
     | typeof LN
     | typeof BTC
+    | typeof SHA256
     | typeof LBTC
     | typeof RBTC
     | typeof TBTC
@@ -29,14 +32,15 @@ export type AssetType =
     | typeof USDC;
 
 export type RefundableAssetType =
-    typeof BTC | typeof LBTC | typeof RBTC | typeof TBTC;
+    typeof BTC | typeof SHA256 | typeof LBTC | typeof RBTC | typeof TBTC;
 
 export type blockChainsAssets =
-    typeof BTC | typeof LBTC | typeof RBTC | typeof ETH;
+    typeof BTC | typeof SHA256 | typeof LBTC | typeof RBTC | typeof ETH;
 
 const assetDisplayOrder: string[] = [
     LN,
     BTC,
+    SHA256,
     LBTC,
     RBTC,
     TBTC,
@@ -54,9 +58,9 @@ export const assets: string[] = [
     ),
 ];
 
-export const refundableAssets = [BTC, LBTC, RBTC, TBTC];
+export const refundableAssets = [BTC, SHA256, LBTC, RBTC, TBTC];
 
-export const btcChains = [BTC, LBTC];
+export const btcChains = [BTC, SHA256, LBTC];
 
 export const evmChains = [RBTC, TBTC, WBTC, USDT0, USDC];
 
@@ -151,6 +155,7 @@ export const getBridgeMesh = (from: string, to?: string): Usdt0Kind => {
 };
 
 const assetDisplaySymbols: Record<string, string> = {
+    [SHA256]: "Spamcoin",
     [LBTC]: "LBTC",
     [USDT0]: "USDT",
 };
@@ -268,7 +273,9 @@ export const requireChainId = (asset: string): number => {
 export const getAssetNetwork = (asset: string): string | null => {
     switch (asset) {
         case BTC:
-            return "Bitcoin";
+            return "BLAKE2b";
+        case SHA256:
+            return "SHA-256";
         case LN:
             return "Lightning";
         case LBTC:

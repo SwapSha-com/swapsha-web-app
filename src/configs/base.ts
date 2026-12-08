@@ -3,7 +3,7 @@ import type log from "loglevel";
 
 export type Config = {
     apiUrl: Url;
-    network: "mainnet" | "regtest";
+    network: "mainnet" | "testnet" | "regtest";
     isBeta?: boolean;
     isPro?: boolean;
     assets?: Record<string, Asset>;

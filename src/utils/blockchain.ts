@@ -13,6 +13,7 @@ import {
     ETH,
     LBTC,
     RBTC,
+    SHA256,
     TBTC,
     type blockChainsAssets,
     refundableAssets,
@@ -39,6 +40,7 @@ type MempoolFeeEstimation = Record<
 
 export const blockTimeMinutes: Record<blockChainsAssets, number> = {
     [BTC]: 10,
+    [SHA256]: 10,
     [LBTC]: 1,
     [RBTC]: 25 / 60,
     [ETH]: 12 / 60,
@@ -47,7 +49,9 @@ export const blockTimeMinutes: Record<blockChainsAssets, number> = {
 export const getNetworkName = (asset: string) => {
     switch (asset) {
         case BTC:
-            return "Bitcoin";
+            return "BLAKE2b";
+        case SHA256:
+            return "SHA-256";
         case LBTC:
             return "Liquid";
         case RBTC:

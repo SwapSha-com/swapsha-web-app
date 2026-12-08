@@ -67,6 +67,19 @@
     }
 }
 
+// SwapSha: the SHA-256 chain, shown as Spamcoin (D27). Plain grey disc until
+// Mike's own Spamcoin icon exists (made from the swapsha-logo build scripts).
+.asset-Spamcoin {
+    .icon {
+        background-image: none;
+        background-color: #8a8f98;
+        border-radius: 50%;
+    }
+    .asset-text:before {
+        content: "Spamcoin";
+    }
+}
+
 .asset-LBTC {
     .icon {
         background-image: vars.$liquid_icon;

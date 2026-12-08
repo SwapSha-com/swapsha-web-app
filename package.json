@@ -49,6 +49,8 @@
         "beta": "cp src/configs/beta.ts src/config.ts",
         "pro": "cp src/configs/pro.ts src/config.ts",
         "regtest": "cp src/configs/regtest.ts src/config.ts",
+        "swapsha": "cp src/configs/swapsha.ts src/config.ts",
+        "start:swapsha": "bun run swapsha && vite",
         "postinstall": "bun run regtest && bun --filter boltz-swaps generate",
         "prettier": "bunx prettier --cache src public tests e2e docs .github packages *.ts *.mjs *.json *.html README.md",
         "prettier:write": "bun run prettier -- --write",

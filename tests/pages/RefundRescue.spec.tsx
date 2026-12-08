@@ -2,10 +2,11 @@ import type * as SolidRouter from "@solidjs/router";
 import { render, screen, waitFor } from "@solidjs/testing-library";
 import { OutputType } from "boltz-core";
 import type { RestorableSwap } from "boltz-swaps/client";
-import { SwapType } from "boltz-swaps/types";
+import { Explorer, SwapType } from "boltz-swaps/types";
 import type { JSX } from "solid-js";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { config } from "../../src/config";
 import { BTC, SHA256 } from "../../src/consts/Assets";
 import type * as RescueContextModule from "../../src/context/Rescue";
 import dict from "../../src/i18n/i18n";
@@ -238,6 +239,18 @@ describe("mapSwap", () => {
 });
 
 describe("RefundRescue", () => {
+    // SwapSha has no block explorers configured yet (B4), so these tests
+    // give both chains one of their own to check the explorer links.
+    const configuredExplorers = {
+        [BTC]: config.assets![BTC].blockExplorerUrl,
+        [SHA256]: config.assets![SHA256].blockExplorerUrl,
+    };
+
+    afterEach(() => {
+        config.assets![BTC].blockExplorerUrl = configuredExplorers[BTC];
+        config.assets![SHA256].blockExplorerUrl = configuredExplorers[SHA256];
+    });
+
     const renderPage = () =>
         render(
             () => (
@@ -251,6 +264,14 @@ describe("RefundRescue", () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        config.assets![BTC].blockExplorerUrl = {
+            id: Explorer.Esplora,
+            normal: "https://btc-explorer.example",
+        };
+        config.assets![SHA256].blockExplorerUrl = {
+            id: Explorer.Esplora,
+            normal: "https://spamcoin-explorer.example",
+        };
         restorableSwaps.current = [];
         waitForSwapTimeoutState.current = false;
         mockGetSwapStatus.mockResolvedValue({

@@ -3,7 +3,7 @@ import { BigNumber } from "bignumber.js";
 import { vi } from "vitest";
 
 import InvoiceInput from "../../src/components/InvoiceInput";
-import { BTC, LN } from "../../src/consts/Assets";
+import { BTC, LN, SHA256 } from "../../src/consts/Assets";
 import { Side } from "../../src/consts/Enums";
 import Pair from "../../src/utils/Pair";
 import { extractInvoice, invoicePrefix } from "../../src/utils/invoice";
@@ -236,34 +236,41 @@ describe("InvoiceInput", () => {
         });
     });
 
+    // A pasted address turns a Lightning swap into an on-chain one. Sending
+    // BTC to BTC is not a swap, so that case becomes Lightning to BTC.
     test.each`
-        asset  | input
-        ${BTC} | ${"bcrt1q7vq47xpsg4t080205edaulc3sdsjpdxy9svhr3"}
-    `("should switch asset based on input $input", async ({ asset, input }) => {
-        render(
-            () => (
-                <>
-                    <TestComponent />
-                    <InvoiceInput />
-                </>
-            ),
-            { wrapper: contextWrapper },
-        );
+        from      | input                                             | expectedFrom
+        ${BTC}    | ${"bcrt1q7vq47xpsg4t080205edaulc3sdsjpdxy9svhr3"} | ${LN}
+        ${SHA256} | ${"bcrt1q7vq47xpsg4t080205edaulc3sdsjpdxy9svhr3"} | ${SHA256}
+    `(
+        "should switch $from > LN to $expectedFrom > BTC for input $input",
+        async ({ from, input, expectedFrom }) => {
+            render(
+                () => (
+                    <>
+                        <TestComponent />
+                        <InvoiceInput />
+                    </>
+                ),
+                { wrapper: contextWrapper },
+            );
+            setPairAssets(from, LN);
 
-        const invoiceInput = (await screen.findByTestId(
-            "invoice",
-        )) as HTMLInputElement;
+            const invoiceInput = (await screen.findByTestId(
+                "invoice",
+            )) as HTMLInputElement;
 
-        fireEvent.input(invoiceInput, {
-            target: { value: input },
-        });
+            fireEvent.input(invoiceInput, {
+                target: { value: input },
+            });
 
-        await waitFor(() => {
-            expect(signals.pair().fromAsset).toEqual(LN);
-            expect(signals.pair().toAsset).toEqual(asset);
-        });
-        expect(signals.onchainAddress()).toEqual(input);
-    });
+            await waitFor(() => {
+                expect(signals.pair().fromAsset).toEqual(expectedFrom);
+                expect(signals.pair().toAsset).toEqual(BTC);
+            });
+            expect(signals.onchainAddress()).toEqual(input);
+        },
+    );
 
     test.each`
         parameter      | bip21Uri                                                                                                                                                                                                                                                                                                                                                                                                                          | expectedValue

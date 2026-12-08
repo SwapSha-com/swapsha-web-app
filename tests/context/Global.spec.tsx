@@ -69,8 +69,6 @@ describe("Global context", () => {
         vi.restoreAllMocks();
     });
 
-    describe("pair fetching", () => {});
-
     describe("embeddedMode", () => {
         test("defaults to false when initialEmbeddedMode is not provided", () => {
             getPairsMock.mockResolvedValue(emptyPairs);

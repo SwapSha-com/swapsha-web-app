@@ -306,6 +306,7 @@ export const getFeeEstimations = async (url: ExplorerUrl) => {
         case Explorer.Esplora:
             return await getEsploraFeeEstimations(url);
         default:
-            throw new Error(`unknown explorer type: ${url.id}`);
+            // Only reachable with an explorer type from outside the config
+            throw new Error(`unknown explorer type: ${String(url.id)}`);
     }
 };

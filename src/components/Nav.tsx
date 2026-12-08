@@ -18,12 +18,7 @@ const Nav = (props: { network: string }) => {
             <Warnings />
             <div class="nav-inner">
                 <A id="logo" href="/" onClick={() => setHideHero(false)}>
-                    <div
-                        id="logo-mask"
-                        boltz-theme="default"
-                        role="img"
-                        aria-label="SwapSha logo"
-                    />
+                    <img src="/swapsha-lockup.svg" alt="SwapSha" />
                 </A>
                 <Show when={props.network !== "mainnet"}>
                     <div id="network" class="btn btn-small">

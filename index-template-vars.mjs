@@ -6,7 +6,6 @@ import { fileURLToPath } from "url";
 
 const modes = Object.freeze({
     regular: "--regular",
-    pro: "--pro",
 });
 
 const modeSources = Object.freeze({
@@ -24,66 +23,27 @@ const helpFlags = Object.freeze(["--help", "-h"]);
 
 const modeLabels = Object.freeze({
     [modes.regular]: "regular",
-    [modes.pro]: "pro",
 });
 
-// Configuration for both regular and pro versions
+// SwapSha page metadata. Upstream's Boltz and Boltz Pro variants are gone
+// (D52, D55). The description states what the page does and makes no claim
+// that SwapSha is live, audited or safe.
+const siteDescription =
+    "SwapSha swaps between BTC on the BLAKE2b chain and Spamcoin on the SHA-256 chain.";
+
 const config = {
     regular: {
-        boltzUrl: "https://boltz.exchange",
-        boltzTitle: "Boltz | Non-Custodial Bitcoin Bridge",
-        boltzDescription:
-            "Swap between different Bitcoin layers and stablecoins while staying in full control. Fast and non-custodial Bitcoin / Lightning / Liquid / Rootstock / TBTC / WBTC / USDT / USDC swaps.",
-        boltzColor100: "#FFE96D",
-        boltzColor200: "#E1C218",
-        backgroundColor: "#142840",
+        siteUrl: "https://swapsha.com",
+        siteTitle: "SwapSha",
+        siteDescription,
+        backgroundColor: "#ffffff",
         assetsPath: "",
         ldJson: {
             "@context": "https://schema.org",
-            "@type": "Organization",
-            name: "Boltz Exchange",
-            url: "https://boltz.exchange",
-            logo: "https://boltz.exchange/boltz.svg",
-            sameAs: ["https://x.com/boltzhq"],
-            hasPart: {
-                "@context": "https://schema.org",
-                "@type": "WebApplication",
-                name: "Boltz Pro | Stack Sats Non-Custodially",
-                url: "https://pro.boltz.exchange",
-                logo: "https://pro.boltz.exchange/boltz-pro-preview.jpg",
-                description:
-                    "Earn sats for swapping Bitcoin in directions that help balance our liquidity. Fast and non-custodial Lightning / Bitcoin / Liquid / Rootstock swaps.",
-            },
-        },
-    },
-    pro: {
-        boltzUrl: "https://pro.boltz.exchange",
-        boltzTitle: "Boltz Pro | Stack Sats Non-Custodially",
-        boltzDescription:
-            "Earn sats for swapping Bitcoin in directions that help balance our liquidity. Fast and non-custodial Lightning / Bitcoin / Liquid / Rootstock swaps.",
-        boltzColor100: "#c8cfd6",
-        boltzColor200: "#9fa8b1",
-        backgroundColor: "#14191e",
-        assetsPath: "/pro",
-        ldJson: {
-            "@context": "https://schema.org",
             "@type": "WebApplication",
-            name: "Boltz Pro",
-            url: "https://pro.boltz.exchange",
-            logo: "https://pro.boltz.exchange/boltz-preview.jpg",
-            description:
-                "Earn sats for swapping Bitcoin in directions that help balance our liquidity. Fast and non-custodial Lightning / Bitcoin / Liquid / Rootstock swaps.",
-            offers: {
-                "@type": "Offer",
-                description:
-                    "Non-custodial Bitcoin swapping with earning potential",
-            },
-            provider: {
-                "@type": "Organization",
-                name: "Boltz Exchange",
-                url: "https://boltz.exchange",
-                logo: "https://boltz.exchange/boltz.svg",
-            },
+            name: "SwapSha",
+            url: "https://swapsha.com",
+            description: siteDescription,
         },
     },
 };
@@ -91,13 +51,12 @@ const config = {
 function usage() {
     const scriptName = path.basename(import.meta.url);
     console.log(`
-    Usage: ${scriptName} [${modes.regular}|${modes.pro}]
+    Usage: ${scriptName} [${modes.regular}]
 
     Generates an index.html from index.template.html using configuration variables.
 
     Arguments:
-        ${modes.regular}   Generate site for regular Boltz Exchange (default)
-        ${modes.pro}       Generate site for Boltz Pro
+        ${modes.regular}   Generate the SwapSha page (default)
 
     Notes:
         - If no mode is provided, the script defaults to ${modes.regular}.
@@ -181,11 +140,9 @@ function validateConfig(config) {
     }
 
     const requiredFields = [
-        "boltzUrl",
-        "boltzTitle",
-        "boltzDescription",
-        "boltzColor100",
-        "boltzColor200",
+        "siteUrl",
+        "siteTitle",
+        "siteDescription",
         "backgroundColor",
         "assetsPath",
         "ldJson",
@@ -199,9 +156,9 @@ function validateConfig(config) {
 
     // Validate URL format
     try {
-        new URL(config.boltzUrl);
+        new URL(config.siteUrl);
     } catch {
-        throw new Error(`Invalid URL format: ${config.boltzUrl}`);
+        throw new Error(`Invalid URL format: ${config.siteUrl}`);
     }
 
     // Validate JSON structure
@@ -353,8 +310,6 @@ function main() {
         let selectedConfig;
         if (effectiveMode === modes.regular) {
             selectedConfig = config.regular;
-        } else if (effectiveMode === modes.pro) {
-            selectedConfig = config.pro;
         } else {
             throw new Error(`Invalid mode: ${effectiveMode}`);
         }

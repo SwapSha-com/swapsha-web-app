@@ -70,11 +70,13 @@ const parentOriginParam = urlParams.get("parentOrigin");
 
 const isEmbedded = embeddedParam === "true";
 const validThemes = ["default", "pro", "light"];
+// SwapSha: the light theme with a white page is the default look (D55); an
+// embedding page can still ask for another theme.
 const initialTheme = isEmbedded
     ? validThemes.includes(themeParam || "")
         ? themeParam!
-        : "default"
-    : "default";
+        : "light"
+    : "light";
 document.documentElement.setAttribute("boltz-theme", initialTheme);
 document.body.classList.remove("loading");
 

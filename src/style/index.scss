@@ -25,6 +25,13 @@ body {
     overflow-y: auto;
     overflow-x: hidden;
 }
+
+// SwapSha: the page itself is white in the light theme (D55); upstream used a
+// light gray there.
+:root[boltz-theme="light"] body {
+    background: var(--color-secondary-700);
+}
+
 ::selection {
     background: var(--color-primary);
     color: var(--color-secondary-700);

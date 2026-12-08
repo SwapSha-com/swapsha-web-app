@@ -13,6 +13,7 @@ import { useGlobalContext } from "../context/Global";
 import Pair from "../utils/Pair";
 import { findEnabledIndex, handleListKeyDown } from "../utils/assetSearch";
 import { shouldPreserveOnchainAddress } from "../utils/preserveDestination";
+import { findRoutablePair } from "../utils/routablePair";
 import { canSelectAsset, isAssetDisabled } from "../utils/selectableAsset";
 
 const SelectAsset = () => {
@@ -140,6 +141,13 @@ const SelectAsset = () => {
             }
             nextPair = new Pair(pairs(), fromAsset, newAsset);
         }
+
+        nextPair = findRoutablePair(
+            pairs(),
+            nextPair,
+            assetSelected() === Side.Send ? Side.Send : Side.Receive,
+            orderedAssets,
+        );
 
         if (!shouldPreserveOnchainAddress(pair(), nextPair)) {
             setOnchainAddress("");

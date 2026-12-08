@@ -49,6 +49,10 @@ const Fees = () => {
             setLimitsLoading(false);
             setMinimum(0);
             setMaximum(0);
+            // SwapSha: no fees for a pair the provider does not offer;
+            // upstream kept showing the previous pair's fees.
+            setMinerFee(0);
+            setBoltzFee(0);
             return;
         }
 

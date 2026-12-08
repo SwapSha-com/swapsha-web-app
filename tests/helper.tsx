@@ -39,8 +39,9 @@ export const TestComponent = () => {
 };
 
 const createContextWrapper =
-    // SwapSha: the flag only reached the removed Web3 provider (D52).
-    (_noFetch: boolean) => (props: { children: JSX.Element }) => {
+    // SwapSha: upstream's no-fetch flag only reached the removed Web3
+    // provider (D52), so there is one wrapper.
+    () => (props: { children: JSX.Element }) => {
         const App = () => (
             <GlobalProvider>
                 <CreateProvider>
@@ -65,5 +66,4 @@ const createContextWrapper =
         );
     };
 
-export const contextWrapper = createContextWrapper(true);
-export const fetchingContextWrapper = createContextWrapper(false);
+export const contextWrapper = createContextWrapper();

@@ -13,11 +13,11 @@ import { type AssetType, BTC, LN } from "../consts/Assets";
 import type { deriveKeyFn } from "../context/Global";
 import { type ECKeys, ECPair } from "./ecpair";
 import { formatError } from "./errors";
-import {
-    type ChainSwap,
-    type ReverseSwap,
-    type SomeSwap,
-    type SubmarineSwap,
+import type {
+    ChainSwap,
+    ReverseSwap,
+    SomeSwap,
+    SubmarineSwap,
 } from "./swapCreator";
 
 export const defaultTimeoutDuration = isTor() ? 45_000 : 15_000;

@@ -32,11 +32,11 @@ import type { ECKeys } from "./ecpair";
 import { formatError } from "./errors";
 import { getFeeEstimationsFailover } from "./fees";
 import { parsePrivateKey } from "./helper";
-import {
-    type ChainSwap,
-    type ReverseSwap,
-    type SomeSwap,
-    type SubmarineSwap,
+import type {
+    ChainSwap,
+    ReverseSwap,
+    SomeSwap,
+    SubmarineSwap,
 } from "./swapCreator";
 
 export enum RescueAction {

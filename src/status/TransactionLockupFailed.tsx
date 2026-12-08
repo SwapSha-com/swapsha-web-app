@@ -137,22 +137,10 @@ const TransactionLockupFailed = (props: {
             log.info(
                 `Prepared replacement quote for chain swap ${chainSwap.id}`,
                 {
-                    rawQuoteAmount: formatSwapAmountForLog(
-                        quote.amount,
-                        chainSwap.assetReceive,
-                    ),
-                    claimFee: formatSwapAmountForLog(
-                        claimFee,
-                        chainSwap.assetReceive,
-                    ),
-                    receiveAmount: formatSwapAmountForLog(
-                        receiveAmount,
-                        chainSwap.assetReceive,
-                    ),
-                    sentAmount: formatSwapAmountForLog(
-                        outputAmount,
-                        chainSwap.assetSend,
-                    ),
+                    rawQuoteAmount: formatSwapAmountForLog(quote.amount),
+                    claimFee: formatSwapAmountForLog(claimFee),
+                    receiveAmount: formatSwapAmountForLog(receiveAmount),
+                    sentAmount: formatSwapAmountForLog(outputAmount),
                     sentAmountSource,
                 },
             );
@@ -183,14 +171,8 @@ const TransactionLockupFailed = (props: {
         log.info(
             `Accepting replacement quote for chain swap ${currentSwap.id}`,
             {
-                backendQuoteAmount: formatSwapAmountForLog(
-                    quoteData.quote,
-                    currentSwap.assetReceive,
-                ),
-                receiveAmount: formatSwapAmountForLog(
-                    quoteData.receiveAmount,
-                    currentSwap.assetReceive,
-                ),
+                backendQuoteAmount: formatSwapAmountForLog(quoteData.quote),
+                receiveAmount: formatSwapAmountForLog(quoteData.receiveAmount),
             },
         );
         setLoading(true);

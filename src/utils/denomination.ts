@@ -123,10 +123,10 @@ export const calculateDigits = (
 };
 
 // Amounts for logs; every SwapSha asset counts in sats
-export const formatAssetAmountForLog = (amount: LogAmount, _asset: string) =>
+export const formatAssetAmountForLog = (amount: LogAmount) =>
     `${amount.toString()} sats`;
 
-export const formatSwapAmountForLog = (amount: LogAmount, _asset: string) =>
+export const formatSwapAmountForLog = (amount: LogAmount) =>
     `${amount.toString()} sats`;
 
 export const btcToSat = (btc: BigNumber) => {

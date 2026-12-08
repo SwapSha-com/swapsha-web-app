@@ -124,22 +124,17 @@ describe("denomination utils", () => {
             ${"1016"} | ${BTC}    | ${"1016 sats"}
             ${"1016"} | ${SHA256} | ${"1016 sats"}
             ${1016n}  | ${LN}     | ${"1016 sats"}
-        `(
-            "formats $amount of $asset as $expected",
-            ({ amount, asset, expected }) => {
-                expect(formatAssetAmountForLog(amount, asset)).toEqual(
-                    expected,
-                );
-            },
-        );
+        `("formats $amount of $asset as $expected", ({ amount, expected }) => {
+            expect(formatAssetAmountForLog(amount)).toEqual(expected);
+        });
 
         test.each`
             amount            | asset  | expected
             ${BigNumber(101)} | ${BTC} | ${"101 sats"}
         `(
             "formats internal $amount of $asset as $expected",
-            ({ amount, asset, expected }) => {
-                expect(formatSwapAmountForLog(amount, asset)).toEqual(expected);
+            ({ amount, expected }) => {
+                expect(formatSwapAmountForLog(amount)).toEqual(expected);
             },
         );
     });

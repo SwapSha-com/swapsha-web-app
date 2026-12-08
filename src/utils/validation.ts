@@ -92,10 +92,7 @@ const validateBip21 = (
     }
 };
 
-const validateReverse = async (
-    swap: ReverseSwap,
-    deriveKey: deriveKeyFn,
-): Promise<void> => {
+const validateReverse = (swap: ReverseSwap, deriveKey: deriveKeyFn): void => {
     const invoiceData = decodeInvoice(swap.invoice);
 
     // Amounts
@@ -155,10 +152,10 @@ const validateReverse = async (
     );
 };
 
-const validateSubmarine = async (
+const validateSubmarine = (
     swap: SubmarineSwap,
     deriveKey: deriveKeyFn,
-): Promise<void> => {
+): void => {
     // Amounts
     if (swap.expectedAmount !== swap.sendAmount) {
         throw new Error(
@@ -204,17 +201,14 @@ const validateSubmarine = async (
     validateBip21(swap.bip21, swap.address, swap.expectedAmount);
 };
 
-const validateChainSwap = async (
-    swap: ChainSwap,
-    deriveKey: deriveKeyFn,
-): Promise<void> => {
+const validateChainSwap = (swap: ChainSwap, deriveKey: deriveKeyFn): void => {
     const preimageHash = sha256(hex.decode(swap.preimage));
 
-    const validateSide = async (
+    const validateSide = (
         side: Side,
         asset: string,
         details: ChainSwapDetails,
-    ): Promise<void> => {
+    ): void => {
         if (side === Side.Send) {
             if (swap.sendAmount > 0 && details.amount !== swap.sendAmount) {
                 throw new Error(
@@ -272,33 +266,36 @@ const validateChainSwap = async (
         }
     };
 
-    await Promise.all([
-        validateSide(Side.Send, swap.assetSend, swap.lockupDetails),
-        validateSide(Side.Receive, swap.assetReceive, swap.claimDetails),
-    ]);
+    validateSide(Side.Send, swap.assetSend, swap.lockupDetails);
+    validateSide(Side.Receive, swap.assetReceive, swap.claimDetails);
 };
 
-export const validateResponse = async (
+export const validateResponse = (
     swap: SomeSwap,
     deriveKey: deriveKeyFn,
-): Promise<void> => {
-    switch (swap.type) {
-        case SwapType.Submarine:
-            await validateSubmarine(swap as SubmarineSwap, deriveKey);
-            break;
+): Promise<void> =>
+    // The checks are synchronous since the Ethereum contract lookups went
+    // (D52); callers still get a promise, and a throw in here rejects it.
+    new Promise<void>((resolve) => {
+        switch (swap.type) {
+            case SwapType.Submarine:
+                validateSubmarine(swap as SubmarineSwap, deriveKey);
+                break;
 
-        case SwapType.Reverse:
-            await validateReverse(swap as ReverseSwap, deriveKey);
-            break;
+            case SwapType.Reverse:
+                validateReverse(swap as ReverseSwap, deriveKey);
+                break;
 
-        case SwapType.Chain:
-            await validateChainSwap(swap as ChainSwap, deriveKey);
-            break;
+            case SwapType.Chain:
+                validateChainSwap(swap as ChainSwap, deriveKey);
+                break;
 
-        default:
-            throw new Error("unknown_swap_type");
-    }
-};
+            default:
+                throw new Error("unknown_swap_type");
+        }
+
+        resolve();
+    });
 
 export const validateInvoice = (inputValue: string): number => {
     const isInputInvoice = isInvoice(inputValue);

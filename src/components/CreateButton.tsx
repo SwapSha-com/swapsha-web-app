@@ -130,8 +130,8 @@ const CreateButton = () => {
         swapType: swapType() ?? "unknown",
         assetSend: assetSend(),
         assetReceive: assetReceive(),
-        sendAmount: formatSwapAmountForLog(sendAmount(), assetSend()),
-        receiveAmount: formatSwapAmountForLog(receiveAmount(), assetReceive()),
+        sendAmount: formatSwapAmountForLog(sendAmount()),
+        receiveAmount: formatSwapAmountForLog(receiveAmount()),
         onchainAddress: onchainAddress(),
         claimAddress,
         originalDestination: originalDestination(),
@@ -434,7 +434,6 @@ const CreateButton = () => {
                             log.debug(
                                 `BIP21 amount ${formatSwapAmountForLog(
                                     bip21AmountSats,
-                                    bip21Asset,
                                 )} is less than minimal ${
                                     chainPair === undefined
                                         ? "unknown"
@@ -442,7 +441,6 @@ const CreateButton = () => {
                                               BigNumber(
                                                   chainPair.limits.minimal,
                                               ),
-                                              bip21Asset,
                                           )
                                 } for chain swap. Creating submarine swap.`,
                             );
@@ -514,10 +512,8 @@ const CreateButton = () => {
                             ...getSwapCreationLogContext(claimAddress),
                             bip21Asset,
                             chainAddress,
-                            bip21Amount: formatSwapAmountForLog(
-                                bip21AmountSats,
-                                bip21Asset,
-                            ),
+                            bip21Amount:
+                                formatSwapAmountForLog(bip21AmountSats),
                             error: formatError(e),
                         });
                         throw new Error(t("invalid_invoice"), { cause: e });
@@ -591,10 +587,7 @@ const CreateButton = () => {
 
             log.debug(`Created swap ${data.id}:`, {
                 destination: getDestinationAddress(data),
-                receiveAmount: formatSwapAmountForLog(
-                    data.receiveAmount,
-                    data.assetReceive,
-                ),
+                receiveAmount: formatSwapAmountForLog(data.receiveAmount),
             });
 
             await setSwapStorage(data);

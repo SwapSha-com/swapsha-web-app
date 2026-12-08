@@ -26,10 +26,10 @@ import RefundEta from "../components/RefundEta";
 import SwapHeader from "../components/SwapHeader";
 import { getSwapIconAssets } from "../components/SwapIcons";
 import SettingsMenu from "../components/settings/SettingsMenu";
-import {
-    type AssetType,
-    type RefundableAssetType,
-    type blockChainsAssets,
+import type {
+    AssetType,
+    RefundableAssetType,
+    blockChainsAssets,
 } from "../consts/Assets";
 import { swapStatusFailed } from "../consts/SwapStatus";
 import { useGlobalContext } from "../context/Global";

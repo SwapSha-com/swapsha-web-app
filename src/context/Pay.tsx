@@ -39,11 +39,11 @@ import { decodeAddress, findOutputByScript } from "../utils/compat";
 import { formatError } from "../utils/errors";
 import { getPair } from "../utils/helper";
 import { isSwapClaimable } from "../utils/rescue";
-import {
-    type ChainSwap,
-    type ReverseSwap,
-    type SomeSwap,
-    type SubmarineSwap,
+import type {
+    ChainSwap,
+    ReverseSwap,
+    SomeSwap,
+    SubmarineSwap,
 } from "../utils/swapCreator";
 import { useGlobalContext } from "./Global";
 

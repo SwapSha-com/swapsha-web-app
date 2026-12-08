@@ -46,7 +46,7 @@
         "swapsha": "cp src/configs/swapsha.ts src/config.ts",
         "start:swapsha": "bun run swapsha && vite",
         "postinstall": "bun run swapsha && bun --filter boltz-swaps generate",
-        "prettier": "bunx prettier --cache src public tests e2e docs .github packages *.ts *.mjs *.json *.html README.md",
+        "prettier": "bunx prettier --cache src public tests docs .github packages *.ts *.mjs *.json *.html README.md",
         "prettier:write": "bun run prettier -- --write",
         "prettier:check": "bun run prettier -- --check",
         "check": "bun run prettier:write && bun run lint -- --fix && bun run lint:style -- --fix && bun run tsc",

@@ -1,7 +1,8 @@
 $lightning_icon: url(../assets/lightning-icon.svg);
-$bitcoin_icon: url(../assets/bitcoin-icon.svg);
-$liquid_icon: url(../assets/liquid-icon.svg);
-$rbtc_icon: url(../assets/rbtc-icon.svg);
+// SwapSha (D56): the gold coin is BTC on the BLAKE2b chain; the orange B is
+// Spamcoin on the SHA-256 chain.
+$btc_icon: url(../assets/btc-blake2b-icon.png);
+$spamcoin_icon: url(../assets/bitcoin-icon.svg);
 $swapsha_icon: url(/swapsha-mark.svg);
 
 :root {

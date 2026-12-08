@@ -94,14 +94,6 @@
     height: 100%;
 }
 
-.swaplist-asset [data-network] .icon::after {
-    bottom: -1px;
-    right: -1px;
-    width: 9px;
-    height: 9px;
-    background-size: 9px 9px;
-}
-
 .swaplist-asset-single {
     display: inline-flex;
     align-items: center;
@@ -114,33 +106,8 @@
     background-position: center;
 }
 .swaplist-asset-static-icon[data-asset="BTC"] {
-    background-image: vars.$bitcoin_icon;
+    background-image: vars.$btc_icon;
 }
-.swaplist-asset-static-icon[data-asset="LBTC"] {
-    background-image: vars.$liquid_icon;
-}
-.swaplist-asset-static-icon[data-asset="RBTC"] {
-    background-image: vars.$rbtc_icon;
-    background-size: 48%;
-    background-position: center;
-}
-.swaplist-asset-static-icon[data-asset="TBTC"] {
-    background-image: vars.$tbtc_icon;
-    background-size: 80%;
-    background-position: center;
-}
-.swaplist-asset-static-icon[data-asset="WBTC"] {
-    background-image: vars.$wbtc_icon;
-    background-size: 80%;
-    background-position: center;
-}
-.swaplist-asset-static-icon[data-asset="USDT"] {
-    background-image: vars.$usdt0_icon;
-    background-size: 76%;
-    background-position: center;
-}
-.swaplist-asset-static-icon[data-asset="USDC"] {
-    background-image: vars.$usdc_icon;
-    background-size: 80%;
-    background-position: center;
+.swaplist-asset-static-icon[data-asset="Spamcoin"] {
+    background-image: vars.$spamcoin_icon;
 }

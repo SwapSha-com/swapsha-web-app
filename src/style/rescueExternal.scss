@@ -1,5 +1,3 @@
-@use "vars";
-
 .rescue-external {
     .rescue-external-frame {
         max-width: 560px;
@@ -132,11 +130,6 @@
         background-size: 12px 12px;
         height: 12px;
         width: 12px;
-    }
-
-    .rescue-external-chip .asset-USDT .icon {
-        background-image: vars.$usdt_icon;
-        background-size: 72%;
     }
 
     .rescue-external-wallet-slot {

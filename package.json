@@ -11,12 +11,10 @@
             "@noble/hashes": "^2.2.0",
             "@scure/base": "^2.2.0",
             "@scure/btc-signer": "^2.2.0",
-            "@vulpemventures/secp256k1-zkp": "^3.2.1",
             "bignumber.js": "^11.1.5",
             "bolt11": "^1.4.1",
             "bolt12-utils": "^0.1.2",
             "boltz-core": "https://github.com/SwapSha-com/swapsha-core/releases/download/v5.0.0-swapsha.2/boltz-core-5.0.0-swapsha.2.tgz",
-            "liquidjs-lib": "^6.0.2-liquid.38",
             "vitest": "^4.1.10"
         }
     },
@@ -73,7 +71,6 @@
         "vite": "^8.1.4",
         "vite-plugin-node-polyfills": "^0.28.0",
         "vite-plugin-solid": "^2.11.12",
-        "vite-plugin-wasm": "^3.6.0",
         "vitest": "catalog:"
     },
     "dependencies": {
@@ -88,7 +85,6 @@
         "@solid-primitives/i18n": "^2.2.1",
         "@solid-primitives/storage": "^4.3.5",
         "@solidjs/router": "^0.16.1",
-        "@vulpemventures/secp256k1-zkp": "catalog:",
         "bignumber.js": "catalog:",
         "bolt11": "catalog:",
         "bolt12-utils": "catalog:",
@@ -96,7 +92,6 @@
         "boltz-swaps": "workspace:*",
         "buffer": "^6.0.3",
         "create-hmac": "^1.1.7",
-        "liquidjs-lib": "catalog:",
         "localforage": "^1.10.0",
         "loglevel": "^1.9.2",
         "qr-scanner": "^1.4.2",

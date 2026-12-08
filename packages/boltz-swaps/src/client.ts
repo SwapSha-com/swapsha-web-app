@@ -110,7 +110,6 @@ type SubmarineCreatedResponse = {
     expectedAmount: number;
     claimPublicKey: string;
     timeoutBlockHeight: number;
-    blindingKey?: string;
     claimAddress?: string;
 };
 
@@ -122,7 +121,6 @@ type ReverseCreatedResponse = {
     timeoutBlockHeight: number;
     onchainAmount: number;
     refundPublicKey?: string;
-    blindingKey?: string;
     refundAddress?: string;
 };
 
@@ -132,7 +130,6 @@ type ChainSwapDetails = {
     serverPublicKey: string;
     timeoutBlockHeight: number;
     amount: number;
-    blindingKey?: string;
     refundAddress?: string;
     claimAddress?: string;
     bip21?: string;
@@ -161,7 +158,6 @@ type RestorableSwapDetails = {
     lockupAddress: string;
     serverPublicKey: string;
     timeoutBlockHeight: number;
-    blindingKey?: string;
     amount?: number;
     transaction?: { id: string; vout: number };
     preimageHash?: string;

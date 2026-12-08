@@ -5,8 +5,6 @@ import {
     SwapTreeSerializer,
     detectSwap,
 } from "boltz-core";
-import { Buffer } from "buffer";
-import type { networks as LiquidNetworks } from "liquidjs-lib";
 
 import {
     getChainSwapClaimDetails,
@@ -15,10 +13,8 @@ import {
 } from "../client.ts";
 import { formatError } from "../errors.ts";
 import { getLogger } from "../logger.ts";
-import { utxoSecp } from "./lazy.ts";
 import {
     type ECKeys,
-    LBTC,
     createMusig,
     hashForWitnessV1,
     tweakMusig,
@@ -27,7 +23,6 @@ import {
     type UtxoNetwork,
     decodeAddress,
     getConstructClaimTransaction,
-    getNetwork,
     getOutputAmount,
     getTransaction,
     setCooperativeWitness,
@@ -35,9 +30,9 @@ import {
     txToId,
 } from "./transaction.ts";
 
-type LiquidNetwork = (typeof LiquidNetworks)["liquid"];
-
-export type UtxoAsset = "BTC" | "L-BTC";
+// SwapSha: BTC on the BLAKE2b chain, or Spamcoin ("SHA256") on the SHA-256
+// chain.
+export type UtxoAsset = "BTC" | "SHA256";
 
 type SerializedSwapTree = Parameters<
     typeof SwapTreeSerializer.deserializeSwapTree
@@ -60,7 +55,6 @@ export type ChainSwapUtxoClaimParams = {
     network: UtxoNetwork;
     serverPublicKey: string;
     swapTree: SerializedSwapTree;
-    blindingKey?: string;
     claimKeys: ECKeys;
     preimage: Uint8Array;
     claimAddress: string;
@@ -81,7 +75,6 @@ export type ReverseUtxoClaimParams = {
     network: UtxoNetwork;
     serverPublicKey: string;
     swapTree: SerializedSwapTree;
-    blindingKey?: string;
     claimKeys: ECKeys;
     preimage: Uint8Array;
     claimAddress: string;
@@ -105,8 +98,10 @@ export const createCooperativeSourceClaimSignature = async (
             input.refundKeys,
             boltzClaimPublicKey,
         );
+        // The provider computes the message for the chain of the source
+        // lockup (unified on the BLAKE2b chain) and sends it as
+        // transactionHash; this side only adds its partial signature.
         const tweaked = tweakMusig(
-            input.asset,
             theirClaimKeyAgg,
             SwapTreeSerializer.deserializeSwapTree(input.sourceSwapTree).tree,
         );
@@ -141,7 +136,6 @@ const buildAdjustedTaprootClaim = async (params: {
     network: UtxoNetwork;
     serverPublicKey: string;
     swapTree: SerializedSwapTree;
-    blindingKey?: string;
     claimKeys: ECKeys;
     preimage: Uint8Array;
     claimAddress: string;
@@ -154,18 +148,13 @@ const buildAdjustedTaprootClaim = async (params: {
     const boltzPublicKey = hex.decode(params.serverPublicKey);
     const tree = SwapTreeSerializer.deserializeSwapTree(params.swapTree);
     const keyAgg = createMusig(params.claimKeys, boltzPublicKey);
-    const tweaked = tweakMusig(asset, keyAgg, tree.tree);
+    const tweaked = tweakMusig(keyAgg, tree.tree);
 
-    const lockupTx = getTransaction(asset).fromHex(params.lockupTxHex);
+    const lockupTx = getTransaction().fromHex(params.lockupTxHex);
     const swapOutput = detectSwap(tweaked.aggPubkey, lockupTx);
     if (swapOutput === undefined) {
         throw new Error("could not find swap output in lockup transaction");
     }
-
-    const blindingPrivateKey =
-        params.blindingKey !== undefined
-            ? Buffer.from(params.blindingKey, "hex")
-            : undefined;
 
     const details = [
         {
@@ -175,22 +164,17 @@ const buildAdjustedTaprootClaim = async (params: {
             privateKey: params.claimKeys.privateKey,
             type: OutputType.Taproot,
             transactionId: txToId(lockupTx),
-            blindingPrivateKey,
             internalKey: keyAgg.aggPubkey,
             preimage: params.preimage,
         },
-    ] as unknown as (ClaimDetails & { blindingPrivateKey?: Uint8Array })[];
+    ] as unknown as ClaimDetails[];
 
-    const decoded = decodeAddress(asset, params.claimAddress, network);
+    const decoded = decodeAddress(params.claimAddress, network);
     const claimTx = await createAdjustedClaim(
         asset,
         params.receiveAmount,
         details,
         decoded.script,
-        asset === LBTC
-            ? (getNetwork(asset, network) as LiquidNetwork)
-            : undefined,
-        decoded.blindingKey,
     );
 
     return { claimTx, details, tweaked, boltzPublicKey };
@@ -212,7 +196,7 @@ const claimCooperativeUtxo = async (
     warnLabel: string,
 ): Promise<ChainSwapUtxoClaimResult> => {
     const cooperative = params.cooperative ?? true;
-    const { asset, network } = params;
+    const { asset } = params;
 
     const { claimTx, details, tweaked, boltzPublicKey } =
         await buildAdjustedTaprootClaim({ ...params, cooperative });
@@ -225,17 +209,12 @@ const claimCooperativeUtxo = async (
     }
 
     try {
-        const sigHash = hashForWitnessV1(
-            asset,
-            getNetwork(asset, network),
-            details,
-            claimTx,
-            0,
-        );
+        const sigHash = hashForWitnessV1(asset, details, claimTx, 0);
 
         const withNonce = tweaked.message(sigHash).generateNonce();
 
         setCooperativeWitness(
+            asset,
             claimTx,
             0,
             await aggregateCooperative({ withNonce, boltzPublicKey, claimTx }),
@@ -324,23 +303,16 @@ export const claimReverseUtxo = (
 const createAdjustedClaim = async (
     asset: string,
     receiveAmount: number,
-    claimDetails: (ClaimDetails & { blindingPrivateKey?: Uint8Array })[],
+    claimDetails: ClaimDetails[],
     destination: Uint8Array,
-    liquidNetwork?: LiquidNetwork,
-    blindingKey?: Buffer,
 ) => {
     if (receiveAmount === 0) {
         throw new Error("amount to be received is 0");
     }
 
-    // Ensure secp256k1-zkp is initialized for Liquid transaction construction.
-    if (asset === LBTC) {
-        await utxoSecp.get();
-    }
-
     let inputSum = 0;
     for (const details of claimDetails) {
-        inputSum += await getOutputAmount(asset, details as never);
+        inputSum += await getOutputAmount(details as never);
     }
 
     const feeBudget = Math.floor(inputSum - receiveAmount);
@@ -356,7 +328,5 @@ const createAdjustedClaim = async (
         destination,
         feeBudget,
         true,
-        liquidNetwork,
-        blindingKey,
     );
 };

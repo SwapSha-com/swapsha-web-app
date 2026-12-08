@@ -38,7 +38,6 @@ import {
     getXpub,
 } from "../utils/rescueFile";
 import type { SomeSwap } from "../utils/swapCreator";
-import { checkWasmSupported } from "../utils/wasmSupport";
 import { detectWebLNProvider } from "../utils/webln";
 
 type NotificationType = "success" | "error";
@@ -54,8 +53,6 @@ export type GlobalContextType = {
     setOnline: Setter<boolean>;
     pairs: Accessor<Pairs | undefined>;
     setPairs: Setter<Pairs | undefined>;
-    wasmSupported: Accessor<boolean>;
-    setWasmSupported: Setter<boolean>;
     refundAddress: Accessor<string | null>;
     setRefundAddress: Setter<string | null>;
     transactionToRefund: Accessor<string | null>;
@@ -125,7 +122,6 @@ const GlobalProvider = (props: {
     const [online, setOnline] = createSignal<boolean>(true);
     const [pairs, setPairs] = createSignal<Pairs | undefined>(undefined);
 
-    const [wasmSupported, setWasmSupported] = createSignal<boolean>(true);
     const [refundAddress, setRefundAddress] = createSignal<string | null>(null);
 
     const [transactionToRefund, setTransactionToRefund] = createSignal<
@@ -363,7 +359,6 @@ const GlobalProvider = (props: {
 
     setI18n(detectLanguage(i18nConfigured(), i18nUrl(), setI18nUrl));
     void detectWebLNProvider().then((state) => setWebln(state));
-    setWasmSupported(checkWasmSupported());
 
     const [privacyMode, setPrivacyMode] = makePersisted(
         // eslint-disable-next-line solid/reactivity
@@ -431,8 +426,6 @@ const GlobalProvider = (props: {
                 setOnline,
                 pairs,
                 setPairs,
-                wasmSupported,
-                setWasmSupported,
                 refundAddress,
                 setRefundAddress,
                 transactionToRefund,

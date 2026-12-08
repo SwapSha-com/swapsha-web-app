@@ -1,3 +1,5 @@
+import type { SighashMode } from "boltz-core";
+
 import type { Asset } from "./types.ts";
 
 // Runtime configuration the host application injects so library code can
@@ -82,3 +84,10 @@ export const isCooperativeDisabled = (): boolean =>
 
 export const getConfiguredNetwork = (): "mainnet" | "testnet" | "regtest" =>
     getBoltzSwapsConfig().network ?? "mainnet";
+
+// SwapSha: unified (SIGHASH_UNIFIED, 0x21) for assets on the BLAKE2b chain,
+// legacy (BIP341 SIGHASH_DEFAULT, or SIGHASH_ALL for script paths) otherwise.
+export const getSighashMode = (asset: string): SighashMode =>
+    getBoltzSwapsConfig().assets[asset]?.blake2b === true
+        ? "unified"
+        : "legacy";

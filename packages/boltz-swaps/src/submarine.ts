@@ -43,7 +43,7 @@ export const signSubmarineClaim = async (
     const boltzPublicKey = hex.decode(args.claimPublicKey);
     const keyAgg = createMusig(args.refundKeys, boltzPublicKey);
     const tree = SwapTreeSerializer.deserializeSwapTree(args.swapTree as never);
-    const tweaked = tweakMusig(args.asset, keyAgg, tree.tree);
+    const tweaked = tweakMusig(keyAgg, tree.tree);
 
     const withNonce = tweaked
         .message(claimDetails.transactionHash)

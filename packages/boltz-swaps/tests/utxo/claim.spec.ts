@@ -20,13 +20,11 @@ const mocks = vi.hoisted(() => ({
     hashForWitnessV1: vi.fn(),
     decodeAddress: vi.fn(),
     getConstructClaimTransaction: vi.fn(),
-    getNetwork: vi.fn(),
     getOutputAmount: vi.fn(),
     getTransaction: vi.fn(),
     setCooperativeWitness: vi.fn(),
     txToHex: vi.fn(),
     txToId: vi.fn(),
-    utxoSecpGet: vi.fn(),
     detectSwap: vi.fn(),
     deserializeSwapTree: vi.fn(),
 }));
@@ -48,16 +46,11 @@ vi.mock("../../src/utxo/transaction.ts", async (importActual) => ({
     ...(await importActual<typeof TransactionModule>()),
     decodeAddress: mocks.decodeAddress,
     getConstructClaimTransaction: mocks.getConstructClaimTransaction,
-    getNetwork: mocks.getNetwork,
     getOutputAmount: mocks.getOutputAmount,
     getTransaction: mocks.getTransaction,
     setCooperativeWitness: mocks.setCooperativeWitness,
     txToHex: mocks.txToHex,
     txToId: mocks.txToId,
-}));
-
-vi.mock("../../src/utxo/lazy.ts", () => ({
-    utxoSecp: { get: mocks.utxoSecpGet },
 }));
 
 vi.mock("boltz-core", async (importActual) => {
@@ -150,11 +143,9 @@ beforeEach(() => {
     mocks.getTransaction.mockReturnValue({
         fromHex: vi.fn(() => ({ kind: "lockupTx" })),
     });
-    mocks.getNetwork.mockReturnValue({ name: "regtest-network" });
     mocks.getOutputAmount.mockResolvedValue(60_000);
     mocks.decodeAddress.mockReturnValue({
         script: new Uint8Array([0x76, 0xa9]),
-        blindingKey: undefined,
     });
 
     constructClaimTransaction = vi.fn(() => claimTx);
@@ -175,8 +166,6 @@ beforeEach(() => {
         pubNonce: "0a0b",
         partialSignature: "0c0d",
     });
-
-    mocks.utxoSecpGet.mockResolvedValue({ confidential: {} });
 
     logger = {
         trace: vi.fn(),
@@ -236,6 +225,7 @@ describe("claimChainSwapUtxo cooperative happy path", () => {
 
         expect(mocks.setCooperativeWitness).toHaveBeenCalledTimes(1);
         expect(mocks.setCooperativeWitness).toHaveBeenCalledWith(
+            "BTC",
             claimTx,
             0,
             new Uint8Array([0xaa, 0xbb]),
@@ -431,14 +421,12 @@ describe("createAdjustedClaim amount math and zero guard", () => {
         );
 
         expect(constructClaimTransaction).toHaveBeenCalledTimes(1);
-        const [details, script, feeBudget, isRbf, liquidNetwork, blindingKey] =
+        const [details, script, feeBudget, isRbf] =
             constructClaimTransaction.mock.calls[0];
         expect(details).toHaveLength(1);
         expect(script).toEqual(new Uint8Array([0x76, 0xa9]));
         expect(feeBudget).toBe(10_000);
         expect(isRbf).toBe(true);
-        expect(liquidNetwork).toBeUndefined();
-        expect(blindingKey).toBeUndefined();
     });
 
     test("rejects a negative feeBudget instead of constructing the claim", async () => {
@@ -452,49 +440,6 @@ describe("createAdjustedClaim amount math and zero guard", () => {
             /receiveAmount 50000 exceeds available input sum 40000/,
         );
         expect(constructClaimTransaction).not.toHaveBeenCalled();
-    });
-});
-
-describe("L-BTC specific paths", () => {
-    test("converts the blinding key to a Buffer, awaits secp init, and forwards the liquid network and decoded blinding key", async () => {
-        const decodedBlindingKey = Buffer.from("aabbcc", "hex");
-        mocks.decodeAddress.mockReturnValue({
-            script: new Uint8Array([0x00, 0x14]),
-            blindingKey: decodedBlindingKey,
-        });
-        const liquidNetwork = { name: "liquidregtest" };
-        mocks.getNetwork.mockReturnValue(liquidNetwork);
-
-        await claimChainSwapUtxo(
-            baseParams({
-                asset: "L-BTC",
-                cooperative: false,
-                blindingKey: "ffeedd",
-            }),
-        );
-
-        expect(mocks.utxoSecpGet).toHaveBeenCalledTimes(1);
-
-        const details = constructClaimTransaction.mock.calls[0][0];
-        expect(details[0].blindingPrivateKey).toEqual(
-            Buffer.from("ffeedd", "hex"),
-        );
-
-        expect(constructClaimTransaction.mock.calls[0][4]).toBe(liquidNetwork);
-        expect(constructClaimTransaction.mock.calls[0][5]).toBe(
-            decodedBlindingKey,
-        );
-    });
-
-    test("BTC asset skips secp init and leaves blindingPrivateKey and liquid network undefined", async () => {
-        await claimChainSwapUtxo(
-            baseParams({ asset: "BTC", cooperative: false }),
-        );
-
-        expect(mocks.utxoSecpGet).not.toHaveBeenCalled();
-        const details = constructClaimTransaction.mock.calls[0][0];
-        expect(details[0].blindingPrivateKey).toBeUndefined();
-        expect(constructClaimTransaction.mock.calls[0][4]).toBeUndefined();
     });
 });
 

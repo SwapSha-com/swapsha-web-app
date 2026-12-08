@@ -53,23 +53,6 @@ export default [
             "no-async-promise-executor": "off",
             "no-console": 1,
             "no-restricted-imports": "off",
-            "@typescript-eslint/no-restricted-imports": [
-                "error",
-                {
-                    patterns: [
-                        {
-                            message: "It is a heavy dependency",
-                            group: [
-                                // SwapSha: the Ethereum, Solana, Tron and
-                                // wallet packages are gone (D52); the Liquid
-                                // library stays lazy until stage 3.
-                                "@vulpemventures/secp256k1-zkp",
-                            ],
-                            allowTypeImports: true,
-                        },
-                    ],
-                },
-            ],
         },
     },
     {

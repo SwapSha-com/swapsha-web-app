@@ -15,11 +15,10 @@ export type FetchOptions = {
 };
 
 // SwapSha: "BTC" is the BLAKE2b chain and "SHA256" the SHA-256 chain (shown
-// to users as Spamcoin, D27). "L-BTC" stays only while the UTXO module still
-// carries upstream's Liquid code, which stage 3 replaces.
-export type AssetType = "LN" | "BTC" | "SHA256" | "L-BTC";
+// to users as Spamcoin, D27).
+export type AssetType = "LN" | "BTC" | "SHA256";
 
-export type RefundableAssetType = "BTC" | "SHA256" | "L-BTC";
+export type RefundableAssetType = "BTC" | "SHA256";
 
 export enum AssetKind {
     UTXO = "UTXO",
@@ -43,6 +42,10 @@ export type Asset = {
     type: AssetKind;
     canSend?: boolean;
     disabled?: boolean;
+    // SwapSha: the asset lives on the BLAKE2b chain, so claims, refunds and
+    // MuSig2 messages use Knots SIGHASH_UNIFIED (0x21), as the provider's
+    // currency config marks it with `blake2b: true`.
+    blake2b?: boolean;
 
     blockExplorerUrl?: ExplorerUrl;
     blockExplorerApis?: ExplorerUrl[];

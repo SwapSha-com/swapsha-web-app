@@ -1,6 +1,7 @@
 export {
     type ECKeys,
-    LBTC,
+    type SpentOutput,
+    cooperativeKeyPathWitness,
     createMusig,
     hashForWitnessV1,
     tweakMusig,
@@ -26,7 +27,6 @@ export {
 } from "./refund.ts";
 export {
     type DecodedAddress,
-    type LiquidTransactionOutputWithKey,
     type TransactionInterface,
     type UtxoNetwork,
     decodeAddress,

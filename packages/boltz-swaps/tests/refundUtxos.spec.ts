@@ -14,12 +14,10 @@ const mocks = vi.hoisted(() => ({
     hashForWitnessV1: vi.fn(),
     decodeAddress: vi.fn(),
     getConstructRefundTransaction: vi.fn(),
-    getNetwork: vi.fn(),
     getTransaction: vi.fn(),
     setCooperativeWitness: vi.fn(),
     txToHex: vi.fn(),
     txToId: vi.fn(),
-    utxoSecpGet: vi.fn(),
     detectSwap: vi.fn(),
     deserializeSwapTree: vi.fn(),
 }));
@@ -40,15 +38,10 @@ vi.mock("../src/utxo/transaction.ts", async (importActual) => ({
     ...(await importActual<typeof TransactionModule>()),
     decodeAddress: mocks.decodeAddress,
     getConstructRefundTransaction: mocks.getConstructRefundTransaction,
-    getNetwork: mocks.getNetwork,
     getTransaction: mocks.getTransaction,
     setCooperativeWitness: mocks.setCooperativeWitness,
     txToHex: mocks.txToHex,
     txToId: mocks.txToId,
-}));
-
-vi.mock("../src/utxo/lazy.ts", () => ({
-    utxoSecp: { get: mocks.utxoSecpGet },
 }));
 
 vi.mock("boltz-core", async (importActual) => {
@@ -122,10 +115,8 @@ beforeEach(() => {
     mocks.getTransaction.mockReturnValue({
         fromHex: vi.fn((h: string) => ({ kind: "lockupTx", h })),
     });
-    mocks.getNetwork.mockReturnValue({ name: "regtest-network" });
     mocks.decodeAddress.mockReturnValue({
         script: new Uint8Array([0x76, 0xa9]),
-        blindingKey: undefined,
     });
     constructRefund = vi.fn(() => refundTx);
     mocks.getConstructRefundTransaction.mockReturnValue(constructRefund);
@@ -136,7 +127,6 @@ beforeEach(() => {
         pubNonce: new Uint8Array([0x0a, 0x0b]),
         signature: new Uint8Array([0x0c, 0x0d]),
     });
-    mocks.utxoSecpGet.mockResolvedValue({ confidential: {} });
 
     logger = {
         trace: vi.fn(),
@@ -189,7 +179,7 @@ describe("refundUtxos multi-input", () => {
         // witness set per input
         expect(mocks.setCooperativeWitness).toHaveBeenCalledTimes(3);
         expect(
-            mocks.setCooperativeWitness.mock.calls.map((c) => c[1] as number),
+            mocks.setCooperativeWitness.mock.calls.map((c) => c[2] as number),
         ).toEqual([0, 1, 2]);
 
         expect(result).toEqual({

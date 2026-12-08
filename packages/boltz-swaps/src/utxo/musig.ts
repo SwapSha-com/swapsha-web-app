@@ -1,76 +1,57 @@
-import { type Transaction as BtcTransaction, SigHash } from "@scure/btc-signer";
-import type { BTC_NETWORK } from "@scure/btc-signer/utils.js";
-import { Musig, TaprootUtils, type Types } from "boltz-core";
-import { TaprootUtils as LiquidTaprootUtils } from "boltz-core/liquid";
-import type { Buffer } from "buffer";
-import type {
-    networks as LiquidNetworks,
-    Transaction as LiquidTransaction,
-} from "liquidjs-lib";
+import type { Transaction } from "@scure/btc-signer";
+import {
+    Musig,
+    TaprootUtils,
+    type Types,
+    cooperativeSighash,
+    cooperativeWitness,
+} from "boltz-core";
 
-type LiquidNetwork = (typeof LiquidNetworks)["liquid"];
-
-export const LBTC = "L-BTC";
+import { getSighashMode } from "../config.ts";
 
 export interface ECKeys {
     privateKey: Uint8Array;
     publicKey: Uint8Array;
 }
 
+export type SpentOutput = { script: Uint8Array; amount: bigint };
+
 export const createMusig = (
     ourKeys: ECKeys,
     theirPublicKey: Uint8Array,
 ): Musig.MusigKeyAgg =>
     Musig.create(new Uint8Array(ourKeys.privateKey), [
-        // The key of Boltz always comes first
+        // The key of the provider always comes first
         theirPublicKey,
         new Uint8Array(ourKeys.publicKey),
     ]);
 
 export const tweakMusig = (
-    asset: string,
     musig: Musig.MusigKeyAgg,
     tree: Types.TapTree,
-): Musig.MusigKeyAgg =>
-    (asset === LBTC ? LiquidTaprootUtils : TaprootUtils).tweakMusig(
-        musig,
-        tree,
-    );
+): Musig.MusigKeyAgg => TaprootUtils.tweakMusig(musig, tree);
 
+// The message both parties sign with MuSig2 for a cooperative key-path spend
+// of input `index`. SwapSha (stage 3): BTC on the BLAKE2b chain uses Knots
+// SIGHASH_UNIFIED (0x21), as the provider does, so the spend cannot be
+// replayed on the SHA-256 chain; Spamcoin keeps BIP341 SIGHASH_DEFAULT.
 export const hashForWitnessV1 = (
     asset: string,
-    network: BTC_NETWORK | LiquidNetwork,
-    inputs:
-        | { script: Uint8Array; amount: bigint }[]
-        | { script: Buffer; value: Buffer; asset: Buffer; nonce: Buffer }[],
-    tx: BtcTransaction | LiquidTransaction,
+    inputs: SpentOutput[],
+    tx: Transaction,
     index: number,
-    leafHash?: Buffer,
-) => {
-    if (asset === LBTC) {
-        return LiquidTaprootUtils.hashForWitnessV1(
-            network as LiquidNetwork,
-            inputs as {
-                script: Buffer;
-                value: Buffer;
-                asset: Buffer;
-                nonce: Buffer;
-            }[],
-            tx as LiquidTransaction,
-            index,
-            leafHash,
-        );
-    } else {
-        const btcTx = tx as BtcTransaction;
-        return btcTx.preimageWitnessV1(
-            index,
-            (inputs as { script: Uint8Array; amount: bigint }[]).map(
-                (i) => i.script,
-            ),
-            SigHash.DEFAULT,
-            (inputs as { script: Uint8Array; amount: bigint }[]).map(
-                (i) => i.amount,
-            ),
-        );
-    }
-};
+): Uint8Array =>
+    cooperativeSighash(
+        tx,
+        index,
+        inputs.map(({ script, amount }) => ({ script, amount })),
+        getSighashMode(asset),
+    );
+
+// Key-path witness from the aggregated MuSig2 signature: 64 bytes, or 65
+// with the 0x21 hash type byte on the BLAKE2b chain.
+export const cooperativeKeyPathWitness = (
+    asset: string,
+    aggregatedSignature: Uint8Array,
+): Uint8Array[] =>
+    cooperativeWitness(aggregatedSignature, getSighashMode(asset));

@@ -35,7 +35,6 @@ import Pay from "./pages/Pay";
 import RefundRescue from "./pages/RefundRescue";
 import Rescue from "./pages/Rescue";
 import "./style/index.scss";
-import "./utils/patches";
 
 setLogger(log);
 configureBoltzSwaps();

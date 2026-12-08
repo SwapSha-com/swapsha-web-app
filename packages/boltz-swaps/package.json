@@ -100,11 +100,6 @@
             "types": "./dist/lazy.d.ts",
             "default": "./dist/lazy.js"
         },
-        "./lazy/utxo": {
-            "source": "./src/utxo/lazy.ts",
-            "types": "./dist/utxo/lazy.d.ts",
-            "default": "./dist/utxo/lazy.js"
-        },
         "./utxo": {
             "source": "./src/utxo/index.ts",
             "types": "./dist/utxo/index.d.ts",
@@ -136,17 +131,12 @@
     },
     "peerDependencies": {
         "@scure/btc-signer": "catalog:",
-        "@vulpemventures/secp256k1-zkp": "catalog:",
         "bolt11": "catalog:",
         "bolt12-utils": "catalog:",
-        "boltz-core": "catalog:",
-        "liquidjs-lib": "catalog:"
+        "boltz-core": "catalog:"
     },
     "peerDependenciesMeta": {
         "@scure/btc-signer": {
-            "optional": true
-        },
-        "@vulpemventures/secp256k1-zkp": {
             "optional": true
         },
         "bolt11": {
@@ -156,9 +146,6 @@
             "optional": true
         },
         "boltz-core": {
-            "optional": true
-        },
-        "liquidjs-lib": {
             "optional": true
         }
     },

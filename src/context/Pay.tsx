@@ -21,7 +21,7 @@ import {
 } from "solid-js";
 
 import { hiddenInformation } from "../components/settings/PrivacyMode";
-import { SHA256 } from "../consts/Assets";
+import { BTC, SHA256 } from "../consts/Assets";
 import { swapStatusPending, swapStatusSuccess } from "../consts/SwapStatus";
 import { createSwapModifier } from "../hooks/useModifySwap";
 import { getTransactionOutSpend } from "../utils/blockchain";
@@ -84,9 +84,9 @@ type SwapStatusTransaction = {
 };
 
 // Lockups whose provider claim the page helps sign cooperatively (MuSig2).
-// SwapSha: Spamcoin only for now; BTC joins in stage 3, once the page signs
-// BTC with SIGHASH_UNIFIED (0x21) as the BLAKE2b chain requires.
-const coopClaimableSymbols = [SHA256];
+// The provider sends the message to sign, SIGHASH_UNIFIED (0x21) for a BTC
+// lockup on the BLAKE2b chain, and the page adds its partial signature.
+const coopClaimableSymbols = [BTC, SHA256];
 
 const PayProvider = (props: { children: JSX.Element }) => {
     const {
@@ -199,9 +199,7 @@ const PayProvider = (props: { children: JSX.Element }) => {
         }
 
         const output = findOutputByScript(
-            getTransaction(swap.assetReceive).fromHex(
-                lockupTxHex,
-            ) as BtcTransaction,
+            getTransaction().fromHex(lockupTxHex) as BtcTransaction,
             decodeAddress(swap.assetReceive, swap.claimDetails.lockupAddress)
                 .script,
         );
@@ -211,10 +209,7 @@ const PayProvider = (props: { children: JSX.Element }) => {
             );
         }
 
-        const lockupAmount = await getOutputAmount(
-            swap.assetReceive,
-            output as never,
-        );
+        const lockupAmount = await getOutputAmount(output as never);
         const receiveAmount = lockupAmount - (claimFee + 1);
         if (receiveAmount <= 0) {
             throw new Error(
@@ -366,9 +361,9 @@ const PayProvider = (props: { children: JSX.Element }) => {
                     ) {
                         return;
                     }
-                    const lockupTx = getTransaction(
-                        currentSwap.assetReceive,
-                    ).fromHex(data.transaction.hex);
+                    const lockupTx = getTransaction().fromHex(
+                        data.transaction.hex,
+                    );
                     const vout = findSwapOutputVout(
                         deriveKey,
                         currentSwap as ReverseSwap | ChainSwap,

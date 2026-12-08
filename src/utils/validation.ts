@@ -45,7 +45,7 @@ const validateAddress = (
     address: string,
 ): void => {
     const keyAgg = createMusig(ourKeys, theirPublicKey);
-    const tweaked = tweakMusig(chain, keyAgg, tree.tree);
+    const tweaked = tweakMusig(keyAgg, tree.tree);
 
     const compareScript = Scripts.p2trOutput(tweaked.aggPubkey);
     const decodedAddress = decodeAddress(chain, address);

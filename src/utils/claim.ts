@@ -79,7 +79,7 @@ const getClaimTaprootContext = (
     }
 
     const keyAgg = createMusig(privateKey, boltzPublicKey);
-    const tweaked = tweakMusig(swap.assetReceive, keyAgg, tree.tree);
+    const tweaked = tweakMusig(keyAgg, tree.tree);
 
     return {
         privateKey,
@@ -127,7 +127,7 @@ const claimReverseSwap = async (
         cooperative,
     });
 
-    return getTransaction(swap.assetReceive).fromHex(result.transactionHex);
+    return getTransaction().fromHex(result.transactionHex);
 };
 
 export const createTheirPartialChainSwapSignature = async (
@@ -188,7 +188,7 @@ const claimChainSwap = async (
         cooperative,
     });
 
-    return getTransaction(swap.assetReceive).fromHex(result.transactionHex);
+    return getTransaction().fromHex(result.transactionHex);
 };
 
 export const findSwapOutputVout = (
@@ -208,9 +208,7 @@ export const claim = async <T extends ReverseSwap | ChainSwap>(
 ): Promise<T | undefined> => {
     const asset = getRelevantAssetForSwap(swap);
 
-    const lockupTx = getTransaction(swap.assetReceive).fromHex(
-        swapStatusTransaction.hex,
-    );
+    const lockupTx = getTransaction().fromHex(swapStatusTransaction.hex);
 
     let claimTransaction: TransactionInterface | undefined;
     if (swap.type === SwapType.Reverse) {

@@ -38,7 +38,6 @@ import {
 } from "../utils/denomination";
 import { isMobile } from "../utils/helper";
 import { isDeferredInvoiceDestination } from "../utils/invoice";
-import ErrorWasm from "./ErrorWasm";
 
 // TODO: formatted amounts should be *instant* and not depend on quote being calculated
 
@@ -53,7 +52,6 @@ const Create = () => {
         setSeparator,
         setDenomination,
         denomination,
-        wasmSupported,
         webln,
         t,
         notify,
@@ -542,7 +540,7 @@ const Create = () => {
     );
 
     return (
-        <Show when={wasmSupported()} fallback={<ErrorWasm />}>
+        <>
             <div class="frame">
                 <SettingsCog />
                 <h2 class="frame-title" data-testid="create-swap-title">
@@ -712,7 +710,7 @@ const Create = () => {
                 <AssetSelect />
                 <SettingsMenu />
             </div>
-        </Show>
+        </>
     );
 };
 

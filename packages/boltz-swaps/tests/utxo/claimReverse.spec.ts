@@ -17,13 +17,11 @@ const mocks = vi.hoisted(() => ({
     hashForWitnessV1: vi.fn(),
     decodeAddress: vi.fn(),
     getConstructClaimTransaction: vi.fn(),
-    getNetwork: vi.fn(),
     getOutputAmount: vi.fn(),
     getTransaction: vi.fn(),
     setCooperativeWitness: vi.fn(),
     txToHex: vi.fn(),
     txToId: vi.fn(),
-    utxoSecpGet: vi.fn(),
     detectSwap: vi.fn(),
     deserializeSwapTree: vi.fn(),
 }));
@@ -44,16 +42,11 @@ vi.mock("../../src/utxo/transaction.ts", async (importActual) => ({
     ...(await importActual<typeof TransactionModule>()),
     decodeAddress: mocks.decodeAddress,
     getConstructClaimTransaction: mocks.getConstructClaimTransaction,
-    getNetwork: mocks.getNetwork,
     getOutputAmount: mocks.getOutputAmount,
     getTransaction: mocks.getTransaction,
     setCooperativeWitness: mocks.setCooperativeWitness,
     txToHex: mocks.txToHex,
     txToId: mocks.txToId,
-}));
-
-vi.mock("../../src/utxo/lazy.ts", () => ({
-    utxoSecp: { get: mocks.utxoSecpGet },
 }));
 
 vi.mock("boltz-core", async (importActual) => {
@@ -127,11 +120,9 @@ beforeEach(() => {
     mocks.getTransaction.mockReturnValue({
         fromHex: vi.fn(() => ({ kind: "lockupTx" })),
     });
-    mocks.getNetwork.mockReturnValue({ name: "regtest-network" });
     mocks.getOutputAmount.mockResolvedValue(60_000);
     mocks.decodeAddress.mockReturnValue({
         script: new Uint8Array([0x76, 0xa9]),
-        blindingKey: undefined,
     });
     constructClaimTransaction = vi.fn(() => claimTx);
     mocks.getConstructClaimTransaction.mockReturnValue(
@@ -148,7 +139,6 @@ beforeEach(() => {
         pubNonce: new Uint8Array([0x0a, 0x0b]),
         signature: new Uint8Array([0x0c, 0x0d]),
     });
-    mocks.utxoSecpGet.mockResolvedValue({ confidential: {} });
 
     logger = {
         trace: vi.fn(),
@@ -190,6 +180,7 @@ describe("claimReverseUtxo cooperative happy path", () => {
             new Uint8Array([0x0c, 0x0d]),
         );
         expect(mocks.setCooperativeWitness).toHaveBeenCalledWith(
+            "BTC",
             claimTx,
             0,
             new Uint8Array([0xaa, 0xbb]),
@@ -275,14 +266,5 @@ describe("claimReverseUtxo cooperative aggregation", () => {
         expect(constructClaimTransaction.mock.calls[0][2]).toBe(10_000);
         expect(constructClaimTransaction.mock.calls[0][3]).toBe(true);
         expect(constructClaimTransaction.mock.calls[0][4]).toBeUndefined();
-    });
-
-    test("initializes secp and passes the liquid network for L-BTC", async () => {
-        await claimReverseUtxo(baseParams({ asset: "L-BTC" }));
-
-        expect(mocks.utxoSecpGet).toHaveBeenCalledTimes(1);
-        expect(constructClaimTransaction.mock.calls[0][4]).toEqual({
-            name: "regtest-network",
-        });
     });
 });

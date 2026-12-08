@@ -5,17 +5,16 @@ import SettingsMenu from "../components/settings/SettingsMenu";
 import { useGlobalContext } from "../context/Global";
 import "../style/asset.scss";
 import "../style/rescueExternal.scss";
-import ErrorWasm from "./ErrorWasm";
 import { MethodSelection } from "./external-rescue/MethodSelection";
 import { Results } from "./external-rescue/Results";
 import { useExternalRescueSearch } from "./external-rescue/useExternalRescueSearch";
 
 const Rescue = () => {
-    const { t, wasmSupported } = useGlobalContext();
+    const { t } = useGlobalContext();
     const { actions, results, selection, state } = useExternalRescueSearch();
 
     return (
-        <Show when={wasmSupported()} fallback={<ErrorWasm />}>
+        <>
             <div id="refund" class="rescue-external">
                 <div
                     class="frame rescue-external-frame"
@@ -49,7 +48,7 @@ const Rescue = () => {
                     <SettingsMenu />
                 </div>
             </div>
-        </Show>
+        </>
     );
 };
 

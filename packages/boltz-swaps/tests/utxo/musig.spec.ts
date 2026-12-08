@@ -1,391 +1,156 @@
-import { SigHash } from "@scure/btc-signer";
-import { Musig, TaprootUtils } from "boltz-core";
-import { TaprootUtils as LiquidTaprootUtils } from "boltz-core/liquid";
+import { secp256k1 } from "@noble/curves/secp256k1.js";
+import { OutScript, SigHash, Transaction } from "@scure/btc-signer";
+import { Musig, cooperativeSighash } from "boltz-core";
 
+import { setBoltzSwapsConfig } from "../../src/config.ts";
+import { AssetKind } from "../../src/types.ts";
 import {
-    LBTC,
+    cooperativeKeyPathWitness,
     createMusig,
     hashForWitnessV1,
     tweakMusig,
 } from "../../src/utxo/musig.ts";
 
-const musigSentinel = { tag: "musig" } as never;
-const tweakSentinel = { tag: "tweaked" } as never;
-const liquidHashSentinel = new Uint8Array([0xaa, 0xbb, 0xcc]);
-const btcHashSentinel = new Uint8Array([0x11, 0x22, 0x33]);
+// SwapSha (stage 3): BTC is on the BLAKE2b chain and signs with Knots
+// SIGHASH_UNIFIED (0x21); Spamcoin ("SHA256") keeps BIP341 SIGHASH_DEFAULT.
+const swapshaAssets = {
+    BTC: { type: AssetKind.UTXO, blake2b: true },
+    SHA256: { type: AssetKind.UTXO },
+};
+
+const ourPrivateKey = new Uint8Array(32).fill(1);
+const ourKeys = {
+    privateKey: ourPrivateKey,
+    publicKey: secp256k1.getPublicKey(ourPrivateKey, true),
+};
+const theirPublicKey = secp256k1.getPublicKey(new Uint8Array(32).fill(2), true);
+
+const spent = [
+    {
+        script: OutScript.encode({
+            type: "tr",
+            pubkey: secp256k1
+                .getPublicKey(new Uint8Array(32).fill(3), true)
+                .subarray(1),
+        }),
+        amount: 100_000n,
+    },
+];
+
+const makeTx = () => {
+    const tx = new Transaction({ version: 2 });
+    tx.addInput({ txid: new Uint8Array(32).fill(4), index: 0 });
+    tx.addOutput({
+        script: OutScript.encode({
+            type: "wpkh",
+            hash: new Uint8Array(20).fill(5),
+        }),
+        amount: 99_000n,
+    });
+    return tx;
+};
+
+beforeEach(() => {
+    setBoltzSwapsConfig({ assets: swapshaAssets });
+});
 
 afterEach(() => {
-    vi.restoreAllMocks();
+    setBoltzSwapsConfig({});
 });
 
 describe("createMusig", () => {
-    test("forwards our private key first and orders public keys [their, ours]", () => {
-        const createSpy = vi
-            .spyOn(Musig, "create")
-            .mockReturnValue(musigSentinel);
+    test("aggregates the provider's key first, then ours", () => {
+        const keyAgg = createMusig(ourKeys, theirPublicKey);
 
-        const ourKeys = {
-            privateKey: new Uint8Array(32).fill(1),
-            publicKey: new Uint8Array(33).fill(2),
-        };
-        const theirPublicKey = new Uint8Array(33).fill(3);
-
-        const result = createMusig(ourKeys, theirPublicKey);
-
-        expect(result).toBe(musigSentinel);
-        expect(createSpy).toHaveBeenCalledTimes(1);
-
-        const [privateKeyArg, publicKeysArg] = createSpy.mock.calls[0];
-
-        expect(privateKeyArg).toBeInstanceOf(Uint8Array);
-        expect(Array.from(privateKeyArg as Uint8Array)).toEqual(
-            Array.from(ourKeys.privateKey),
+        expect(keyAgg.aggPubkey).toEqual(
+            Musig.create(ourPrivateKey, [theirPublicKey, ourKeys.publicKey])
+                .aggPubkey,
         );
-
-        expect(publicKeysArg).toHaveLength(2);
-        expect(Array.from(publicKeysArg[0] as Uint8Array)).toEqual(
-            Array.from(theirPublicKey),
-        );
-        expect(Array.from(publicKeysArg[1] as Uint8Array)).toEqual(
-            Array.from(ourKeys.publicKey),
+        expect(keyAgg.aggPubkey).not.toEqual(
+            Musig.create(ourPrivateKey, [ourKeys.publicKey, theirPublicKey])
+                .aggPubkey,
         );
     });
 
-    test("does NOT order the public keys as [ours, theirs] (ordering is load-bearing)", () => {
-        const createSpy = vi
-            .spyOn(Musig, "create")
-            .mockReturnValue(musigSentinel);
+    test("copies the keys, so changing them afterwards changes nothing", () => {
+        const privateKey = new Uint8Array(ourPrivateKey);
+        const publicKey = new Uint8Array(ourKeys.publicKey);
+        const keyAgg = createMusig({ privateKey, publicKey }, theirPublicKey);
 
-        const ourKeys = {
-            privateKey: new Uint8Array(32).fill(1),
-            publicKey: new Uint8Array(33).fill(7),
-        };
-        const theirPublicKey = new Uint8Array(33).fill(9);
+        privateKey.fill(9);
+        publicKey.fill(9);
 
-        createMusig(ourKeys, theirPublicKey);
-
-        const [, publicKeysArg] = createSpy.mock.calls[0];
-
-        expect(Array.from(publicKeysArg[0] as Uint8Array)).not.toEqual(
-            Array.from(ourKeys.publicKey),
-        );
-        expect(Array.from(publicKeysArg[0] as Uint8Array)).toEqual(
-            Array.from(theirPublicKey),
-        );
-    });
-
-    test("defensively copies the private key (mutating input afterwards does not affect the captured arg)", () => {
-        const createSpy = vi
-            .spyOn(Musig, "create")
-            .mockReturnValue(musigSentinel);
-
-        const ourKeys = {
-            privateKey: new Uint8Array(32).fill(1),
-            publicKey: new Uint8Array(33).fill(2),
-        };
-        const theirPublicKey = new Uint8Array(33).fill(3);
-
-        createMusig(ourKeys, theirPublicKey);
-
-        const [privateKeyArg] = createSpy.mock.calls[0];
-
-        expect(privateKeyArg).not.toBe(ourKeys.privateKey);
-
-        ourKeys.privateKey.fill(0xff);
-        expect(Array.from(privateKeyArg as Uint8Array)).toEqual(
-            new Array(32).fill(1),
-        );
-    });
-
-    test("defensively copies our public key (mutating input afterwards does not affect the captured arg)", () => {
-        const createSpy = vi
-            .spyOn(Musig, "create")
-            .mockReturnValue(musigSentinel);
-
-        const ourKeys = {
-            privateKey: new Uint8Array(32).fill(1),
-            publicKey: new Uint8Array(33).fill(2),
-        };
-        const theirPublicKey = new Uint8Array(33).fill(3);
-
-        createMusig(ourKeys, theirPublicKey);
-
-        const [, publicKeysArg] = createSpy.mock.calls[0];
-        const capturedOurPublicKey = publicKeysArg[1] as Uint8Array;
-
-        expect(capturedOurPublicKey).not.toBe(ourKeys.publicKey);
-
-        ourKeys.publicKey.fill(0xff);
-        expect(Array.from(capturedOurPublicKey)).toEqual(new Array(33).fill(2));
-    });
-
-    test("accepts Node Buffers / offset sub-views and copies them into plain Uint8Arrays", () => {
-        const createSpy = vi
-            .spyOn(Musig, "create")
-            .mockReturnValue(musigSentinel);
-
-        const privateKey = Buffer.alloc(32, 1);
-        const backing = new Uint8Array(40).fill(0);
-        backing.fill(2, 4, 37);
-        const publicKey = backing.subarray(4, 37);
-        expect(publicKey).toHaveLength(33);
-
-        const theirPublicKey = new Uint8Array(33).fill(3);
-
-        createMusig({ privateKey, publicKey }, theirPublicKey);
-
-        const [privateKeyArg, publicKeysArg] = createSpy.mock.calls[0];
-
-        expect(privateKeyArg).toBeInstanceOf(Uint8Array);
-        expect(Array.from(privateKeyArg as Uint8Array)).toEqual(
-            new Array(32).fill(1),
-        );
-
-        const capturedOurPublicKey = publicKeysArg[1] as Uint8Array;
-        expect(capturedOurPublicKey).toBeInstanceOf(Uint8Array);
-        expect(Array.from(capturedOurPublicKey)).toEqual(new Array(33).fill(2));
-
-        backing.fill(0xff);
-        expect(Array.from(capturedOurPublicKey)).toEqual(new Array(33).fill(2));
+        expect(keyAgg.myPublicKey).toEqual(ourKeys.publicKey);
     });
 });
 
-describe("tweakMusig: asset dispatch", () => {
-    const tree = { tag: "tree" } as never;
+describe("tweakMusig", () => {
+    test("applies the Taproot tweak of the swap tree", () => {
+        const keyAgg = createMusig(ourKeys, theirPublicKey);
+        const leaf = { version: 0xc0, output: new Uint8Array([0x51]) };
 
-    test("L-BTC routes to the Liquid TaprootUtils.tweakMusig only", () => {
-        const liquidSpy = vi
-            .spyOn(LiquidTaprootUtils, "tweakMusig")
-            .mockReturnValue(tweakSentinel);
-        const btcSpy = vi
-            .spyOn(TaprootUtils, "tweakMusig")
-            .mockReturnValue("WRONG" as never);
+        const tweaked = tweakMusig(keyAgg, leaf as never);
 
-        const result = tweakMusig(LBTC, musigSentinel, tree);
-
-        expect(result).toBe(tweakSentinel);
-        expect(liquidSpy).toHaveBeenCalledTimes(1);
-        expect(liquidSpy).toHaveBeenCalledWith(musigSentinel, tree);
-        expect(btcSpy).not.toHaveBeenCalled();
-    });
-
-    test("L-BTC constant equals the 'L-BTC' string", () => {
-        expect(LBTC).toBe("L-BTC");
-    });
-
-    test("BTC routes to the (BTC) TaprootUtils.tweakMusig only", () => {
-        const liquidSpy = vi
-            .spyOn(LiquidTaprootUtils, "tweakMusig")
-            .mockReturnValue("WRONG" as never);
-        const btcSpy = vi
-            .spyOn(TaprootUtils, "tweakMusig")
-            .mockReturnValue(tweakSentinel);
-
-        const result = tweakMusig("BTC", musigSentinel, tree);
-
-        expect(result).toBe(tweakSentinel);
-        expect(btcSpy).toHaveBeenCalledTimes(1);
-        expect(btcSpy).toHaveBeenCalledWith(musigSentinel, tree);
-        expect(liquidSpy).not.toHaveBeenCalled();
-    });
-
-    test("any non 'L-BTC' asset (e.g. SHA256) routes to the BTC TaprootUtils branch", () => {
-        const liquidSpy = vi
-            .spyOn(LiquidTaprootUtils, "tweakMusig")
-            .mockReturnValue("WRONG" as never);
-        const btcSpy = vi
-            .spyOn(TaprootUtils, "tweakMusig")
-            .mockReturnValue(tweakSentinel);
-
-        const result = tweakMusig("SHA256", musigSentinel, tree);
-
-        expect(result).toBe(tweakSentinel);
-        expect(btcSpy).toHaveBeenCalledTimes(1);
-        expect(btcSpy).toHaveBeenCalledWith(musigSentinel, tree);
-        expect(liquidSpy).not.toHaveBeenCalled();
+        expect(tweaked.aggPubkey).not.toEqual(keyAgg.aggPubkey);
     });
 });
 
-describe("hashForWitnessV1: Liquid branch", () => {
-    const liquidNetwork = { name: "liquid" } as never;
-    const liquidTx = { tag: "liquid-tx" } as never;
-    const liquidInputs = [
-        {
-            script: Buffer.from([0x51]),
-            value: Buffer.from([0x01]),
-            asset: Buffer.from([0x02]),
-            nonce: Buffer.from([0x03]),
-        },
-    ] as never;
-    const leafHash = Buffer.from([0xde, 0xad, 0xbe, 0xef]);
+describe("hashForWitnessV1", () => {
+    test("BTC signs the SIGHASH_UNIFIED (0x21) message", () => {
+        const tx = makeTx();
 
-    test("forwards (network, inputs, tx, index, leafHash) to LiquidTaprootUtils.hashForWitnessV1", () => {
-        const liquidSpy = vi
-            .spyOn(LiquidTaprootUtils, "hashForWitnessV1")
-            .mockReturnValue(liquidHashSentinel as never);
-
-        const result = hashForWitnessV1(
-            LBTC,
-            liquidNetwork,
-            liquidInputs,
-            liquidTx,
-            2,
-            leafHash,
-        );
-
-        expect(result).toBe(liquidHashSentinel);
-        expect(liquidSpy).toHaveBeenCalledTimes(1);
-        expect(liquidSpy).toHaveBeenCalledWith(
-            liquidNetwork,
-            liquidInputs,
-            liquidTx,
-            2,
-            leafHash,
+        expect(hashForWitnessV1("BTC", spent, tx, 0)).toEqual(
+            cooperativeSighash(tx, 0, spent, "unified"),
         );
     });
 
-    test("forwards undefined leafHash when omitted (5th positional arg is undefined)", () => {
-        const liquidSpy = vi
-            .spyOn(LiquidTaprootUtils, "hashForWitnessV1")
-            .mockReturnValue(liquidHashSentinel as never);
+    test("Spamcoin signs the BIP341 SIGHASH_DEFAULT message", () => {
+        const tx = makeTx();
 
-        hashForWitnessV1(LBTC, liquidNetwork, liquidInputs, liquidTx, 7);
-
-        expect(liquidSpy).toHaveBeenCalledTimes(1);
-        const callArgs = liquidSpy.mock.calls[0];
-        expect(callArgs[3]).toBe(7);
-        expect(callArgs[4]).toBeUndefined();
+        expect(hashForWitnessV1("SHA256", spent, tx, 0)).toEqual(
+            tx.preimageWitnessV1(
+                0,
+                spent.map((o) => o.script),
+                SigHash.DEFAULT,
+                spent.map((o) => o.amount),
+            ),
+        );
     });
 
-    test("does not touch the tx (no preimageWitnessV1 call) on the Liquid branch", () => {
-        vi.spyOn(LiquidTaprootUtils, "hashForWitnessV1").mockReturnValue(
-            liquidHashSentinel as never,
-        );
-        const preimageWitnessV1 = vi.fn();
+    test("the two chains sign different messages for the same transaction", () => {
+        const tx = makeTx();
 
-        hashForWitnessV1(
-            LBTC,
-            liquidNetwork,
-            liquidInputs,
-            { preimageWitnessV1 } as never,
-            0,
+        expect(hashForWitnessV1("BTC", spent, tx, 0)).not.toEqual(
+            hashForWitnessV1("SHA256", spent, tx, 0),
         );
+    });
 
-        expect(preimageWitnessV1).not.toHaveBeenCalled();
+    test("an asset not marked blake2b signs the legacy message", () => {
+        setBoltzSwapsConfig({
+            assets: { BTC: { type: AssetKind.UTXO } },
+        });
+        const tx = makeTx();
+
+        expect(hashForWitnessV1("BTC", spent, tx, 0)).toEqual(
+            cooperativeSighash(tx, 0, spent, "legacy"),
+        );
     });
 });
 
-describe("hashForWitnessV1: BTC branch", () => {
-    const btcNetwork = { bech32: "bc" } as never;
+describe("cooperativeKeyPathWitness", () => {
+    const aggregated = new Uint8Array(64).fill(7);
 
-    test("calls tx.preimageWitnessV1(index, scripts, SigHash.DEFAULT, amounts) and drops leafHash", () => {
-        const liquidSpy = vi
-            .spyOn(LiquidTaprootUtils, "hashForWitnessV1")
-            .mockReturnValue("WRONG" as never);
+    test("BTC appends the 0x21 hash type byte (65 bytes)", () => {
+        const [signature] = cooperativeKeyPathWitness("BTC", aggregated);
 
-        const s0 = new Uint8Array([0xa0]);
-        const s1 = new Uint8Array([0xa1]);
-        const preimageWitnessV1 = vi.fn().mockReturnValue(btcHashSentinel);
-        const fakeTx = { preimageWitnessV1 } as never;
-        const someLeafHash = Buffer.from([0x99]);
-
-        const result = hashForWitnessV1(
-            "BTC",
-            btcNetwork,
-            [
-                { script: s0, amount: 100n },
-                { script: s1, amount: 200n },
-            ] as never,
-            fakeTx,
-            1,
-            someLeafHash,
-        );
-
-        expect(result).toBe(btcHashSentinel);
-        expect(liquidSpy).not.toHaveBeenCalled();
-        expect(preimageWitnessV1).toHaveBeenCalledTimes(1);
-        expect(preimageWitnessV1).toHaveBeenCalledWith(
-            1,
-            [s0, s1],
-            SigHash.DEFAULT,
-            [100n, 200n],
-        );
-
-        expect(preimageWitnessV1.mock.calls[0][2]).toBe(0);
-
-        expect(preimageWitnessV1.mock.calls[0]).toHaveLength(4);
-        expect(preimageWitnessV1.mock.calls[0]).not.toContain(someLeafHash);
+        expect(signature).toHaveLength(65);
+        expect(signature.subarray(0, 64)).toEqual(aggregated);
+        expect(signature[64]).toBe(0x21);
     });
 
-    test("scripts and amounts arrays stay element-wise aligned across the dual map (3 inputs)", () => {
-        const s0 = new Uint8Array([0xb0]);
-        const s1 = new Uint8Array([0xb1]);
-        const s2 = new Uint8Array([0xb2]);
-        const preimageWitnessV1 = vi.fn().mockReturnValue(btcHashSentinel);
-
-        hashForWitnessV1(
-            "BTC",
-            btcNetwork,
-            [
-                { script: s0, amount: 10n },
-                { script: s1, amount: 20n },
-                { script: s2, amount: 30n },
-            ] as never,
-            { preimageWitnessV1 } as never,
-            0,
-        );
-
-        const [, scripts, , amounts] = preimageWitnessV1.mock.calls[0];
-        expect(scripts).toEqual([s0, s1, s2]);
-        expect(amounts).toEqual([10n, 20n, 30n]);
-        expect(scripts[0]).toBe(s0);
-        expect(scripts[1]).toBe(s1);
-        expect(scripts[2]).toBe(s2);
-    });
-
-    test("empty inputs produce two empty parallel arrays", () => {
-        const preimageWitnessV1 = vi.fn().mockReturnValue(btcHashSentinel);
-
-        const result = hashForWitnessV1(
-            "BTC",
-            btcNetwork,
-            [] as never,
-            { preimageWitnessV1 } as never,
-            3,
-        );
-
-        expect(result).toBe(btcHashSentinel);
-        expect(preimageWitnessV1).toHaveBeenCalledTimes(1);
-        expect(preimageWitnessV1).toHaveBeenCalledWith(
-            3,
-            [],
-            SigHash.DEFAULT,
-            [],
-        );
-    });
-
-    test("any non 'L-BTC' asset (e.g. SHA256) uses the BTC preimage branch", () => {
-        const liquidSpy = vi
-            .spyOn(LiquidTaprootUtils, "hashForWitnessV1")
-            .mockReturnValue("WRONG" as never);
-        const preimageWitnessV1 = vi.fn().mockReturnValue(btcHashSentinel);
-        const s0 = new Uint8Array([0xc0]);
-
-        const result = hashForWitnessV1(
-            "SHA256",
-            btcNetwork,
-            [{ script: s0, amount: 555n }] as never,
-            { preimageWitnessV1 } as never,
-            0,
-        );
-
-        expect(result).toBe(btcHashSentinel);
-        expect(liquidSpy).not.toHaveBeenCalled();
-        expect(preimageWitnessV1).toHaveBeenCalledWith(
-            0,
-            [s0],
-            SigHash.DEFAULT,
-            [555n],
-        );
+    test("Spamcoin keeps the 64-byte signature", () => {
+        expect(cooperativeKeyPathWitness("SHA256", aggregated)).toEqual([
+            aggregated,
+        ]);
     });
 });

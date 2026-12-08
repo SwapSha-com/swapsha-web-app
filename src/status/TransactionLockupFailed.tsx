@@ -115,9 +115,7 @@ const TransactionLockupFailed = (props: {
 
             if (lockupTxHex !== undefined) {
                 sentAmountSource = "userLock.transaction.hex";
-                const lockTransaction = getTransaction(
-                    chainSwap.assetSend,
-                ).fromHex(lockupTxHex);
+                const lockTransaction = getTransaction().fromHex(lockupTxHex);
                 const { script: lockupScript } = decodeAddress(
                     chainSwap.assetSend,
                     chainSwap.lockupDetails.lockupAddress,
@@ -127,10 +125,7 @@ const TransactionLockupFailed = (props: {
                     lockTransaction as BtcTransaction,
                     lockupScript,
                 );
-                outputAmount = await getOutputAmount(
-                    chainSwap.assetSend,
-                    output as never,
-                );
+                outputAmount = await getOutputAmount(output as never);
             }
             const receiveAmount = BigNumber(quote.amount - claimFee);
 

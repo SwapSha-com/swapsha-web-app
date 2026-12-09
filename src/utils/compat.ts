@@ -11,7 +11,7 @@ import { config } from "../config";
 import { BTC, LN } from "../consts/Assets";
 import { extractAddress, extractInvoice, isInvoice, isLnurl } from "./invoice";
 
-// SwapSha: BTC (BLAKE2b) and Spamcoin (SHA-256) use the same address
+// SwapSha: BTC (BLAKE2b) and SHAcoin (SHA-256) use the same address
 // formats, so an address alone cannot say which chain it is for. The pair
 // decides the chain; probing only falls back to BTC when the expected asset
 // does not match.

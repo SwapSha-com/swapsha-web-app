@@ -6,7 +6,7 @@ import type { tFn } from "../../context/Global";
 import { RescueAction } from "../../utils/rescue";
 import { RecoveryMethod, type RecoveryOption } from "./types";
 
-// SwapSha: the rescue key recovers Lightning, BTC (BLAKE2b) and Spamcoin
+// SwapSha: the rescue key recovers Lightning, BTC (BLAKE2b) and SHAcoin
 // (SHA-256) swaps.
 export const recoveryOptions: RecoveryOption[] = [
     {
@@ -23,7 +23,7 @@ export const recoveryOptions: RecoveryOption[] = [
     },
     {
         asset: SHA256,
-        className: "asset-Spamcoin",
+        className: "asset-SHAcoin",
         actions: [RescueAction.Refund, RescueAction.Claim],
         methods: [RecoveryMethod.Key],
     },

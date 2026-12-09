@@ -18,7 +18,7 @@ import {
 import { coalesceLn } from "./helper";
 
 // SwapSha: every pair is one swap with the provider: a chain swap between
-// Spamcoin (SHA256) and BTC (BLAKE2b), or a submarine or reverse swap with
+// SHAcoin (SHA256) and BTC (BLAKE2b), or a submarine or reverse swap with
 // BTC Lightning (blueprint D28). Upstream's multi-hop routes (DEX hops and
 // bridges) are gone (D52).
 

@@ -1,8 +1,8 @@
 import { config } from "../config";
 
-// SwapSha (blueprint D27, D52): two chains and BTC Lightning, nothing else.
+// SwapSha (blueprint D27, D52, D61): two chains and BTC Lightning, nothing else.
 // BTC is the BLAKE2b chain. SHA256 is the SHA-256 chain, an internal symbol
-// only; users see "Spamcoin".
+// only; users see "SHAcoin".
 export const LN = "LN";
 export const BTC = "BTC";
 export const SHA256 = "SHA256";
@@ -25,7 +25,7 @@ export const refundableAssets: string[] = [BTC, SHA256];
 export const btcChains: string[] = [BTC, SHA256];
 
 const assetDisplaySymbols: Record<string, string> = {
-    [SHA256]: "Spamcoin",
+    [SHA256]: "SHAcoin",
 };
 
 export const getAssetDisplaySymbol = (asset: string): string =>

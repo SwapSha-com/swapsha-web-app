@@ -1,7 +1,7 @@
 {
     "name": "swapsha-web-app",
     "version": "0.1.0",
-    "description": "SwapSha swap page: swaps between BTC on the BLAKE2b chain and Spamcoin on the SHA-256 chain",
+    "description": "SwapSha swap page: swaps between BTC on the BLAKE2b chain and SHAcoin on the SHA-256 chain",
     "workspaces": {
         "packages": [
             "packages/*"

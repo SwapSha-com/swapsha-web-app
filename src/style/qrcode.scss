@@ -19,8 +19,8 @@ $size: 40px;
     &[data-asset="BTC"] span {
         background-image: vars.$btc_icon;
     }
-    &[data-asset="Spamcoin"] span {
-        background-image: vars.$spamcoin_icon;
+    &[data-asset="SHAcoin"] span {
+        background-image: vars.$shacoin_icon;
     }
     img {
         width: 300px;

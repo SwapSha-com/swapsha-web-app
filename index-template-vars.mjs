@@ -29,7 +29,7 @@ const modeLabels = Object.freeze({
 // (D52, D55). The description states what the page does and makes no claim
 // that SwapSha is live, audited or safe.
 const siteDescription =
-    "SwapSha swaps between BTC on the BLAKE2b chain and Spamcoin on the SHA-256 chain.";
+    "SwapSha swaps between BTC on the BLAKE2b chain and SHAcoin on the SHA-256 chain.";
 
 const config = {
     regular: {

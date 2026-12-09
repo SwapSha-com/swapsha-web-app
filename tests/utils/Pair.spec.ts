@@ -83,7 +83,7 @@ const pairs = {
 } as unknown as Pairs;
 
 describe("Pair", () => {
-    test("Spamcoin to BTC is one chain swap", () => {
+    test("SHAcoin to BTC is one chain swap", () => {
         const pair = new Pair(pairs, SHA256, BTC);
 
         expect(pair.isRoutable).toEqual(true);
@@ -113,7 +113,7 @@ describe("Pair", () => {
         expect(await pair.getMaximum()).toEqual(10_000_000);
     });
 
-    test("Spamcoin to Lightning is a submarine swap paying BTC Lightning", async () => {
+    test("SHAcoin to Lightning is a submarine swap paying BTC Lightning", async () => {
         const pair = new Pair(pairs, SHA256, LN);
 
         expect(pair.swapToCreate?.type).toEqual(SwapType.Submarine);
@@ -132,7 +132,7 @@ describe("Pair", () => {
         expect(creationData?.pairHash).toEqual("submarine-hash");
     });
 
-    test("Lightning to Spamcoin is a reverse swap paid with BTC Lightning", async () => {
+    test("Lightning to SHAcoin is a reverse swap paid with BTC Lightning", async () => {
         const pair = new Pair(pairs, LN, SHA256);
 
         expect(pair.swapToCreate?.type).toEqual(SwapType.Reverse);

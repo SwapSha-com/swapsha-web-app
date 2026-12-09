@@ -27,7 +27,7 @@
     }
 }
 
-// SwapSha icons (D56): BTC is the BLAKE2b chain's gold coin; Spamcoin, the
+// SwapSha icons (D56): BTC is the BLAKE2b chain's gold coin; SHAcoin, the
 // SHA-256 chain, uses the bright orange B that upstream gave Bitcoin.
 .asset-BTC {
     .icon {
@@ -38,11 +38,11 @@
     }
 }
 
-.asset-Spamcoin {
+.asset-SHAcoin {
     .icon {
-        background-image: vars.$spamcoin_icon;
+        background-image: vars.$shacoin_icon;
     }
     .asset-text:before {
-        content: "Spamcoin";
+        content: "SHAcoin";
     }
 }

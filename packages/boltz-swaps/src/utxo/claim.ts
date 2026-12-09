@@ -30,7 +30,7 @@ import {
     txToId,
 } from "./transaction.ts";
 
-// SwapSha: BTC on the BLAKE2b chain, or Spamcoin ("SHA256") on the SHA-256
+// SwapSha: BTC on the BLAKE2b chain, or SHAcoin ("SHA256") on the SHA-256
 // chain.
 export type UtxoAsset = "BTC" | "SHA256";
 

@@ -93,7 +93,7 @@ const setDestination = (
 ): { destinationAsset?: string; destination?: string } => {
     const destination = getUrlParam("destination");
     if (urlParamIsSet(destination)) {
-        // SwapSha: BTC and Spamcoin addresses look alike, so an address is
+        // SwapSha: BTC and SHAcoin addresses look alike, so an address is
         // taken for the receive asset in the link when it is valid there.
         if (
             btcChains.includes(receiveAsset) &&
@@ -320,7 +320,7 @@ const CreateProvider = (props: { children: JSX.Element }) => {
     );
     const [onchainAddress, setOnchainAddress] = createSignal("");
 
-    // SwapSha: open on Spamcoin to BTC (direction A) instead of upstream's
+    // SwapSha: open on SHAcoin to BTC (direction A) instead of upstream's
     // Lightning to BTC.
     // eslint-disable-next-line solid/reactivity
     const [assetFrom, setAssetFrom] = makePersisted(createSignal(SHA256), {

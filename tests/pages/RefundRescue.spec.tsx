@@ -270,7 +270,7 @@ describe("RefundRescue", () => {
         };
         config.assets![SHA256].blockExplorerUrl = {
             id: Explorer.Esplora,
-            normal: "https://spamcoin-explorer.example",
+            normal: "https://shacoin-explorer.example",
         };
         restorableSwaps.current = [];
         waitForSwapTimeoutState.current = false;

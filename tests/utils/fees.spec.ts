@@ -2,7 +2,7 @@ import { Explorer } from "boltz-swaps/types";
 import { afterEach, beforeEach, vi } from "vitest";
 
 import { config } from "../../src/config";
-import { BTC } from "../../src/consts/Assets";
+import { BTC, SHA256 } from "../../src/consts/Assets";
 import { getFeeEstimationsFailover } from "../../src/utils/fees";
 
 const mockGetFeeEstimationsFromBoltz = vi.fn();
@@ -45,6 +45,28 @@ describe("fees", () => {
             expect(mockGetFeeEstimationsFromBoltz).toHaveBeenCalled();
             expect(mockGetFeeEstimationsFromBlockchain).not.toHaveBeenCalled();
         });
+
+        // SwapSha (D60)
+        test.each`
+            asset     | providerFee | expectedFee
+            ${BTC}    | ${1.1}      | ${2}
+            ${SHA256} | ${1}        | ${2}
+            ${SHA256} | ${4.4}      | ${4.4}
+        `(
+            "applies the floor to the provider's $asset estimate $providerFee",
+            async ({ asset, providerFee, expectedFee }) => {
+                mockGetFeeEstimationsFromBoltz.mockResolvedValue({
+                    [asset]: providerFee,
+                });
+
+                expect(await getFeeEstimationsFailover(asset)).toEqual(
+                    expectedFee,
+                );
+                expect(
+                    mockGetFeeEstimationsFromBlockchain,
+                ).not.toHaveBeenCalled();
+            },
+        );
 
         test("should fall back to an explorer when the provider API fails", async () => {
             mockGetFeeEstimationsFromBoltz.mockRejectedValue(

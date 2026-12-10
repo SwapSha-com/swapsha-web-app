@@ -53,10 +53,15 @@ const addFloor = (asset: string, fee: number) => {
     return fee;
 };
 
+// SwapSha (D60): the floor applies to the provider's estimate too. On Dec 9
+// the provider's node estimate gave 1.1 sat/vB while blocks took 3 and up.
 export const getFeeEstimationsFailover = async (asset: string) => {
     try {
         const feeEstimations = await getFeeEstimations();
-        return feeEstimations[asset];
+        if (typeof feeEstimations[asset] !== "number") {
+            throw new Error(`no estimate for ${asset}`);
+        }
+        return addFloor(asset, feeEstimations[asset]);
     } catch (e) {
         log.warn(
             `failed to get fee estimations via the provider API for ${asset}: ${formatError(e)}`,

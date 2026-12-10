@@ -1,6 +1,6 @@
 import type { Pairs } from "boltz-swaps/client";
 
-// SwapSha: upstream test pairs with Liquid renamed to SHAcoin (SHA256) and
+// SwapSha: upstream test pairs with Liquid renamed to Spamcoin (SHA256) and
 // the Ethereum-side pairs removed (D52). The figures are fixtures, not the
 // provider's real fees.
 

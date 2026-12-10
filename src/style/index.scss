@@ -86,8 +86,31 @@ hr.spacer {
     font-size: 0.875rem;
     font-weight: 550;
     line-height: 1;
-    text-transform: uppercase;
     margin-left: 0;
+    white-space: nowrap;
+}
+
+// SwapSha (D62): the name and its chain on one line, or the chain under the
+// name on narrow screens so the button leaves room for the amount.
+.asset-chain {
+    font-weight: 400;
+    color: var(--color-white-80);
+}
+
+@media (max-width: 488px) {
+    .asset-text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+    .asset-chain {
+        font-size: 0.75rem;
+    }
+}
+
+.swap-route {
+    margin: 0.4rem 0 0;
+    color: var(--color-white-80);
 }
 
 .asset-wrap {
@@ -1355,10 +1378,6 @@ textarea.invalid {
     line-height: 1.2;
     font-weight: 600;
     color: var(--color-text);
-}
-
-.asset-select-item .asset-select-name {
-    text-transform: uppercase;
 }
 
 .asset-select-network {

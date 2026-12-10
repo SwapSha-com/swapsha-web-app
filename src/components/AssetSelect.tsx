@@ -4,6 +4,7 @@ import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 
 import {
     getAssetDisplaySymbol,
+    getAssetName,
     getAssetNetwork,
     assets as orderedAssets,
 } from "../consts/Assets";
@@ -215,7 +216,7 @@ const SelectAsset = () => {
                                     <span class="icon" />
                                     <div class="asset-select-info">
                                         <span class="asset-select-name">
-                                            {getAssetDisplaySymbol(asset)}
+                                            {getAssetName(asset)}
                                         </span>
                                         <span class="asset-select-network">
                                             {getAssetNetwork(asset)}

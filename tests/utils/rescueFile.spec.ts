@@ -95,7 +95,7 @@ describe("rescueFile", () => {
 
         // SwapSha: one key path and one counter for both chains (D51)
         test.each([0, 1, 2])(
-            "should derive the same key for BTC and SHAcoin at index %i",
+            "should derive the same key for BTC and Spamcoin at index %i",
             (index) => {
                 const btcKey = deriveKey(rescueFile, index, BTC);
                 const spamKey = deriveKey(rescueFile, index, SHA256);

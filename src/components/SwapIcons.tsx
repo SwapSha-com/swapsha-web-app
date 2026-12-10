@@ -1,7 +1,8 @@
 import type { RestorableSwap } from "boltz-swaps/client";
 import { VsArrowSmallRight } from "solid-icons/vs";
 
-import { getAssetDisplaySymbol } from "../consts/Assets";
+import { getAssetDisplaySymbol, getAssetLabel } from "../consts/Assets";
+import { useGlobalContext } from "../context/Global";
 import "../style/asset.scss";
 import {
     type SomeSwap,
@@ -43,10 +44,30 @@ export const getRestoredSwapIconAssets = (
     };
 };
 
+export const swapRouteText = (assets: SwapIconAssets) => ({
+    send: getAssetLabel(assets.send),
+    receive: getAssetLabel(assets.receive),
+});
+
 export const SwapIcons = (props: { assets: SwapIconAssets }) => (
-    <span class="swaplist-asset">
+    <span
+        class="swaplist-asset"
+        title={`${getAssetLabel(props.assets.send)} to ${getAssetLabel(props.assets.receive)}`}
+        aria-label={`${getAssetLabel(props.assets.send)} to ${getAssetLabel(props.assets.receive)}`}>
         <SwapListAssetIcon asset={props.assets.send} />
         <VsArrowSmallRight />
         <SwapListAssetIcon asset={props.assets.receive} />
     </span>
 );
+
+// SwapSha (D62): the swap's coins in words under its ID, so a swap reads
+// "Spamcoin (SHA-256) to Bitcoin (BLAKE2b)" while it runs.
+export const SwapRoute = (props: { assets: SwapIconAssets }) => {
+    const { t } = useGlobalContext();
+
+    return (
+        <p class="swap-route" data-testid="swap-route">
+            {t("swap_route", swapRouteText(props.assets))}
+        </p>
+    );
+};

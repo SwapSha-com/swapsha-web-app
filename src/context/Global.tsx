@@ -21,7 +21,7 @@ import {
 } from "solid-js";
 
 import { config } from "../config";
-import { type AssetType, getAssetDisplaySymbol } from "../consts/Assets";
+import { type AssetType, getAssetLabel } from "../consts/Assets";
 import { Denomination } from "../consts/Enums";
 import { detectLanguage } from "../i18n/detect";
 import dict, { type DictKey } from "../i18n/i18n";
@@ -411,7 +411,8 @@ const GlobalProvider = (props: {
     ) => {
         if (typeof values?.asset === "string") {
             const raw = values.asset;
-            values = { ...values, asset: getAssetDisplaySymbol(raw) };
+            // SwapSha (D62): "a Spamcoin (SHA-256) address"
+            values = { ...values, asset: getAssetLabel(raw) };
         }
         return resolveTemplate(template, values);
     };

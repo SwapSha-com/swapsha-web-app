@@ -12,7 +12,7 @@ import {
 } from "../../src/utxo/musig.ts";
 
 // SwapSha (stage 3): BTC is on the BLAKE2b chain and signs with Knots
-// SIGHASH_UNIFIED (0x21); SHAcoin ("SHA256") keeps BIP341 SIGHASH_DEFAULT.
+// SIGHASH_UNIFIED (0x21); Spamcoin ("SHA256") keeps BIP341 SIGHASH_DEFAULT.
 const swapshaAssets = {
     BTC: { type: AssetKind.UTXO, blake2b: true },
     SHA256: { type: AssetKind.UTXO },
@@ -104,7 +104,7 @@ describe("hashForWitnessV1", () => {
         );
     });
 
-    test("SHAcoin signs the BIP341 SIGHASH_DEFAULT message", () => {
+    test("Spamcoin signs the BIP341 SIGHASH_DEFAULT message", () => {
         const tx = makeTx();
 
         expect(hashForWitnessV1("SHA256", spent, tx, 0)).toEqual(
@@ -148,7 +148,7 @@ describe("cooperativeKeyPathWitness", () => {
         expect(signature[64]).toBe(0x21);
     });
 
-    test("SHAcoin keeps the 64-byte signature", () => {
+    test("Spamcoin keeps the 64-byte signature", () => {
         expect(cooperativeKeyPathWitness("SHA256", aggregated)).toEqual([
             aggregated,
         ]);

@@ -1,8 +1,8 @@
 # SwapSha swap page
 
-The web page for [SwapSha](https://swapsha.com): swaps between BTC on the
-BLAKE2b chain and SHAcoin on the SHA-256 chain, on-chain both ways, and with BTC
-Lightning on one side.
+The web page for [SwapSha](https://swapsha.com): swaps between Spamcoin (SPM) on
+the SHA-256 chain and Bitcoin (BTC) on the BLAKE2b chain, on-chain both ways,
+and with BTC Lightning on one side.
 
 SwapSha is in development and being tested on testnet4. Do not use it with funds
 you are not prepared to lose.

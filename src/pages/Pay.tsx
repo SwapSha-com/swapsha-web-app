@@ -24,7 +24,11 @@ import BlockExplorerLink from "../components/BlockExplorerLink";
 import LoadingSpinner from "../components/LoadingSpinner";
 import RefundButton from "../components/RefundButton";
 import RefundEta from "../components/RefundEta";
-import { SwapIcons, getSwapIconAssets } from "../components/SwapIcons";
+import {
+    SwapIcons,
+    SwapRoute,
+    getSwapIconAssets,
+} from "../components/SwapIcons";
 import { hiddenInformation } from "../components/settings/PrivacyMode";
 import SettingsCog from "../components/settings/SettingsCog";
 import SettingsMenu from "../components/settings/SettingsMenu";
@@ -455,6 +459,9 @@ const Pay = () => {
                         </h2>
                         <SettingsCog />
                     </span>
+                    <Show when={swap()}>
+                        <SwapRoute assets={getSwapIconAssets(swap()!)} />
+                    </Show>
                     <Show when={!loading()} fallback={<LoadingSpinner />}>
                         <Show when={swap()?.refundTx !== undefined}>
                             <p class="swap-status">

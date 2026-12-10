@@ -1,7 +1,7 @@
 import { Show } from "solid-js";
 
 import { useGlobalContext } from "../context/Global";
-import { type SwapIconAssets, SwapIcons } from "./SwapIcons";
+import { type SwapIconAssets, SwapIcons, SwapRoute } from "./SwapIcons";
 import { hiddenInformation } from "./settings/PrivacyMode";
 import SettingsCog from "./settings/SettingsCog";
 
@@ -25,6 +25,9 @@ const SwapHeader = (props: {
                 </h2>
                 <SettingsCog />
             </span>
+            <Show when={props.assets}>
+                {(assets) => <SwapRoute assets={assets()} />}
+            </Show>
             <Show when={props.status}>
                 <p class="swap-status">
                     {t("status")}: <span class="btn-small">{props.status}</span>

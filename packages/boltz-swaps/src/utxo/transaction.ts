@@ -60,7 +60,7 @@ export const getTransaction = () => ({
 });
 
 // Claims and refunds are signed with the chain's sighash mode: unified (0x21)
-// for BTC on the BLAKE2b chain, legacy for SHAcoin.
+// for BTC on the BLAKE2b chain, legacy for Spamcoin.
 export const getConstructClaimTransaction =
     (asset: string) =>
     (

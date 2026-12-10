@@ -111,9 +111,11 @@ describe("denomination utils", () => {
     });
 
     test.each`
-        denomination        | input  | expected
-        ${Denomination.Sat} | ${BTC} | ${"sats"}
-        ${Denomination.Btc} | ${BTC} | ${BTC}
+        denomination        | input     | expected
+        ${Denomination.Sat} | ${BTC}    | ${"sats"}
+        ${Denomination.Btc} | ${BTC}    | ${BTC}
+        ${Denomination.Sat} | ${SHA256} | ${"sats"}
+        ${Denomination.Btc} | ${SHA256} | ${"SPM"}
     `("should format denomination", ({ denomination, input, expected }) => {
         expect(formatDenomination(denomination, input)).toEqual(expected);
     });

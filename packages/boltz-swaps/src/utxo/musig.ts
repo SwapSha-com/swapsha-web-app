@@ -34,7 +34,7 @@ export const tweakMusig = (
 // The message both parties sign with MuSig2 for a cooperative key-path spend
 // of input `index`. SwapSha (stage 3): BTC on the BLAKE2b chain uses Knots
 // SIGHASH_UNIFIED (0x21), as the provider does, so the spend cannot be
-// replayed on the SHA-256 chain; SHAcoin keeps BIP341 SIGHASH_DEFAULT.
+// replayed on the SHA-256 chain; Spamcoin keeps BIP341 SIGHASH_DEFAULT.
 export const hashForWitnessV1 = (
     asset: string,
     inputs: SpentOutput[],

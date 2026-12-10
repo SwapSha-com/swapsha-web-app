@@ -40,6 +40,7 @@ const dict = {
             "You successfully received {{ amount }} {{ denomination }}!",
         timeout_eta: "Timeout ETA",
         pay_invoice: "Swap: {{ id }}",
+        swap_route: "{{ send }} to {{ receive }}",
         pay_swap_404: "Swap not found!",
         pay_timeout_blockheight: "Timeout Block Height ({{ network }})",
         send_to: "Send {{ amount }} {{ denomination }} to",

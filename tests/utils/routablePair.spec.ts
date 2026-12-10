@@ -5,8 +5,8 @@ import { Side } from "../../src/consts/Enums";
 import Pair from "../../src/utils/Pair";
 import { findRoutablePair } from "../../src/utils/routablePair";
 
-// The pairs the provider's API served on Dec 7, 2026 (D28: SHAcoin and BTC
-// both ways on-chain, SHAcoin to BTC Lightning, BTC Lightning to SHAcoin).
+// The pairs the provider's API served on Dec 7, 2026 (D28: Spamcoin and BTC
+// both ways on-chain, Spamcoin to BTC Lightning, BTC Lightning to Spamcoin).
 const chainPair = {
     hash: "92e7876503a1e25c93ebbf97bb1bbc6e56b8bed3dc2c9ba89b81f9b8d47fd149",
     rate: 1,

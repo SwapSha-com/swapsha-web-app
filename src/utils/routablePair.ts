@@ -3,8 +3,8 @@ import type { Pairs } from "boltz-swaps/client";
 import { Side } from "../consts/Enums";
 import Pair from "./Pair";
 
-// SwapSha (D28): the provider offers SHAcoin and BTC both ways on-chain,
-// SHAcoin to BTC Lightning (type 1) and BTC Lightning to SHAcoin (type 2).
+// SwapSha (D28): the provider offers Spamcoin and BTC both ways on-chain,
+// Spamcoin to BTC Lightning (type 1) and BTC Lightning to Spamcoin (type 2).
 // When picking an asset leaves a pair the provider does not offer, such as
 // BTC Lightning to BTC on-chain, the other side moves to the first asset, in
 // display order, that makes a pair it does offer. With no pairs loaded, or no

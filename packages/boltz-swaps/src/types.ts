@@ -15,7 +15,7 @@ export type FetchOptions = {
 };
 
 // SwapSha: "BTC" is the BLAKE2b chain and "SHA256" the SHA-256 chain (shown
-// to users as SHAcoin, D61).
+// to users as Spamcoin, D61).
 export type AssetType = "LN" | "BTC" | "SHA256";
 
 export type RefundableAssetType = "BTC" | "SHA256";

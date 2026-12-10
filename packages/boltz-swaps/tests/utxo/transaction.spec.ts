@@ -181,7 +181,7 @@ describe("utxo/transaction", () => {
             expect(fields.finalScriptWitness[0][64]).toBe(0x21);
         });
 
-        test("SHAcoin finalizes the input with the 64-byte signature", () => {
+        test("Spamcoin finalizes the input with the 64-byte signature", () => {
             const updateInput = vi.fn();
 
             setCooperativeWitness(

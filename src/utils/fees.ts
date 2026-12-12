@@ -86,6 +86,7 @@ export const getFeeEstimationsFailover = async (asset: string) => {
     } catch (e) {
         throw new Error(
             `could not get a fee rate for ${asset}: ${formatError(e)}`,
+            { cause: e },
         );
     }
 };

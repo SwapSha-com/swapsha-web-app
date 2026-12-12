@@ -986,6 +986,21 @@ textarea.invalid {
     width: 28px;
 }
 
+// SwapSha D64: the whole-coin side of the small-screen switch when the coin
+// sent has no glyph of its own (Spamcoin shows "SPM")
+.denomination .denomination-ticker {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 28px;
+    height: 28px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--color-text);
+    cursor: pointer;
+}
+
 .asset-fallback {
     margin-left: 0.25em;
 }

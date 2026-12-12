@@ -1,12 +1,27 @@
+import { Show } from "solid-js";
+
 import btcSvg from "../../assets/btc.svg";
 import satSvg from "../../assets/sat.svg";
-import { BTC } from "../../consts/Assets";
+import { BTC, LN } from "../../consts/Assets";
 import { Denomination as Denoms } from "../../consts/Enums";
+import { useCreateContext } from "../../context/Create";
 import { useGlobalContext } from "../../context/Global";
 import { formatDenomination } from "../../utils/denomination";
 
 const Denomination = () => {
     const { denomination, setDenomination, t } = useGlobalContext();
+    const { pair } = useCreateContext();
+
+    // SwapSha D64: the whole-coin side of the switch names the coin sent,
+    // "SPM" when sending Spamcoin, "BTC" when sending Bitcoin (BLAKE2b) or
+    // over Lightning. Upstream showed "BTC" in every case.
+    const wholeCoin = () => {
+        const sent = pair().fromAsset;
+        return sent === undefined || sent === LN ? BTC : sent;
+    };
+    // The whole-coin glyph is Bitcoin's; another coin shows its ticker alone
+    const hasGlyph = () => wholeCoin() === BTC;
+    const wholeCoinLabel = () => formatDenomination(Denoms.Btc, wholeCoin());
 
     const toggleDenomination = () => {
         setDenomination(
@@ -20,8 +35,10 @@ const Denomination = () => {
                 data-testid="btc-denomination-button"
                 class={denomination() == Denoms.Btc ? "active" : ""}
                 onClick={() => setDenomination(Denoms.Btc)}>
-                <span class="denominator" data-denominator={Denoms.Btc} />
-                {formatDenomination(Denoms.Btc, BTC)}
+                <Show when={hasGlyph()}>
+                    <span class="denominator" data-denominator={Denoms.Btc} />
+                </Show>
+                {wholeCoinLabel()}
             </button>
             <button
                 data-testid="sats-denomination-button"
@@ -38,11 +55,25 @@ const Denomination = () => {
             class="denomination-mobile denomination toggle"
             title={t("denomination_tooltip")}
             onClick={toggleDenomination}>
-            <img
-                src={btcSvg}
-                class={denomination() == Denoms.Btc ? "active" : ""}
-                alt="denominator"
-            />
+            <Show
+                when={hasGlyph()}
+                fallback={
+                    <span
+                        data-testid="whole-coin-ticker"
+                        class={
+                            denomination() == Denoms.Btc
+                                ? "denomination-ticker active"
+                                : "denomination-ticker"
+                        }>
+                        {wholeCoinLabel()}
+                    </span>
+                }>
+                <img
+                    src={btcSvg}
+                    class={denomination() == Denoms.Btc ? "active" : ""}
+                    alt="denominator"
+                />
+            </Show>
             <img
                 src={satSvg}
                 class={denomination() == Denoms.Sat ? "active" : ""}

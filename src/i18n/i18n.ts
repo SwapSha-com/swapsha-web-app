@@ -50,6 +50,15 @@ const dict = {
             "Pay this invoice about {{ amount }} {{ denomination }}",
         lockup_failed: "Lockup Failed!",
         failure_reason: "Failure reason",
+        failure_replay:
+            "The provider did not lock its coins. It could not prove that your payment exists on its own chain only, so the same coins might also be spendable on the other chain. Your payment is still yours: refund it below. Coins with a long history, such as some exchange withdrawals, may not be provable.",
+        failure_provider_coins:
+            "The provider did not lock its coins. It could not check its own coins at that moment. Your payment is still yours: refund it below.",
+        failure_time_limit:
+            "The provider did not lock its coins. Too little time was left before this swap's time limit when your payment was ready. Your payment is still yours: refund it below.",
+        failure_restarted:
+            "The provider restarted before it locked its coins, and it does not lock late. Your payment is still yours: refund it below.",
+        failure_no_new_quote: "No new quote",
         invoice_payment_failure: "Could not pay your lightning invoice",
         onchain_address: "Enter {{ asset }} address to receive funds",
         onchain_address_no_asset: "Enter address",
@@ -135,9 +144,6 @@ const dict = {
         error_no_quote:
             "A quote could not be obtained. Please check your connection and try again.",
         error_zero_quote: "Increase send amount",
-        zero_conf: "Zero-Conf",
-        zero_conf_tooltip:
-            "Accept transactions that are not yet confirmed in a block",
         on: "on",
         off: "off",
         invalid_pair: "Invalid pair",

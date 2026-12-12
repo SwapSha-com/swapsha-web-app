@@ -39,6 +39,10 @@ import { decodeAddress, findOutputByScript } from "../utils/compat";
 import { formatError } from "../utils/errors";
 import { getPair } from "../utils/helper";
 import { isSwapClaimable } from "../utils/rescue";
+import {
+    SwapCheckError,
+    assertProviderLockupClaimable,
+} from "../utils/swapChecks";
 import type {
     ChainSwap,
     ReverseSwap,
@@ -273,10 +277,10 @@ const PayProvider = (props: { children: JSX.Element }) => {
         ) {
             data.transaction = await getReverseTransaction(currentSwap.id);
         } else if (
+            // SwapSha B3 (D66): no claim of a chain swap while the provider's
+            // lockup is unconfirmed, so its transaction is not fetched then
             currentSwap.type === SwapType.Chain &&
-            (data.status === swapStatusSuccess.TransactionClaimed ||
-                (zeroConf() &&
-                    data.status === swapStatusPending.TransactionServerMempool)) // necessary for the autoclaim when zeroConf is toggled with a pending swap
+            data.status === swapStatusSuccess.TransactionClaimed
         ) {
             data.transaction = (
                 await getChainSwapTransactions(currentSwap.id)
@@ -324,6 +328,15 @@ const PayProvider = (props: { children: JSX.Element }) => {
                         );
                     }
 
+                    // SwapSha B3 (D66): claiming reveals the preimage, so the
+                    // provider's lockup is checked once more right before
+                    if (claimableSwap.type === SwapType.Chain) {
+                        await assertProviderLockupClaimable(
+                            claimableSwap as ChainSwap,
+                            transaction.hex,
+                        );
+                    }
+
                     const result = await claim(
                         deriveKey,
                         claimableSwap,
@@ -349,6 +362,15 @@ const PayProvider = (props: { children: JSX.Element }) => {
                     }),
                 );
             } catch (e) {
+                if (e instanceof SwapCheckError) {
+                    // Not claimed on purpose: say why, in the check's words
+                    log.warn(
+                        `Not claiming swap ${currentSwap.id}: ${e.message}`,
+                    );
+                    notify("error", e.message);
+                    return;
+                }
+
                 if (
                     typeof e === "string" &&
                     (e.includes("bad-txns-inputs-missingorspent") ||

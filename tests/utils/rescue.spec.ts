@@ -129,12 +129,13 @@ describe("rescue", () => {
                 expected: true,
             },
             {
-                name: "Chain: server mempool",
+                // SwapSha B3 (D66): never before the provider's lockup confirms
+                name: "Chain: server mempool is not claimable, even with zeroConf",
                 type: SwapType.Chain,
                 status: swapStatusPending.TransactionServerMempool,
                 includeSuccess: undefined,
                 zeroConf: true,
-                expected: true,
+                expected: false,
             },
             {
                 name: "Chain: success not included by default",

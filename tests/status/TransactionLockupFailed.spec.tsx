@@ -139,4 +139,64 @@ describe("TransactionLockupFailed", () => {
         expect(screen.queryByText(i18n.en.no_lockup_transaction)).toBeNull();
         expect(screen.queryByTestId("refundAddress")).toBeNull();
     });
+
+    // SwapSha B3 (D66): the real reason, in plain words and in the provider's
+    describe("failure reason", () => {
+        const renderFailed = (reason: string) => {
+            // eslint-disable-next-line solid/reactivity
+            const [, setStatusOverride] = createSignal<string>();
+            render(
+                () => (
+                    <>
+                        <TestComponent />
+                        <TransactionLockupFailed
+                            setStatusOverride={setStatusOverride}
+                        />
+                    </>
+                ),
+                {
+                    wrapper: contextWrapper,
+                },
+            );
+            payContext.setFailureReason(reason);
+            payContext.setSwap({
+                assetReceive: BTC,
+                version: OutputType.Taproot,
+                status: swapStatusFailed.TransactionLockupFailed,
+                type: SwapType.Chain,
+            } as SomeSwap);
+        };
+
+        test("explains a replay refusal and still shows the provider's text", async () => {
+            const reason =
+                "REPLAY_FLAGGED: user lockup abc: SHA256: history too long to check here (D63 limit: 200 transactions)";
+            renderFailed(reason);
+
+            expect(
+                (await screen.findByTestId("failure-explanation")).textContent,
+            ).toEqual(i18n.en.failure_replay);
+            expect(
+                (await screen.findByTestId("failure-reason")).textContent,
+            ).toContain(reason);
+        });
+
+        test("explains a refusal after a restart", async () => {
+            renderFailed(
+                "RESTARTED: SwapSha restarted after this payment confirmed and before it locked.",
+            );
+
+            expect(
+                (await screen.findByTestId("failure-explanation")).textContent,
+            ).toEqual(i18n.en.failure_restarted);
+        });
+
+        test("a reason without a code is shown as it is", async () => {
+            renderFailed("locked 47000 is less than expected 52000");
+
+            expect(
+                (await screen.findByTestId("failure-reason")).textContent,
+            ).toContain("locked 47000 is less than expected 52000");
+            expect(screen.queryByTestId("failure-explanation")).toBeNull();
+        });
+    });
 });

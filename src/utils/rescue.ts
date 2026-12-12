@@ -85,11 +85,11 @@ export const isSwapClaimable = ({
             return statuses.includes(status);
         }
         case SwapType.Chain: {
+            // SwapSha B3 (D66): a chain swap is claimed only once the
+            // provider's lockup has a confirmation, whatever `zeroConf`
+            // says. Claiming reveals the preimage, and an unconfirmed
+            // lockup can still be taken back.
             const statuses = [swapStatusPending.TransactionServerConfirmed];
-
-            if (zeroConf) {
-                statuses.push(swapStatusPending.TransactionServerMempool);
-            }
 
             if (includeSuccess) {
                 statuses.push(swapStatusSuccess.TransactionClaimed);

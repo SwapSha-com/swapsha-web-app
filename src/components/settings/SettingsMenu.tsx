@@ -7,14 +7,12 @@ import { type JSXElement, Show, onCleanup, onMount } from "solid-js";
 import { useGlobalContext } from "../../context/Global";
 import type { DictKey } from "../../i18n/i18n";
 import "../../style/settings.scss";
-import { isMobile } from "../../utils/helper";
 import Denomination from "./Denomination";
 import Logs from "./Logs";
 import PrivacyMode from "./PrivacyMode";
 import RescueFile from "./RescueKey";
 import Separator from "./Separator";
 import Tooltip from "./Tooltip";
-import ZeroConf from "./ZeroConf";
 
 const Section = (props: {
     title: string;
@@ -120,13 +118,6 @@ const SettingsMenuContent = () => {
                             tooltipLabel={"privacy_mode_tooltip"}
                             settingElement={<PrivacyMode />}
                         />
-                        <Show when={!isMobile()}>
-                            <Entry
-                                label={"zero_conf"}
-                                tooltipLabel={"zero_conf_tooltip"}
-                                settingElement={<ZeroConf />}
-                            />
-                        </Show>
                         <Entry
                             label={"rescue_key"}
                             tooltipLabel={"download_rescue_key"}

@@ -16,6 +16,9 @@ const fetchPairs = vi.fn();
 const pairs = vi.fn();
 const claim =
     vi.fn<(...args: unknown[]) => Promise<{ id: string; claimTx: string }>>();
+// SwapSha B3 (D66): the check of the provider's lockup before a chain claim
+const assertProviderLockupClaimable =
+    vi.fn<(...args: unknown[]) => Promise<void>>();
 
 vi.mock("../../src/context/Global", () => ({
     useGlobalContext: () => ({
@@ -55,7 +58,17 @@ vi.mock("../../src/utils/compat", () => ({
     }),
 }));
 
+vi.mock("../../src/utils/swapChecks", () => {
+    class SwapCheckError extends Error {}
+    return {
+        SwapCheckError,
+        assertProviderLockupClaimable: (...args: unknown[]) =>
+            assertProviderLockupClaimable(...args),
+    };
+});
+
 const { PayProvider, usePayContext } = await import("../../src/context/Pay");
+const { SwapCheckError } = await import("../../src/utils/swapChecks");
 
 const staleSwap = {
     id: "swap-1",
@@ -107,6 +120,7 @@ describe("PayProvider claimSwap", () => {
         });
         pairs.mockReturnValue(undefined);
         claim.mockResolvedValue({ id: "swap-1", claimTx: "0xclaimed" });
+        assertProviderLockupClaimable.mockResolvedValue(undefined);
         modifySwapStorage.mockImplementation(
             (_id: string, mutator: (swap: SomeSwap) => void) => {
                 const swap = { ...freshSwap };
@@ -223,5 +237,38 @@ describe("PayProvider claimSwap", () => {
 
         expect(modifySwapStorage).toHaveBeenCalled();
         expect(acceptance).toHaveBeenCalledTimes(1);
+    });
+
+    // SwapSha B3 (D66)
+    test("checks the provider's lockup right before a chain claim", async () => {
+        getSwap.mockResolvedValue(freshSwap);
+
+        const context = renderPayContext();
+        await context.claimSwap("swap-1", claimData);
+
+        expect(assertProviderLockupClaimable).toHaveBeenCalledTimes(1);
+        expect(assertProviderLockupClaimable).toHaveBeenCalledWith(
+            freshSwap,
+            "0xlockup",
+        );
+        expect(claim).toHaveBeenCalledTimes(1);
+    });
+
+    test("does not claim, and says why, when the provider's lockup fails its check", async () => {
+        getSwap.mockResolvedValue(freshSwap);
+        assertProviderLockupClaimable.mockRejectedValue(
+            new SwapCheckError("Only 1 block(s) are left. Not claiming."),
+        );
+
+        const context = renderPayContext();
+        await context.claimSwap("swap-1", claimData);
+
+        expect(claim).not.toHaveBeenCalled();
+        expect(notify).toHaveBeenCalledWith(
+            "error",
+            "Only 1 block(s) are left. Not claiming.",
+        );
+        expect(notify).not.toHaveBeenCalledWith("success", "swap_completed");
+        expect(context.isSwapClaiming("swap-1")).toBe(false);
     });
 });

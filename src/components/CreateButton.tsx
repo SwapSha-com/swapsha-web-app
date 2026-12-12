@@ -31,6 +31,7 @@ import { getDestinationAddress, getPair } from "../utils/helper";
 import { getAssetByBip21Prefix } from "../utils/invoice";
 import { findMagicRoutingHint } from "../utils/magicRoutingHint";
 import { canSendAsset } from "../utils/selectableAsset";
+import { SwapCheckError, assertChainSwapTimeLimits } from "../utils/swapChecks";
 import {
     type ChainSwap,
     type ReverseSwap,
@@ -575,12 +576,22 @@ const CreateButton = () => {
 
             try {
                 await validateResponse(data, deriveKey);
+                // SwapSha B3 (D66): the timeouts, against limits this page
+                // holds itself, before any payment address is shown
+                if (data.type === SwapType.Chain) {
+                    await assertChainSwapTimeLimits(data as ChainSwap);
+                }
             } catch (e) {
                 const error = e instanceof Error ? e : new Error(String(e));
                 log.error(
                     `failed to create ${swapType()} swap: ${error.stack}`,
                 );
                 log.error("server response for swap creation:", data);
+                if (e instanceof SwapCheckError) {
+                    // The swap is not saved and nothing is paid: say why
+                    notify("error", e.message);
+                    return false;
+                }
                 navigate("/error");
                 return false;
             }

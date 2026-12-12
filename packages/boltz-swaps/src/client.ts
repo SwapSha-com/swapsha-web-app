@@ -380,6 +380,10 @@ export const postSubmarineClaimDetails = (
 export const getFeeEstimations = () =>
     fetcher<Record<string, number>>("/v2/chain/fees");
 
+// SwapSha B3 (D66): each chain's block height as the provider sees it
+export const getChainHeights = () =>
+    fetcher<Record<string, number>>("/v2/chain/heights");
+
 export const getNodeStats = () =>
     fetcher<{
         BTC: {

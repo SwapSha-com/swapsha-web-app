@@ -27,7 +27,6 @@ import { detectLanguage } from "../i18n/detect";
 import dict, { type DictKey } from "../i18n/i18n";
 import { type ECKeys, ECPair } from "../utils/ecpair";
 import { formatError } from "../utils/errors";
-import { isMobile } from "../utils/helper";
 import { deleteOldLogs, injectLogWriter } from "../utils/logs";
 import { migrateStorage } from "../utils/migration";
 import { stringSerializer } from "../utils/persistence";
@@ -368,13 +367,12 @@ const GlobalProvider = (props: {
         },
     );
 
-    const [zeroConf, setZeroConf] = makePersisted(
-        // eslint-disable-next-line solid/reactivity
-        createSignal<boolean>(true),
-        {
-            name: "zeroConf",
-        },
-    );
+    // SwapSha B3 (D66): the page waits for a confirmation of the provider's
+    // lockup before it claims; upstream claimed at zero confirmations by
+    // default and forced that on phones. Not stored and with no setting:
+    // chain swaps ignore it, and Lightning swaps get their own decision
+    // with step B6.
+    const [zeroConf, setZeroConf] = createSignal<boolean>(false);
 
     const [embeddedMode, setEmbeddedMode] = createSignal<boolean>(
         props.initialEmbeddedMode ?? false,
@@ -383,12 +381,6 @@ const GlobalProvider = (props: {
     const [parentOrigin, setParentOrigin] = createSignal<string | undefined>(
         props.initialParentOrigin,
     );
-
-    createEffect(() => {
-        if (isMobile()) {
-            setZeroConf(true);
-        }
-    });
 
     // i18n
     createEffect(() => {

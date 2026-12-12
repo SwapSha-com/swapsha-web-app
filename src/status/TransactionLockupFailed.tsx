@@ -30,6 +30,7 @@ import { withChainSwapQuoteLock } from "../utils/chainSwapQuote";
 import { decodeAddress, findOutputByScript } from "../utils/compat";
 import { formatAmount, formatSwapAmountForLog } from "../utils/denomination";
 import { formatError } from "../utils/errors";
+import { explainFailure } from "../utils/failureReason";
 import { isRefundableSwapType } from "../utils/rescue";
 import type { ChainSwap, SubmarineSwap } from "../utils/swapCreator";
 import SwapRefunded from "./SwapRefunded";
@@ -73,7 +74,10 @@ const TransactionLockupFailed = (props: {
     setStatusOverride: Setter<string | undefined>;
 }) => {
     const { t, fetchPairs, pairs } = useGlobalContext();
-    const { failureReason, swap, setFailureReason } = usePayContext();
+    const { failureReason, swap } = usePayContext();
+    // SwapSha B3 (D66): why a new quote could not be had. Kept apart from
+    // the swap's own failure reason, which upstream replaced with it.
+    const [quoteError, setQuoteError] = createSignal<string>("");
     const modifySwap = useModifySwap();
     const [loading, setLoading] = createSignal(false);
 
@@ -151,7 +155,7 @@ const TransactionLockupFailed = (props: {
                 `Getting new quote for swap ${swap()?.id} failed: ${formatError(e)}`,
             );
 
-            setFailureReason(formatError(e));
+            setQuoteError(formatError(e));
         }
 
         return undefined;
@@ -210,9 +214,28 @@ const TransactionLockupFailed = (props: {
                         <>
                             <Show when={swap()?.refundTx === undefined}>
                                 <h2>{t("lockup_failed")}</h2>
-                                <p>
-                                    {t("failure_reason")}: {failureReason()}
+                                <Show when={explainFailure(failureReason())}>
+                                    {(explanation) => (
+                                        <p data-testid="failure-explanation">
+                                            {t(explanation())}
+                                        </p>
+                                    )}
+                                </Show>
+                                <p data-testid="failure-reason">
+                                    {t("failure_reason")}:{" "}
+                                    {failureReason() || quoteError()}
                                 </p>
+                                <Show
+                                    when={
+                                        failureReason() !== "" &&
+                                        quoteError() !== "" &&
+                                        quoteError() !== failureReason()
+                                    }>
+                                    <p data-testid="quote-error">
+                                        {t("failure_no_new_quote")}:{" "}
+                                        {quoteError()}
+                                    </p>
+                                </Show>
                                 <hr />
                                 <Show when={isRefundableSwapType(swap())}>
                                     <RefundButton

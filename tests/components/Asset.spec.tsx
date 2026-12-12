@@ -93,7 +93,7 @@ describe("Asset", () => {
             () => (
                 <>
                     <TestComponent />
-                    <Asset side={Side.Send} signal={() => asset} />
+                    <Asset side={Side.Send} signal={() => asset as string} />
                 </>
             ),
             { wrapper: contextWrapper },

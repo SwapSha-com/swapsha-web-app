@@ -3,7 +3,10 @@ import { afterEach, beforeEach, vi } from "vitest";
 
 import { config } from "../../src/config";
 import { BTC, SHA256 } from "../../src/consts/Assets";
-import { getFeeEstimationsFailover } from "../../src/utils/fees";
+import {
+    getFeeEstimationsFailover,
+    maxProviderFee,
+} from "../../src/utils/fees";
 
 const mockGetFeeEstimationsFromBoltz = vi.fn();
 const mockGetFeeEstimationsFromBlockchain = vi.fn();
@@ -17,141 +20,128 @@ vi.mock("../../src/utils/blockchain", () => ({
         mockGetFeeEstimationsFromBlockchain(api) as unknown,
 }));
 
+// SwapSha B4 (D67): the own node's rate first, the provider's estimate only
+// where no own node is set up or it cannot say
 describe("fees", () => {
     describe("getFeeEstimationsFailover", () => {
-        // SwapSha has no block explorers configured yet (B4), so these tests
-        // give BTC one of their own.
+        // The tests run without own nodes (.env.test), so BTC gets one here;
+        // SHA256 stays without
         const configuredApis = config.assets![BTC].blockExplorerApis;
+        const ownNode = {
+            id: Explorer.Esplora,
+            normal: "https://node.example",
+        };
 
         beforeEach(() => {
-            vi.clearAllMocks();
-            config.assets![BTC].blockExplorerApis = [
-                { id: Explorer.Esplora, normal: "https://esplora.example" },
-            ];
+            mockGetFeeEstimationsFromBoltz.mockReset();
+            mockGetFeeEstimationsFromBlockchain.mockReset();
+            config.assets![BTC].blockExplorerApis = [ownNode];
         });
 
         afterEach(() => {
             config.assets![BTC].blockExplorerApis = configuredApis;
         });
 
-        test("should prefer the provider API", async () => {
-            const expected = 21.21;
-            mockGetFeeEstimationsFromBoltz.mockResolvedValue({
-                [BTC]: expected,
-            });
+        test("prefers the own node", async () => {
+            mockGetFeeEstimationsFromBlockchain.mockResolvedValue(5.55);
+            mockGetFeeEstimationsFromBoltz.mockResolvedValue({ [BTC]: 21.21 });
 
-            const feeEstimations = await getFeeEstimationsFailover(BTC);
-            expect(feeEstimations).toEqual(expected);
-            expect(mockGetFeeEstimationsFromBoltz).toHaveBeenCalled();
+            expect(await getFeeEstimationsFailover(BTC)).toEqual(5.55);
+            expect(mockGetFeeEstimationsFromBlockchain).toHaveBeenCalledWith(
+                ownNode,
+            );
+            expect(mockGetFeeEstimationsFromBoltz).not.toHaveBeenCalled();
+        });
+
+        test("applies the floor to the own node's rate", async () => {
+            mockGetFeeEstimationsFromBlockchain.mockResolvedValue(1);
+
+            expect(await getFeeEstimationsFailover(BTC)).toEqual(2);
+        });
+
+        test("uses the provider's estimate when the own node cannot say", async () => {
+            mockGetFeeEstimationsFromBlockchain.mockRejectedValue(
+                new Error("node down"),
+            );
+            mockGetFeeEstimationsFromBoltz.mockResolvedValue({ [BTC]: 4.4 });
+
+            expect(await getFeeEstimationsFailover(BTC)).toEqual(4.4);
+            expect(mockGetFeeEstimationsFromBlockchain).toHaveBeenCalledTimes(
+                1,
+            );
+            expect(mockGetFeeEstimationsFromBoltz).toHaveBeenCalledTimes(1);
+        });
+
+        test("uses the provider's estimate where no own node is set up", async () => {
+            mockGetFeeEstimationsFromBoltz.mockResolvedValue({ [SHA256]: 7 });
+
+            expect(await getFeeEstimationsFailover(SHA256)).toEqual(7);
             expect(mockGetFeeEstimationsFromBlockchain).not.toHaveBeenCalled();
         });
 
         // SwapSha (D60)
         test.each`
-            asset     | providerFee | expectedFee
-            ${BTC}    | ${1.1}      | ${2}
-            ${SHA256} | ${1}        | ${2}
-            ${SHA256} | ${4.4}      | ${4.4}
+            providerFee | expectedFee
+            ${1}        | ${2}
+            ${1.1}      | ${2}
+            ${4.4}      | ${4.4}
         `(
-            "applies the floor to the provider's $asset estimate $providerFee",
-            async ({ asset, providerFee, expectedFee }) => {
+            "applies the floor to the provider's estimate $providerFee",
+            async ({ providerFee, expectedFee }) => {
                 mockGetFeeEstimationsFromBoltz.mockResolvedValue({
-                    [asset]: providerFee,
+                    [SHA256]: providerFee as number,
                 });
 
-                expect(await getFeeEstimationsFailover(asset)).toEqual(
+                expect(await getFeeEstimationsFailover(SHA256)).toEqual(
                     expectedFee,
                 );
-                expect(
-                    mockGetFeeEstimationsFromBlockchain,
-                ).not.toHaveBeenCalled();
             },
         );
 
-        test("should fall back to an explorer when the provider API fails", async () => {
+        test("caps the provider's estimate", async () => {
+            expect(maxProviderFee).toEqual(50);
+            mockGetFeeEstimationsFromBoltz.mockResolvedValue({
+                [SHA256]: 10_000,
+            });
+
+            expect(await getFeeEstimationsFailover(SHA256)).toEqual(50);
+        });
+
+        test("skips an invalid answer and tries the next address", async () => {
+            config.assets![BTC].blockExplorerApis = [
+                { id: Explorer.Mempool, normal: "https://one.example" },
+                { id: Explorer.Esplora, normal: "https://two.example" },
+            ];
+            mockGetFeeEstimationsFromBlockchain
+                .mockResolvedValueOnce("invalid" as unknown as number)
+                .mockResolvedValueOnce(3);
+
+            expect(await getFeeEstimationsFailover(BTC)).toEqual(3);
+            expect(mockGetFeeEstimationsFromBlockchain).toHaveBeenCalledTimes(
+                2,
+            );
+            expect(mockGetFeeEstimationsFromBoltz).not.toHaveBeenCalled();
+        });
+
+        test("throws when neither the own node nor the provider gives a rate", async () => {
+            mockGetFeeEstimationsFromBlockchain.mockRejectedValue(
+                new Error("node down"),
+            );
             mockGetFeeEstimationsFromBoltz.mockRejectedValue(
-                new Error("boltz down"),
+                new Error("provider down"),
             );
 
-            const expected = 5.55;
-            mockGetFeeEstimationsFromBlockchain.mockResolvedValue(expected);
-
-            const feeEstimations = await getFeeEstimationsFailover(BTC);
-            expect(feeEstimations).toEqual(expected);
-            expect(mockGetFeeEstimationsFromBoltz).toHaveBeenCalled();
-            expect(mockGetFeeEstimationsFromBlockchain).toHaveBeenCalled();
-            expect(mockGetFeeEstimationsFromBlockchain).toHaveBeenCalledWith(
-                config.assets![BTC].blockExplorerApis![0],
+            await expect(getFeeEstimationsFailover(BTC)).rejects.toThrow(
+                /could not get a fee rate for BTC/,
             );
         });
 
-        test.each`
-            asset  | explorerFee | expectedFee
-            ${BTC} | ${1}        | ${2}
-        `(
-            "should apply floor for $asset on explorer fallback",
-            async ({ asset, explorerFee, expectedFee }) => {
-                mockGetFeeEstimationsFromBoltz.mockRejectedValue(
-                    new Error("boltz down"),
-                );
+        test("throws when the provider has no estimate for the coin", async () => {
+            mockGetFeeEstimationsFromBoltz.mockResolvedValue({ [BTC]: 3 });
 
-                mockGetFeeEstimationsFromBlockchain.mockResolvedValue(
-                    explorerFee,
-                );
-
-                const feeEstimations = await getFeeEstimationsFailover(asset);
-                expect(feeEstimations).toEqual(expectedFee);
-            },
-        );
-
-        test("should skip invalid explorer response and try next", async () => {
-            const originalApis = config.assets![BTC].blockExplorerApis!;
-            try {
-                config.assets![BTC].blockExplorerApis = [
-                    { id: Explorer.Mempool, normal: "https://mempool.example" },
-                    { id: Explorer.Esplora, normal: "https://esplora.example" },
-                ];
-
-                mockGetFeeEstimationsFromBoltz.mockRejectedValue(
-                    new Error("boltz down"),
-                );
-
-                mockGetFeeEstimationsFromBlockchain
-                    .mockResolvedValueOnce("invalid" as unknown as number)
-                    .mockResolvedValueOnce(1);
-
-                const fee = await getFeeEstimationsFailover(BTC);
-                expect(fee).toEqual(2);
-                expect(
-                    mockGetFeeEstimationsFromBlockchain,
-                ).toHaveBeenCalledTimes(2);
-            } finally {
-                config.assets![BTC].blockExplorerApis = originalApis;
-            }
-        });
-
-        test("should throw when all explorers fail", async () => {
-            const originalApis = config.assets![BTC].blockExplorerApis!;
-            try {
-                config.assets![BTC].blockExplorerApis = [
-                    { id: Explorer.Mempool, normal: "https://mempool.example" },
-                    { id: Explorer.Esplora, normal: "https://esplora.example" },
-                ];
-
-                mockGetFeeEstimationsFromBoltz.mockRejectedValue(
-                    new Error("boltz down"),
-                );
-
-                mockGetFeeEstimationsFromBlockchain
-                    .mockResolvedValueOnce("invalid" as unknown as number)
-                    .mockRejectedValueOnce(new Error("explorer error"));
-
-                await expect(getFeeEstimationsFailover(BTC)).rejects.toThrow(
-                    /could not get fallback fee estimations/i,
-                );
-            } finally {
-                config.assets![BTC].blockExplorerApis = originalApis;
-            }
+            await expect(getFeeEstimationsFailover(SHA256)).rejects.toThrow(
+                /no estimate for SHA256/,
+            );
         });
     });
 });

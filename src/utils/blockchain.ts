@@ -1,10 +1,15 @@
-import { broadcastApiTransaction } from "boltz-swaps/client";
+import type { Transaction as BtcTransaction } from "@scure/btc-signer";
+import {
+    broadcastApiTransaction,
+    getLockupTransaction,
+} from "boltz-swaps/client";
 import {
     Explorer,
     type ExplorerUrl,
     SwapType,
     type Url,
 } from "boltz-swaps/types";
+import { getTransaction } from "boltz-swaps/utxo";
 import log from "loglevel";
 
 import { chooseUrl, config } from "../config";
@@ -14,8 +19,16 @@ import {
     type blockChainsAssets,
     refundableAssets,
 } from "../consts/Assets";
+import { swapStatusSuccess } from "../consts/SwapStatus";
+import { decodeAddress, findOutputIndexesByScript } from "./compat";
 import { formatError } from "./errors";
 import { constructRequestOptions } from "./helper";
+import {
+    getOwnNodeOutput,
+    getOwnNodeTransaction,
+    hasOwnNode,
+    scanOwnNodeAddress,
+} from "./ownNodes";
 import type { ChainSwap, SubmarineSwap } from "./swapCreator";
 
 export type UTXO = {
@@ -229,6 +242,103 @@ export const broadcastTransaction = async (
     throw (results[0] as PromiseRejectedResult).reason;
 };
 
+/**
+ * SwapSha B4 (D36 item 2, D67): the user's lockup, as the install's own node
+ * sees it. The SHA-256 node is pruned and has no transaction index, so it
+ * cannot list an address's transactions; what it always knows is whether a
+ * named output is unspent. So the provider names the lockup transaction and
+ * the node judges it: the page works the ID out from the bytes it was given
+ * and asks its node whether an output of that transaction still pays the
+ * lockup address, unspent (the mempool counts: a lockup can be refunded
+ * with the provider's help before it confirms). The provider's word decides
+ * nothing: a transaction it made up is simply not on the node.
+ *
+ * When the provider does not answer at all, the node's UTXO set is scanned
+ * for the address instead: minutes on mainnet, one scan at a time, so not
+ * for a swap that has completed. When the provider answers that it knows no
+ * lockup for the swap, the page does not scan on its own: every swap that
+ * was never paid would cost a scan each time it is listed. Finding a lockup
+ * a provider denies is for the standalone tool of step B5 (D36 item 3). A
+ * second payment to the same address is likewise found by a scan only.
+ *
+ * Throws an OwnNodeError when the node cannot say; the callers then fall
+ * back to the provider's transaction for a refund attempt, which asks
+ * nobody to trust anything: a refund of a made-up lockup is just invalid.
+ */
+const getSwapUTXOsFromOwnNode = async (
+    swap: ChainSwap | SubmarineSwap,
+    address: string,
+    timeoutBlockHeight: number,
+): Promise<SwapUTXO[]> => {
+    const asset = swap.assetSend;
+    const script = decodeAddress(asset, address).script;
+
+    let lockup: { id: string; hex: string } | undefined;
+    let providerGone = false;
+    try {
+        lockup = await getLockupTransaction(swap.id, swap.type);
+    } catch (e) {
+        // The API client throws an Error when the provider did not answer,
+        // and the provider's own words when it did
+        providerGone = e instanceof Error;
+        log.debug(
+            `no lockup transaction from the provider for swap ${swap.id}: ${formatError(e)}`,
+        );
+    }
+
+    // Named by its ID alone: the bytes from the own node, if it has them
+    const named =
+        lockup === undefined
+            ? undefined
+            : lockup.hex !== ""
+              ? lockup.hex
+              : await getOwnNodeTransaction(asset, lockup.id);
+
+    if (named !== undefined) {
+        const transaction = getTransaction().fromHex(named) as BtcTransaction;
+        for (const vout of findOutputIndexesByScript(transaction, script)) {
+            const output = await getOwnNodeOutput(
+                asset,
+                transaction.id,
+                vout,
+                true,
+            );
+            if (output !== undefined) {
+                return [{ id: transaction.id, hex: named, timeoutBlockHeight }];
+            }
+        }
+        return [];
+    }
+
+    if (
+        !providerGone ||
+        (swap.status !== undefined &&
+            Object.values(swapStatusSuccess).includes(swap.status))
+    ) {
+        return [];
+    }
+
+    const found: SwapUTXO[] = [];
+    for (const utxo of await scanOwnNodeAddress(asset, address)) {
+        if (found.some((tx) => tx.id === utxo.txid)) {
+            continue;
+        }
+        const hex = await getOwnNodeTransaction(
+            asset,
+            utxo.txid,
+            utxo.status.block_height,
+        );
+        if (hex === undefined) {
+            log.warn(
+                `own node holds an output for swap ${swap.id} but not its transaction`,
+            );
+            continue;
+        }
+        found.push({ id: utxo.txid, hex, timeoutBlockHeight });
+    }
+    return found;
+};
+
 export const getSwapUTXOs = async (
     swap: ChainSwap | SubmarineSwap,
 ): Promise<SwapUTXO[]> => {
@@ -236,6 +346,16 @@ export const getSwapUTXOs = async (
         swap.type === SwapType.Chain
             ? (swap as ChainSwap).lockupDetails.lockupAddress
             : (swap as SubmarineSwap).address;
+
+    if (hasOwnNode(swap.assetSend)) {
+        return await getSwapUTXOsFromOwnNode(
+            swap,
+            address,
+            swap.type === SwapType.Chain
+                ? (swap as ChainSwap).lockupDetails.timeoutBlockHeight
+                : (swap as SubmarineSwap).timeoutBlockHeight,
+        );
+    }
 
     const utxos = await getAddressUTXOs(swap.assetSend, address);
 

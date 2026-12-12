@@ -1,6 +1,6 @@
 import { render } from "@solidjs/testing-library";
 import { SwapType } from "boltz-swaps/types";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { swapStatusPending } from "../../src/consts/SwapStatus";
 import type { PayContextType } from "../../src/context/Pay";
@@ -60,15 +60,19 @@ vi.mock("../../src/utils/compat", () => ({
 
 vi.mock("../../src/utils/swapChecks", () => {
     class SwapCheckError extends Error {}
+    class SwapCheckWait extends SwapCheckError {}
     return {
         SwapCheckError,
+        SwapCheckWait,
         assertProviderLockupClaimable: (...args: unknown[]) =>
             assertProviderLockupClaimable(...args),
     };
 });
 
-const { PayProvider, usePayContext } = await import("../../src/context/Pay");
-const { SwapCheckError } = await import("../../src/utils/swapChecks");
+const { PayProvider, usePayContext, claimRetryMs } =
+    await import("../../src/context/Pay");
+const { SwapCheckError, SwapCheckWait } =
+    await import("../../src/utils/swapChecks");
 
 const staleSwap = {
     id: "swap-1",
@@ -270,5 +274,90 @@ describe("PayProvider claimSwap", () => {
         );
         expect(notify).not.toHaveBeenCalledWith("success", "swap_completed");
         expect(context.isSwapClaiming("swap-1")).toBe(false);
+    });
+    // SwapSha B4 (D67): stop and wait
+    describe("a claim that cannot pass its checks yet", () => {
+        const notYet =
+            "Your Bitcoin (BLAKE2b) node does not show the provider's lockup in a block yet. The page claims as soon as it does.";
+
+        beforeEach(() => {
+            vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        test("waits, says why once, and claims when the check passes", async () => {
+            getSwap.mockResolvedValue(freshSwap);
+            assertProviderLockupClaimable
+                .mockRejectedValueOnce(new SwapCheckWait(notYet))
+                .mockRejectedValueOnce(new SwapCheckWait(notYet));
+
+            const context = renderPayContext();
+            await context.claimSwap("swap-1", claimData);
+
+            expect(claim).not.toHaveBeenCalled();
+            expect(notify).toHaveBeenCalledTimes(1);
+            expect(notify).toHaveBeenCalledWith("error", notYet);
+            expect(context.isSwapClaiming("swap-1")).toBe(false);
+
+            // the second try fails the same way: no second notice
+            expect(vi.getTimerCount()).toEqual(1);
+            await vi.advanceTimersByTimeAsync(claimRetryMs);
+            await vi.waitFor(() =>
+                expect(assertProviderLockupClaimable).toHaveBeenCalledTimes(2),
+            );
+            // and the next try is set up
+            await vi.waitFor(() => expect(vi.getTimerCount()).toEqual(1));
+            expect(claim).not.toHaveBeenCalled();
+            expect(notify).toHaveBeenCalledTimes(1);
+
+            // the third passes
+            await vi.advanceTimersByTimeAsync(claimRetryMs);
+            await vi.waitFor(() => expect(claim).toHaveBeenCalledTimes(1));
+            expect(assertProviderLockupClaimable).toHaveBeenCalledTimes(3);
+            await vi.waitFor(() =>
+                expect(notify).toHaveBeenCalledWith(
+                    "success",
+                    "swap_completed",
+                ),
+            );
+        });
+
+        test("does not try again before the wait is over", async () => {
+            getSwap.mockResolvedValue(freshSwap);
+            assertProviderLockupClaimable.mockRejectedValueOnce(
+                new SwapCheckWait(notYet),
+            );
+
+            const context = renderPayContext();
+            await context.claimSwap("swap-1", claimData);
+
+            await vi.advanceTimersByTimeAsync(claimRetryMs - 1);
+            expect(assertProviderLockupClaimable).toHaveBeenCalledTimes(1);
+            expect(claim).not.toHaveBeenCalled();
+        });
+
+        test("stops trying once the swap has moved on", async () => {
+            getSwap.mockResolvedValue(freshSwap);
+            assertProviderLockupClaimable.mockRejectedValue(
+                new SwapCheckWait(notYet),
+            );
+
+            const context = renderPayContext();
+            await context.claimSwap("swap-1", claimData);
+            expect(assertProviderLockupClaimable).toHaveBeenCalledTimes(1);
+
+            getSwap.mockResolvedValue({
+                ...freshSwap,
+                status: "swap.expired",
+            } as ChainSwap);
+            await vi.advanceTimersByTimeAsync(claimRetryMs);
+            await vi.advanceTimersByTimeAsync(claimRetryMs);
+
+            expect(assertProviderLockupClaimable).toHaveBeenCalledTimes(1);
+            expect(claim).not.toHaveBeenCalled();
+        });
     });
 });

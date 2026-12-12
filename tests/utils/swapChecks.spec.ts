@@ -1,14 +1,55 @@
+import type * as BoltzClientModule from "boltz-swaps/client";
+import { Explorer } from "boltz-swaps/types";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
+import { config } from "../../src/config";
 import { BTC, SHA256 } from "../../src/consts/Assets";
+import type * as OwnNodesModule from "../../src/utils/ownNodes";
+import { OwnNodeError } from "../../src/utils/ownNodes";
 import {
     SwapCheckError,
+    SwapCheckWait,
+    assertChainSwapTimeLimits,
+    assertProviderLockupClaimable,
     chainSwapTimeLimits,
     checkChainSwapTimeLimits,
     maxRefundWaitHours,
     minBlocksLeftToClaim,
     minClaimWindowMinutes,
+    ownNodeLockupProblem,
     paceMinutesPerBlock,
     providerLockupProblem,
 } from "../../src/utils/swapChecks";
+import type { ChainSwap } from "../../src/utils/swapCreator";
+
+const { ownHeight, ownOutput, providerHeights } = vi.hoisted(() => ({
+    ownHeight: vi.fn<(asset: string) => Promise<number>>(),
+    ownOutput: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+    providerHeights: vi.fn<() => Promise<Record<string, number>>>(),
+}));
+
+// SwapSha B4 (D67): the own nodes and the provider's heights are stood in
+// for; everything else of both modules is the real thing
+vi.mock("../../src/utils/ownNodes", async () => {
+    const actual = await vi.importActual<typeof OwnNodesModule>(
+        "../../src/utils/ownNodes",
+    );
+    return {
+        ...actual,
+        getOwnNodeHeight: ownHeight,
+        getOwnNodeOutput: ownOutput,
+    };
+});
+
+vi.mock("../../packages/boltz-swaps/src/client.ts", async () => {
+    const actual = await vi.importActual<typeof BoltzClientModule>(
+        "../../packages/boltz-swaps/src/client.ts",
+    );
+    return {
+        ...actual,
+        getChainHeights: providerHeights,
+    };
+});
 
 // SwapSha B3 (D66): the limits the page holds itself
 
@@ -174,6 +215,283 @@ describe("swapChecks (D66)", () => {
             expect(
                 providerLockupProblem({ ...ok, promisedAmount: 0 }),
             ).toBeUndefined();
+        });
+    });
+    // SwapSha B4 (D36 item 2, D67)
+    describe("with the install's own nodes", () => {
+        const configured = {
+            [BTC]: config.assets![BTC].blockExplorerApis,
+            [SHA256]: config.assets![SHA256].blockExplorerApis,
+        };
+        const network = config.network;
+        const ownNode = (asset: string) => [
+            {
+                id: Explorer.Esplora,
+                normal: `https://start9.example/chain/${asset}`,
+            },
+        ];
+        const notInSync =
+            "Your SHA-256 node is not in sync: it is 10 blocks behind.";
+
+        beforeEach(() => {
+            ownHeight.mockReset();
+            ownOutput.mockReset();
+            providerHeights.mockReset();
+            config.assets![BTC].blockExplorerApis = ownNode(BTC);
+            config.assets![SHA256].blockExplorerApis = ownNode(SHA256);
+        });
+
+        afterEach(() => {
+            config.assets![BTC].blockExplorerApis = configured[BTC];
+            config.assets![SHA256].blockExplorerApis = configured[SHA256];
+            config.network = network;
+        });
+
+        describe("time limits before paying", () => {
+            const swap = spamcoinToBtc() as unknown as ChainSwap;
+
+            beforeEach(() => {
+                // the limits are enforced on mainnet only
+                config.network = "mainnet";
+            });
+
+            test("takes both heights from the own nodes, none from the provider", async () => {
+                ownHeight.mockImplementation((asset) =>
+                    Promise.resolve(heights[asset as keyof typeof heights]),
+                );
+
+                await expect(
+                    assertChainSwapTimeLimits(swap),
+                ).resolves.toBeUndefined();
+                expect(ownHeight).toHaveBeenCalledWith(SHA256);
+                expect(ownHeight).toHaveBeenCalledWith(BTC);
+                expect(providerHeights).not.toHaveBeenCalled();
+            });
+
+            test("judges the limits by the own nodes' heights", async () => {
+                // 11 blocks further on the BTC node: 1 block left to claim
+                ownHeight.mockImplementation((asset) =>
+                    Promise.resolve(
+                        heights[asset as keyof typeof heights] +
+                            (asset === BTC ? 11 : 0),
+                    ),
+                );
+
+                await expect(assertChainSwapTimeLimits(swap)).rejects.toThrow(
+                    /would leave 1 Bitcoin \(BLAKE2b\) blocks to claim/,
+                );
+            });
+
+            test("stops and waits when a node is not in sync", async () => {
+                ownHeight.mockImplementation((asset) =>
+                    asset === SHA256
+                        ? Promise.reject(new OwnNodeError(notInSync, 503))
+                        : Promise.resolve(heights[BTC]),
+                );
+
+                const error = await assertChainSwapTimeLimits(swap).catch(
+                    (e: unknown) => e,
+                );
+                expect(error).toBeInstanceOf(SwapCheckWait);
+                expect((error as Error).message).toEqual(
+                    `${notInSync} No new swap is started until both of your nodes answer and are in sync.`,
+                );
+                expect(providerHeights).not.toHaveBeenCalled();
+            });
+
+            test("asks the provider only where no own nodes are set up", async () => {
+                config.assets![SHA256].blockExplorerApis = undefined;
+                providerHeights.mockResolvedValue(heights);
+
+                await expect(
+                    assertChainSwapTimeLimits(swap),
+                ).resolves.toBeUndefined();
+                expect(providerHeights).toHaveBeenCalledTimes(1);
+                expect(ownHeight).not.toHaveBeenCalled();
+            });
+        });
+
+        describe("the provider's lockup on the own node", () => {
+            const script = "0014751e76e8199196d454941c45d1b3a323f1433bd6";
+            const ok = {
+                asset: BTC,
+                output: {
+                    value: 49_445,
+                    scriptPubKey: script,
+                    confirmations: 1,
+                },
+                script,
+                promisedAmount: 49_445,
+            };
+
+            test("claimable: in a block, paying the address in full", () => {
+                expect(ownNodeLockupProblem(ok)).toBeUndefined();
+                expect(
+                    ownNodeLockupProblem({
+                        ...ok,
+                        output: {
+                            ...ok.output,
+                            value: 50_000,
+                            confirmations: 3,
+                            scriptPubKey: script.toUpperCase(),
+                        },
+                    }),
+                ).toBeUndefined();
+                expect(
+                    ownNodeLockupProblem({ ...ok, promisedAmount: 0 }),
+                ).toBeUndefined();
+            });
+
+            test("waits while the node does not show it in a block", () => {
+                for (const output of [
+                    undefined,
+                    { ...ok.output, confirmations: 0 },
+                ]) {
+                    const problem = ownNodeLockupProblem({ ...ok, output });
+                    expect(problem?.kind).toEqual("wait");
+                    expect(problem?.message).toContain(
+                        "Your Bitcoin (BLAKE2b) node does not show the provider's lockup in a block yet",
+                    );
+                }
+            });
+
+            test("refuses when the node shows another script or less than promised", () => {
+                const otherScript = ownNodeLockupProblem({
+                    ...ok,
+                    output: { ...ok.output, scriptPubKey: "5120aa" },
+                });
+                expect(otherScript?.kind).toEqual("refuse");
+                expect(otherScript?.message).toContain(
+                    "does not pay this swap's address",
+                );
+
+                const less = ownNodeLockupProblem({
+                    ...ok,
+                    output: { ...ok.output, value: 49_000 },
+                });
+                expect(less?.kind).toEqual("refuse");
+                expect(less?.message).toContain(
+                    "holds 49000 sats, less than the 49445 it promised",
+                );
+            });
+        });
+
+        describe("before the page claims", () => {
+            // A transaction with two outputs, the second paying 49,445 sats
+            // to the lockup address below (made with @scure/btc-signer for
+            // regtest, the network the tests run on)
+            const lockupAddress =
+                "bcrt1qw508d6qejxtdg4y5r3zarvary0c5xw7kygt080";
+            const lockupScript = "0014751e76e8199196d454941c45d1b3a323f1433bd6";
+            const lockupTx =
+                "020000000111111111111111111111111111111111111111111111111111111111111111110000000000ffffffff02e803000000000000225120da4710964f7852695de2da025290e24af6d8c281de5a0b902b7135fd9fd74d2125c1000000000000160014751e76e8199196d454941c45d1b3a323f1433bd600000000";
+            const lockupTxId =
+                "2c709e81423432165a0e094feb9d7854e208d378e476898546f43eae87d938ed";
+
+            const swap = {
+                id: "swap-1",
+                assetSend: SHA256,
+                assetReceive: BTC,
+                claimDetails: {
+                    lockupAddress,
+                    amount: 49_445,
+                    timeoutBlockHeight: heights[BTC] + 12,
+                },
+            } as unknown as ChainSwap;
+            const onNode = {
+                txid: lockupTxId,
+                vout: 1,
+                value: 49_445,
+                scriptPubKey: lockupScript,
+                confirmations: 1,
+                height: heights[BTC],
+            };
+
+            beforeEach(() => {
+                ownHeight.mockResolvedValue(heights[BTC]);
+                ownOutput.mockResolvedValue(onNode);
+            });
+
+            test("claims once the own node shows the lockup in a block", async () => {
+                await expect(
+                    assertProviderLockupClaimable(swap, lockupTx),
+                ).resolves.toBeUndefined();
+
+                // confirmed outputs only, under the ID worked out from the bytes
+                expect(ownOutput).toHaveBeenCalledTimes(1);
+                expect(ownOutput).toHaveBeenCalledWith(BTC, lockupTxId, 1);
+                expect(ownHeight).toHaveBeenCalledWith(BTC);
+                expect(providerHeights).not.toHaveBeenCalled();
+            });
+
+            test("waits while the own node does not show it in a block", async () => {
+                ownOutput.mockResolvedValue(undefined);
+
+                const error = await assertProviderLockupClaimable(
+                    swap,
+                    lockupTx,
+                ).catch((e: unknown) => e);
+                expect(error).toBeInstanceOf(SwapCheckWait);
+                expect((error as Error).message).toContain(
+                    "does not show the provider's lockup in a block yet",
+                );
+            });
+
+            test("waits while the own node cannot say", async () => {
+                const down = "Your BTC (BLAKE2b) node is not answering.";
+                ownOutput.mockRejectedValue(new OwnNodeError(down, 502));
+                const noOutput = await assertProviderLockupClaimable(
+                    swap,
+                    lockupTx,
+                ).catch((e: unknown) => e);
+                expect(noOutput).toBeInstanceOf(SwapCheckWait);
+                expect((noOutput as Error).message).toEqual(down);
+
+                ownHeight.mockRejectedValue(new OwnNodeError(down, 502));
+                const noHeight = await assertProviderLockupClaimable(
+                    swap,
+                    lockupTx,
+                ).catch((e: unknown) => e);
+                expect(noHeight).toBeInstanceOf(SwapCheckWait);
+            });
+
+            test("refuses for good when the own node shows less than promised", async () => {
+                ownOutput.mockResolvedValue({ ...onNode, value: 40_000 });
+
+                const error = await assertProviderLockupClaimable(
+                    swap,
+                    lockupTx,
+                ).catch((e: unknown) => e);
+                expect(error).toBeInstanceOf(SwapCheckError);
+                expect(error).not.toBeInstanceOf(SwapCheckWait);
+                expect((error as Error).message).toContain(
+                    "holds 40000 sats, less than the 49445 it promised",
+                );
+            });
+
+            test("refuses for good with too few blocks left, without asking for the output", async () => {
+                ownHeight.mockResolvedValue(heights[BTC] + 11);
+
+                const error = await assertProviderLockupClaimable(
+                    swap,
+                    lockupTx,
+                ).catch((e: unknown) => e);
+                expect(error).toBeInstanceOf(SwapCheckError);
+                expect(error).not.toBeInstanceOf(SwapCheckWait);
+                expect((error as Error).message).toContain("Only 1 ");
+                expect(ownOutput).not.toHaveBeenCalled();
+            });
+
+            test("without an own node, the provider's height and no output check", async () => {
+                config.assets![BTC].blockExplorerApis = undefined;
+                providerHeights.mockResolvedValue(heights);
+
+                await expect(
+                    assertProviderLockupClaimable(swap, lockupTx),
+                ).resolves.toBeUndefined();
+                expect(ownHeight).not.toHaveBeenCalled();
+                expect(ownOutput).not.toHaveBeenCalled();
+            });
         });
     });
 });

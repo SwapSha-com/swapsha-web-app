@@ -1,3 +1,4 @@
+import { hex } from "@scure/base";
 import type { Transaction as BtcTransaction } from "@scure/btc-signer";
 import { getChainHeights } from "boltz-swaps/client";
 import { getOutputAmount, getTransaction } from "boltz-swaps/utxo";
@@ -5,7 +6,18 @@ import log from "loglevel";
 
 import { config } from "../config";
 import { BTC, SHA256, getAssetLabel } from "../consts/Assets";
-import { decodeAddress, findOutputByScript } from "./compat";
+import {
+    decodeAddress,
+    findOutputByScript,
+    findOutputIndexesByScript,
+} from "./compat";
+import {
+    OwnNodeError,
+    type OwnNodeOutput,
+    getOwnNodeHeight,
+    getOwnNodeOutput,
+    hasOwnNode,
+} from "./ownNodes";
 import type { ChainSwap } from "./swapCreator";
 
 // SwapSha B3 (blueprint D36 item 1, D66): what the page checks by itself
@@ -24,11 +36,23 @@ import type { ChainSwap } from "./swapCreator";
 //   lockup pays what was promised, and enough blocks are left before the
 //   provider can take it back.
 //
-// Block heights come from the provider's API until chain data comes from
-// the user's own nodes (D36 item 2, step B4).
+// B4 (D36 item 2, D67): block heights come from the install's own nodes,
+// and before the page claims, its own node must show the provider's lockup
+// in a block, paying this swap's address what was promised. The provider's
+// word is taken for neither. Mike's choice (Dec 12): when a node cannot be
+// reached or is not in sync, the page stops and waits (SwapCheckWait).
+// Without own nodes set up (the tests, a development build), heights come
+// from the provider's API as in B3.
 
 /** A check failed; the message is written for the user */
 export class SwapCheckError extends Error {}
+
+/**
+ * A check cannot pass yet and may later: a node is not answering or not in
+ * sync, or does not show the provider's lockup in a block. The page waits
+ * and tries again.
+ */
+export class SwapCheckWait extends SwapCheckError {}
 
 /** Minutes per block, fastest and slowest, measured on mainnet (D30, D57) */
 export const paceMinutesPerBlock: Record<
@@ -130,9 +154,17 @@ export const assertChainSwapTimeLimits = async (
     swap: ChainSwap,
 ): Promise<void> => {
     try {
-        checkChainSwapTimeLimits(swap, await fetchHeights());
+        checkChainSwapTimeLimits(
+            swap,
+            await fetchHeights([swap.assetSend, swap.assetReceive]),
+        );
     } catch (e) {
         if (enforcesTimeLimits()) {
+            if (e instanceof SwapCheckWait) {
+                throw new SwapCheckWait(
+                    `${e.message} No new swap is started until both of your nodes answer and are in sync.`,
+                );
+            }
             throw e;
         }
         log.warn(
@@ -172,31 +204,71 @@ export const providerLockupProblem = ({
 };
 
 /**
+ * B4 (D67): what the own node says about the provider's lockup output, as
+ * the page worked it out from the transaction it was given. `wait` when the
+ * node does not show it in a block yet; `refuse` when what the node shows is
+ * not what this swap was promised; undefined when the page may claim.
+ */
+export const ownNodeLockupProblem = ({
+    asset,
+    output,
+    script,
+    promisedAmount,
+}: {
+    asset: string;
+    output:
+        | Pick<OwnNodeOutput, "value" | "scriptPubKey" | "confirmations">
+        | undefined;
+    /** hex, of the swap's lockup address */
+    script: string;
+    promisedAmount: number;
+}): { kind: "wait" | "refuse"; message: string } | undefined => {
+    if (output === undefined || output.confirmations < 1) {
+        return {
+            kind: "wait",
+            message: `Your ${getAssetLabel(asset)} node does not show the provider's lockup in a block yet. The page claims as soon as it does.`,
+        };
+    }
+    if (output.scriptPubKey.toLowerCase() !== script.toLowerCase()) {
+        return {
+            kind: "refuse",
+            message: `On your ${getAssetLabel(asset)} node, the provider's lockup does not pay this swap's address. Not claiming.`,
+        };
+    }
+    if (promisedAmount > 0 && output.value < promisedAmount) {
+        return {
+            kind: "refuse",
+            message: `On your ${getAssetLabel(asset)} node, the provider's lockup holds ${output.value} sats, less than the ${promisedAmount} it promised. Not claiming.`,
+        };
+    }
+    return undefined;
+};
+
+/**
  * Before the page claims: the provider's lockup, given as the transaction
- * the claim would spend, pays what was promised with enough blocks left.
- * Throws a SwapCheckError otherwise, and when the heights cannot be read.
+ * the claim would spend, pays what was promised with enough blocks left,
+ * and (B4) the own node shows that very output in a block. Throws a
+ * SwapCheckError otherwise; a SwapCheckWait when it may pass later.
  */
 export const assertProviderLockupClaimable = async (
     swap: ChainSwap,
     lockupTxHex: string,
 ): Promise<void> => {
-    const heights = await fetchHeights();
+    const asset = swap.assetReceive;
+    const heights = await fetchHeights([asset]);
     const blocksLeft =
-        swap.claimDetails.timeoutBlockHeight -
-        heightOf(heights, swap.assetReceive);
+        swap.claimDetails.timeoutBlockHeight - heightOf(heights, asset);
 
-    const output = findOutputByScript(
-        getTransaction().fromHex(lockupTxHex) as BtcTransaction,
-        decodeAddress(swap.assetReceive, swap.claimDetails.lockupAddress)
-            .script,
-    );
+    const transaction = getTransaction().fromHex(lockupTxHex) as BtcTransaction;
+    const script = decodeAddress(asset, swap.claimDetails.lockupAddress).script;
+    const output = findOutputByScript(transaction, script);
     const lockedAmount =
         output === undefined
             ? undefined
             : await getOutputAmount(output as never);
 
     const problem = providerLockupProblem({
-        asset: swap.assetReceive,
+        asset,
         blocksLeft,
         lockedAmount,
         promisedAmount: swap.claimDetails.amount,
@@ -204,9 +276,53 @@ export const assertProviderLockupClaimable = async (
     if (problem !== undefined) {
         throw new SwapCheckError(problem);
     }
+
+    if (!hasOwnNode(asset)) {
+        return;
+    }
+
+    // The transaction's ID is worked out here from its bytes, not taken
+    // from the provider; the node is asked for confirmed outputs only
+    const [vout] = findOutputIndexesByScript(transaction, script);
+    let onNode: OwnNodeOutput | undefined;
+    try {
+        onNode = await getOwnNodeOutput(asset, transaction.id, vout);
+    } catch (e) {
+        throw e instanceof OwnNodeError ? new SwapCheckWait(e.message) : e;
+    }
+
+    const nodeProblem = ownNodeLockupProblem({
+        asset,
+        output: onNode,
+        script: hex.encode(script),
+        promisedAmount: swap.claimDetails.amount,
+    });
+    if (nodeProblem !== undefined) {
+        throw nodeProblem.kind === "wait"
+            ? new SwapCheckWait(nodeProblem.message)
+            : new SwapCheckError(nodeProblem.message);
+    }
 };
 
-const fetchHeights = async (): Promise<ChainHeights> => {
+/**
+ * The heights of the given coins' chains: from the install's own nodes
+ * (B4), or from the provider's API where no own nodes are set up.
+ */
+const fetchHeights = async (assets: string[]): Promise<ChainHeights> => {
+    const chains = Array.from(new Set(assets));
+    if (chains.every(hasOwnNode)) {
+        try {
+            const heights = await Promise.all(
+                chains.map((asset) => getOwnNodeHeight(asset)),
+            );
+            return Object.fromEntries(
+                chains.map((asset, i) => [asset, heights[i]]),
+            );
+        } catch (e) {
+            throw e instanceof OwnNodeError ? new SwapCheckWait(e.message) : e;
+        }
+    }
+
     try {
         return await getChainHeights();
     } catch (e) {

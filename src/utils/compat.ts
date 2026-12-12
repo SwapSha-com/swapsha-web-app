@@ -79,8 +79,24 @@ const findOutputByScript = (tx: BtcTransaction, targetScript: Uint8Array) => {
     return undefined;
 };
 
+// SwapSha B4: every output of the transaction that pays the script, by index
+const findOutputIndexesByScript = (
+    tx: BtcTransaction,
+    targetScript: Uint8Array,
+): number[] => {
+    const indexes: number[] = [];
+    for (let i = 0; i < tx.outputsLength; i++) {
+        const out = tx.getOutput(i);
+        if (out.script && equalBytes(out.script, targetScript)) {
+            indexes.push(i);
+        }
+    }
+    return indexes;
+};
+
 export {
     findOutputByScript,
+    findOutputIndexesByScript,
     validateAddress,
     getNetwork,
     decodeAddress,

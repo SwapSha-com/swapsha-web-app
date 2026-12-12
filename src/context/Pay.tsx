@@ -41,6 +41,7 @@ import { getPair } from "../utils/helper";
 import { isSwapClaimable } from "../utils/rescue";
 import {
     SwapCheckError,
+    SwapCheckWait,
     assertProviderLockupClaimable,
 } from "../utils/swapChecks";
 import type {
@@ -91,6 +92,9 @@ type SwapStatusTransaction = {
 // The provider sends the message to sign, SIGHASH_UNIFIED (0x21) for a BTC
 // lockup on the BLAKE2b chain, and the page adds its partial signature.
 const coopClaimableSymbols = [BTC, SHA256];
+
+/** B4 (D67): how long the page waits before it tries a held claim again */
+export const claimRetryMs = 15_000;
 
 const PayProvider = (props: { children: JSX.Element }) => {
     const {
@@ -239,6 +243,43 @@ const PayProvider = (props: { children: JSX.Element }) => {
         equals: false,
     });
     const isSwapClaiming = (swapId: string) => claimingSwaps().has(swapId);
+
+    // SwapSha B4 (D67): a claim that cannot pass its checks yet (a node not
+    // answering or not in sync, or not showing the provider's lockup in a
+    // block) is tried again, for as long as the swap stays where it is. The
+    // time limit check ends it at the latest: with too few blocks left the
+    // claim is refused for good. The reason is shown once per reason.
+    const claimRetries = new Map<string, ReturnType<typeof setTimeout>>();
+    const claimWaitShown = new Map<string, string>();
+    const retryClaimLater = (swapId: string, data: SwapStatus) => {
+        if (claimRetries.has(swapId)) {
+            return;
+        }
+        claimRetries.set(
+            swapId,
+            setTimeout(() => {
+                claimRetries.delete(swapId);
+                void (async () => {
+                    const latest = await getSwap(swapId);
+                    if (
+                        latest === null ||
+                        latest.claimTx !== undefined ||
+                        (latest.status !== undefined &&
+                            latest.status !== data.status)
+                    ) {
+                        claimWaitShown.delete(swapId);
+                        return;
+                    }
+                    await claimSwap(swapId, data);
+                })().catch((e) => {
+                    log.warn(
+                        `Retrying the claim of swap ${swapId} failed: ${formatError(e)}`,
+                    );
+                });
+            }, claimRetryMs),
+        );
+    };
+
     const claimSwap = async (swapId: string, data: SwapStatus) => {
         if (claimingSwaps().has(swapId)) {
             return;
@@ -354,6 +395,7 @@ const PayProvider = (props: { children: JSX.Element }) => {
                 if (res === undefined) {
                     return;
                 }
+                claimWaitShown.delete(swapId);
 
                 notify(
                     "success",
@@ -362,6 +404,19 @@ const PayProvider = (props: { children: JSX.Element }) => {
                     }),
                 );
             } catch (e) {
+                if (e instanceof SwapCheckWait) {
+                    // Not yet: the page waits and tries again (D67)
+                    log.info(
+                        `Waiting to claim swap ${currentSwap.id}: ${e.message}`,
+                    );
+                    if (claimWaitShown.get(swapId) !== e.message) {
+                        claimWaitShown.set(swapId, e.message);
+                        notify("error", e.message);
+                    }
+                    retryClaimLater(swapId, data);
+                    return;
+                }
+
                 if (e instanceof SwapCheckError) {
                     // Not claimed on purpose: say why, in the check's words
                     log.warn(

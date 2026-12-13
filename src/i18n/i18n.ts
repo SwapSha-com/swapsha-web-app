@@ -59,6 +59,14 @@ const dict = {
         failure_restarted:
             "The provider restarted before it locked its coins, and it does not lock late. Your payment is still yours: refund it below.",
         failure_no_new_quote: "No new quote",
+        swap_rescue_file: "Save this swap's rescue file",
+        swap_rescue_file_subline:
+            "With your rescue key, this file gets your funds back if the provider is gone.",
+        swap_rescue_file_explanation:
+            "It holds this swap's addresses and time limits. Keep it with your rescue key until the swap has completed. The payment address is shown once you have saved it.",
+        swap_rescue_file_no_key:
+            "The file holds no key, so by itself it cannot spend anything.",
+        swap_rescue_file_save: "Save rescue file",
         invoice_payment_failure: "Could not pay your lightning invoice",
         onchain_address: "Enter {{ asset }} address to receive funds",
         onchain_address_no_asset: "Enter address",

@@ -36,6 +36,9 @@ export type SwapBaseData = {
 
     // Original user input (Lightning address/LNURL/BOLT12) before resolution
     originalDestination?: string;
+
+    // SwapSha B5 (D68): the swap's rescue file was saved before paying
+    rescueFileSaved?: boolean;
 };
 
 export type SwapBase = SwapBaseData & {

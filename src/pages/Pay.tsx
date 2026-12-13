@@ -29,6 +29,7 @@ import {
     SwapRoute,
     getSwapIconAssets,
 } from "../components/SwapIcons";
+import SwapRescueFileStep from "../components/SwapRescueFileStep";
 import { hiddenInformation } from "../components/settings/PrivacyMode";
 import SettingsCog from "../components/settings/SettingsCog";
 import SettingsMenu from "../components/settings/SettingsMenu";
@@ -72,6 +73,7 @@ import {
     isRefundableSwapType,
 } from "../utils/rescue";
 import type { ChainSwap, SomeSwap, SubmarineSwap } from "../utils/swapCreator";
+import { needsSwapRescueFile } from "../utils/swapRescueFile";
 import { getUrlParam } from "../utils/urlParams";
 
 const Pay = () => {
@@ -167,6 +169,12 @@ const Pay = () => {
             !rescueFileBackupDone()
         );
     });
+
+    // SwapSha B5 (D68): after the rescue key, the swap's own rescue file,
+    // before the page shows where to pay
+    const swapRescueFileRequired = createMemo(() =>
+        needsSwapRescueFile(swap()),
+    );
 
     createResource(
         () => ({
@@ -433,13 +441,23 @@ const Pay = () => {
                 </div>
             }>
             <Show
-                when={!backupVerificationRequired()}
+                when={
+                    !backupVerificationRequired() && !swapRescueFileRequired()
+                }
                 fallback={
                     <div class="frame">
-                        <BackupFlow
-                            resetKey={params.id}
-                            initialStep={initialBackupStep}
-                        />
+                        <Show
+                            when={backupVerificationRequired()}
+                            fallback={
+                                <SwapRescueFileStep
+                                    swap={swap() as ChainSwap}
+                                />
+                            }>
+                            <BackupFlow
+                                resetKey={params.id}
+                                initialStep={initialBackupStep}
+                            />
+                        </Show>
                         <SettingsMenu />
                     </div>
                 }>

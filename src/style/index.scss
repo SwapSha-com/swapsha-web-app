@@ -341,6 +341,20 @@ hr.spacer {
     overflow-wrap: break-word;
 }
 
+/* SwapSha D69 to D74: the rate the amounts were worked out with */
+.market-rate {
+    font-size: 0.8em;
+    text-align: right;
+    overflow-wrap: break-word;
+    margin-top: 6px;
+}
+
+.market-rate-notice {
+    margin: 6px 0 0;
+    text-align: left;
+    font-weight: bold;
+}
+
 .fees-dyn,
 .icons > div {
     position: relative;

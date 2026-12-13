@@ -67,6 +67,14 @@ const dict = {
         swap_rescue_file_no_key:
             "The file holds no key, so by itself it cannot spend anything.",
         swap_rescue_file_save: "Save rescue file",
+        market_rate: "Rate: 1 BTC = {{ rate }} SPM",
+        market_rate_source: "Data: {{ source }}",
+        market_rate_operator:
+            "This rate was set by the operator. It is not the market rate.",
+        market_rate_waiting:
+            "New swaps wait for a market price. Swaps already made carry on.",
+        market_rate_paused:
+            "New swaps are paused: the market price is too old. Swaps already made carry on.",
         invoice_payment_failure: "Could not pay your lightning invoice",
         onchain_address: "Enter {{ asset }} address to receive funds",
         onchain_address_no_asset: "Enter address",

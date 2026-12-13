@@ -17,6 +17,7 @@ import AssetSelect from "../components/AssetSelect";
 import CreateButton from "../components/CreateButton";
 import Fees from "../components/Fees";
 import InvoiceInput from "../components/InvoiceInput";
+import MarketRate from "../components/MarketRate";
 import QrScan from "../components/QrScan";
 import Reverse from "../components/Reverse";
 import SwapLimits from "../components/SwapLimits";
@@ -675,6 +676,7 @@ const Create = () => {
                     </div>
                 </div>
                 <Fees />
+                <MarketRate />
                 <hr class="spacer" />
                 <Show
                     when={

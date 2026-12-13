@@ -1,10 +1,13 @@
 import { BigNumber } from "bignumber.js";
 import { SwapType } from "boltz-swaps/types";
 
+import { BTC, SHA256 } from "../../src/consts/Assets";
 import {
     calculateBoltzFeeOnSend,
     calculateReceiveAmount,
     calculateSendAmount,
+    directionRate,
+    sendLimits,
 } from "../../src/utils/calculate";
 
 describe("Calculate amounts", () => {
@@ -190,6 +193,162 @@ describe("Calculate amounts", () => {
                     swapFees.swapType,
                 ),
             ).toEqual(BigNumber(-1000));
+        });
+    });
+    // SwapSha (D19): a rate other than one for one. The expected amounts are
+    // what the provider's formula gives (send times rate, less the fee
+    // rounded up, less the miner fees, rounded down), checked against it on
+    // 180,000 random amounts when this was written.
+    describe("with a rate", () => {
+        const fee = 0.5;
+        // the provider's lockup (305) and the user's claim (111)
+        const minerFees = 416;
+
+        test.each([
+            [100_000, 0.5, 49_334],
+            [1_000_000, 0.5, 497_084],
+            [500_000, 2, 994_584],
+            [123_457, 0.3, 36_435],
+            [100, 0.5, 0],
+        ])("sending %i at rate %s gives %i", (send, rate, receive) => {
+            expect(
+                calculateReceiveAmount(
+                    BigNumber(send),
+                    fee,
+                    minerFees,
+                    SwapType.Chain,
+                    rate,
+                ).toNumber(),
+            ).toEqual(receive);
+        });
+
+        test.each([
+            [49_334, 0.5, 100_000],
+            [497_084, 0.5, 1_000_000],
+            [994_584, 2, 500_000],
+            [50_000, 0.5, 101_340],
+            [1_000_000, 2, 502_722],
+        ])("to receive %i at rate %s, send %i", (receive, rate, send) => {
+            const sendAmount = calculateSendAmount(
+                BigNumber(receive),
+                fee,
+                minerFees,
+                SwapType.Chain,
+                rate,
+            );
+            expect(sendAmount.toNumber()).toEqual(send);
+
+            // it is the least that is enough
+            const received = (amount: number) =>
+                calculateReceiveAmount(
+                    BigNumber(amount),
+                    fee,
+                    minerFees,
+                    SwapType.Chain,
+                    rate,
+                ).toNumber();
+            expect(received(send)).toBeGreaterThanOrEqual(receive);
+            expect(received(send - 1)).toBeLessThan(receive);
+        });
+
+        test("the fee is taken from what is received", () => {
+            expect(
+                calculateBoltzFeeOnSend(
+                    BigNumber(100_000),
+                    fee,
+                    minerFees,
+                    SwapType.Chain,
+                    0.5,
+                ).toNumber(),
+            ).toEqual(250);
+            expect(
+                calculateBoltzFeeOnSend(
+                    BigNumber(500_000),
+                    fee,
+                    minerFees,
+                    SwapType.Chain,
+                    2,
+                ).toNumber(),
+            ).toEqual(5_000);
+        });
+
+        test("rate 1, no rate and an impossible rate all work one for one", () => {
+            const oneForOne = 99_084;
+            for (const rate of [1, undefined, 0, -2, Number.NaN, Infinity]) {
+                expect(
+                    calculateReceiveAmount(
+                        BigNumber(100_000),
+                        fee,
+                        minerFees,
+                        SwapType.Chain,
+                        rate,
+                    ).toNumber(),
+                ).toEqual(oneForOne);
+                expect(
+                    calculateSendAmount(
+                        BigNumber(oneForOne),
+                        fee,
+                        minerFees,
+                        SwapType.Chain,
+                        rate,
+                    ).toNumber(),
+                ).toEqual(100_000);
+                expect(
+                    calculateBoltzFeeOnSend(
+                        BigNumber(100_000),
+                        fee,
+                        minerFees,
+                        SwapType.Chain,
+                        rate,
+                    ).toNumber(),
+                ).toEqual(500);
+            }
+        });
+
+        test("submarine swaps take no rate", () => {
+            const without = calculateReceiveAmount(
+                BigNumber(100_000),
+                fee,
+                minerFees,
+                SwapType.Submarine,
+            );
+            expect(
+                calculateReceiveAmount(
+                    BigNumber(100_000),
+                    fee,
+                    minerFees,
+                    SwapType.Submarine,
+                    0.5,
+                ),
+            ).toEqual(without);
+        });
+
+        test("the rate in the direction of the swap", () => {
+            // the pair's rate is SHA-256 coins per BTC, in both directions
+            expect(directionRate(0.5, BTC)).toEqual(0.5);
+            expect(directionRate(0.5, SHA256)).toEqual(2);
+            expect(directionRate(1, BTC)).toEqual(1);
+            expect(directionRate(1, SHA256)).toEqual(1);
+            for (const impossible of [undefined, 0, -2, Number.NaN, Infinity]) {
+                expect(directionRate(impossible, BTC)).toEqual(1);
+                expect(directionRate(impossible, SHA256)).toEqual(1);
+            }
+        });
+
+        test("limits are in SHA-256 sats: a BTC amount counts at the rate", () => {
+            const limits = { minimal: 50_000, maximal: 1_500_000 };
+
+            expect(sendLimits(limits, 0.5, BTC)).toEqual({
+                minimal: 100_000,
+                maximal: 3_000_000,
+            });
+            expect(sendLimits(limits, 0.5, SHA256)).toEqual(limits);
+            expect(sendLimits(limits, 1, BTC)).toEqual(limits);
+            // rounded so that the amount, times the rate, stays inside
+            expect(sendLimits(limits, 0.3, BTC)).toEqual({
+                minimal: 166_667,
+                maximal: 5_000_000,
+            });
         });
     });
 });

@@ -14,6 +14,8 @@ import {
     calculateBoltzFeeOnSend,
     calculateReceiveAmount,
     calculateSendAmount,
+    directionRate,
+    sendLimits,
 } from "./calculate";
 import { coalesceLn } from "./helper";
 
@@ -185,9 +187,28 @@ export default class Pair {
         return this.hop;
     }
 
+    // SwapSha (D19): how many coins the user receives for one coin sent,
+    // before fees. Chain swaps only; the Lightning swap types stay one for
+    // one until step B6.
+    public get rate(): number {
+        return this.hop?.type === SwapType.Chain
+            ? directionRate(this.hop.pair.rate, this.hop.from)
+            : 1;
+    }
+
     public getMinimum = (): Promise<number> => {
         if (this.hop === undefined) {
             return Promise.resolve(0);
+        }
+
+        if (this.hop.type === SwapType.Chain) {
+            return Promise.resolve(
+                sendLimits(
+                    this.hop.pair.limits,
+                    this.hop.pair.rate,
+                    this.hop.from,
+                ).minimal,
+            );
         }
 
         if (this.hop.type !== SwapType.Submarine) {
@@ -210,6 +231,16 @@ export default class Pair {
     public getMaximum = (): Promise<number> => {
         if (this.hop === undefined) {
             return Promise.resolve(0);
+        }
+
+        if (this.hop.type === SwapType.Chain) {
+            return Promise.resolve(
+                sendLimits(
+                    this.hop.pair.limits,
+                    this.hop.pair.rate,
+                    this.hop.from,
+                ).maximal,
+            );
         }
 
         if (this.hop.type !== SwapType.Submarine) {
@@ -236,6 +267,7 @@ export default class Pair {
             this.feePercentage,
             this.minerFees,
             this.hop.type,
+            this.rate,
         );
     };
 
@@ -254,6 +286,7 @@ export default class Pair {
                 this.hop.pair.fees.percentage,
                 minerFees,
                 this.hop.type,
+                this.rate,
             ),
         );
     };
@@ -272,6 +305,7 @@ export default class Pair {
                 this.hop.pair.fees.percentage,
                 minerFees,
                 this.hop.type,
+                this.rate,
             ),
         );
     };

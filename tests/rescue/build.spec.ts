@@ -1,16 +1,14 @@
-import * as child from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
+
+import { child, fs, nodePath, os, path, root } from "./node";
 
 // build-rescue.mjs makes the offline rescue page one file and refuses a page
 // that is not one, or that could ask the network for something. Run here as
 // the build runs it, on a stand-in for what vite gives.
 
-const script = path.join(process.cwd(), "build-rescue.mjs");
+const script = path.join(root, "build-rescue.mjs");
 const page = fs
-    .readFileSync(path.join(process.cwd(), "rescue.html"), "utf8")
+    .readFileSync(path.join(root, "rescue.html"), "utf8")
     .replace(
         '<script type="module" src="/src/rescue/entry.ts"></script>',
         '<script type="module" crossorigin src="./assets/rescue-1a2b3c.js"></script>',
@@ -21,7 +19,7 @@ const program =
     'const words = "fetch document open window";\nconst end = "</script>";\nconsole.log(words, end, "$&");\n';
 
 const run = (...args: string[]) => {
-    const done = child.spawnSync(process.execPath, [script, ...args], {
+    const done = child.spawnSync(nodePath, [script, ...args], {
         encoding: "utf8",
     });
     return { code: done.status, said: `${done.stdout}${done.stderr}` };

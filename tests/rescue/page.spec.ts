@@ -1,7 +1,5 @@
 import { hex } from "@scure/base";
 import { Transaction } from "@scure/btc-signer";
-import fs from "node:fs";
-import path from "node:path";
 import { beforeEach, describe, expect, test } from "vitest";
 
 import { buildRefund } from "../../src/rescue/core";
@@ -14,12 +12,13 @@ import {
     refundTimeout,
     testMnemonic,
 } from "./fixture";
+import { fs, path, root } from "./node";
 
 // The offline rescue page as a person meets it: the page's own markup, from
 // rescue.html, with the page's program mounted on it.
 
 const markup = /<main[\s\S]*<\/main>/.exec(
-    fs.readFileSync(path.join(process.cwd(), "rescue.html"), "utf8"),
+    fs.readFileSync(path.join(root, "rescue.html"), "utf8"),
 )![0];
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>

@@ -452,7 +452,7 @@ describe("offline rescue (B5 stage 2, D68)", () => {
     });
 
     describe.each(directions)("a swap from %s to %s", (from, to) => {
-        test("refunds the user's own lockup after its timeout", async () => {
+        test("refunds the user's own lockup after its timeout", () => {
             const swap = makeSwap(from, to);
             const address = swap.file.refundDetails.lockupAddress;
             const lockup = lockupTransaction(address, 18_000_000);

@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /* eslint-disable no-console */
+import { Buffer } from "node:buffer";
 import * as child from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 // SwapSha B5 stage 2 (blueprint D68): makes the offline rescue page one file
@@ -160,16 +162,22 @@ export const problems = (html) => {
     return found;
 };
 
-/** Addresses written in the script, for a person to look over */
+/**
+ * Addresses written in the script, for a person to look over
+ *
+ * @param {string} html
+ * @returns {string[]}
+ */
 export const addresses = (html) => {
     const [script] = elements(html, "script");
-    return [
-        ...new Set(
-            (script?.content ?? "").match(
-                /\b(?:https?|wss?|ftp):\/\/[^\s"'`<>)\\]+/g,
-            ) ?? [],
-        ),
-    ].sort();
+    /** @type {Set<string>} */
+    const listed = new Set();
+    for (const match of (script?.content ?? "").matchAll(
+        /\b(?:https?|wss?|ftp):\/\/[^\s"'`<>)\\]+/g,
+    )) {
+        listed.add(String(match[0]));
+    }
+    return [...listed].sort();
 };
 
 const filesIn = (folder) =>

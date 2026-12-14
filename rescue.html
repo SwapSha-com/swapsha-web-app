@@ -207,6 +207,157 @@
                 margin-top: 1.5rem;
                 font-size: 0.88rem;
             }
+            /* One step on screen at a time, moving across the page */
+            .progress {
+                display: grid;
+                grid-template-columns: repeat(6, 1fr);
+                gap: 0.4rem;
+                margin: 1.2rem 0 0.6rem;
+                padding: 0;
+                list-style: none;
+            }
+            .pill {
+                display: block;
+                width: 100%;
+                margin: 0;
+                padding: 0.45rem 0.3rem;
+                background: none;
+                color: var(--quiet);
+                border: 0;
+                border-top: 3px solid var(--edge);
+                border-radius: 0;
+                font-size: 0.82rem;
+                font-weight: 500;
+                text-align: left;
+            }
+            .pill b {
+                display: block;
+                font-size: 1.05rem;
+                font-variant-numeric: tabular-nums;
+            }
+            .pill:disabled {
+                background: none;
+                color: var(--edge);
+            }
+            .pill[data-state="done"] {
+                border-top-color: var(--good);
+                color: var(--text);
+            }
+            .pill[data-state="now"] {
+                border-top-color: var(--accent);
+                color: var(--accent);
+            }
+            .so-far {
+                min-height: 1.4rem;
+                margin: 0;
+                color: var(--quiet);
+                font-size: 0.9rem;
+                overflow-wrap: anywhere;
+            }
+            #steps {
+                overflow: hidden;
+            }
+            .step {
+                margin-top: 0.6rem;
+                animation: from-right 0.22s ease-out;
+            }
+            #steps[data-move="back"] .step {
+                animation-name: from-left;
+            }
+            @keyframes from-right {
+                from {
+                    opacity: 0;
+                    transform: translateX(2.5rem);
+                }
+            }
+            @keyframes from-left {
+                from {
+                    opacity: 0;
+                    transform: translateX(-2.5rem);
+                }
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .step {
+                    animation: none;
+                }
+            }
+            .actions {
+                display: flex;
+                gap: 0.7rem;
+                align-items: center;
+                margin-top: 1rem;
+            }
+            .actions button {
+                margin-top: 0;
+            }
+            .check {
+                display: flex;
+                gap: 0.5rem;
+                align-items: center;
+                margin: 0.5rem 0 0;
+                font-weight: 400;
+            }
+            input[type="password"] {
+                width: 100%;
+                padding: 0.55rem 0.65rem;
+                background: var(--ground);
+                color: var(--text);
+                border: 1px solid var(--edge);
+                border-radius: 8px;
+                font:
+                    0.92rem/1.45 ui-monospace,
+                    SFMono-Regular,
+                    Menlo,
+                    Consolas,
+                    monospace;
+            }
+            details {
+                margin-top: 0.6rem;
+            }
+            summary {
+                color: var(--quiet);
+                cursor: pointer;
+            }
+            .notice {
+                margin: 0 0 0.9rem;
+                padding: 0.8rem 1rem;
+                border: 2px solid var(--accent);
+                border-radius: 8px;
+                color: var(--accent);
+                font-size: 1.1rem;
+                font-weight: 700;
+                text-wrap: balance;
+            }
+            .caution {
+                color: var(--accent);
+            }
+            .address {
+                font-size: 1rem;
+                color: var(--text);
+            }
+            button.small {
+                margin-top: 0;
+                padding: 0.35rem 0.8rem;
+                font-size: 0.9rem;
+            }
+            span.status {
+                margin-left: 0.6rem;
+            }
+            #send-text {
+                margin-top: 0.9rem;
+            }
+            #copy-address {
+                margin-bottom: 0.8rem;
+            }
+            .actions span.status {
+                margin: 0;
+            }
+            @media (max-width: 34rem) {
+                .pill {
+                    padding: 0.4rem 0.1rem;
+                    font-size: 0.72rem;
+                }
+            }
             [hidden] {
                 display: none !important;
             }
@@ -215,17 +366,13 @@
     <body>
         <main id="rescue">
             <h1>SwapSha offline rescue</h1>
-            <p class="lede">
-                Gets a swap's coins out with two things you already hold: your
-                12-word rescue key and the rescue file of that swap. The
-                provider is not asked and does not have to be reachable.
-            </p>
-            <p class="lede">
-                This page is one file. It asks the network for nothing, and it
-                tells the browser to stop it if it ever tried, so it works with
-                the network switched off. It builds a signed transaction and
-                shows it to you; sending that transaction is a separate step you
-                do yourself.
+            <p id="intro" class="lede">
+                Gets a swap's coins out with your 12-word rescue key and that
+                swap's rescue file. Nobody is asked: this page is one file, it
+                works with the network switched off, and the browser is told to
+                stop it if it ever tried to send anything. It builds a signed
+                transaction and shows it to you; sending that is a separate step
+                you do yourself.
             </p>
             <p id="not-started">
                 The page's program has not started. Open this file in a current
@@ -233,193 +380,310 @@
                 file is damaged: download it again.
             </p>
 
-            <section>
-                <h2><span>1</span>Your rescue key</h2>
-                <label for="key">The 12 words</label>
-                <textarea
-                    id="key"
-                    rows="2"
-                    autocomplete="off"
-                    autocapitalize="off"
-                    autocorrect="off"
-                    spellcheck="false"></textarea>
-                <label for="key-file">or the rescue key file</label>
-                <input
-                    id="key-file"
-                    type="file"
-                    accept=".json,application/json" />
-                <p id="key-status" class="status" role="status"></p>
-            </section>
+            <ol id="progress" class="progress">
+                <li>
+                    <button type="button" class="pill" id="go-1" disabled>
+                        <b>1</b>Rescue key
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="pill" id="go-2" disabled>
+                        <b>2</b>Swap file
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="pill" id="go-3" disabled>
+                        <b>3</b>What to do
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="pill" id="go-4" disabled>
+                        <b>4</b>Lockup
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="pill" id="go-5" disabled>
+                        <b>5</b>Address
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="pill" id="go-6" disabled>
+                        <b>6</b>Result
+                    </button>
+                </li>
+            </ol>
+            <p id="so-far" class="so-far" role="status"></p>
 
-            <section>
-                <h2><span>2</span>The swap's rescue file</h2>
-                <p class="hint">
-                    The file the swap page had you save before you paid. It
-                    holds no key: by itself it can spend nothing.
-                </p>
-                <label for="swap-file">The file</label>
-                <input
-                    id="swap-file"
-                    type="file"
-                    accept=".json,application/json" />
-                <label for="swap">or its text</label>
-                <textarea
-                    id="swap"
-                    rows="3"
-                    autocomplete="off"
-                    spellcheck="false"></textarea>
-                <p id="swap-status" class="status" role="status"></p>
-                <table id="swap-summary" hidden>
-                    <tbody>
-                        <tr>
-                            <th scope="row">Swap</th>
-                            <td id="sum-id"></td>
-                        </tr>
-                        <tr>
-                            <th scope="row">Made</th>
-                            <td id="sum-made"></td>
-                        </tr>
-                        <tr>
-                            <th scope="row">You paid</th>
-                            <td id="sum-refund"></td>
-                        </tr>
-                        <tr>
-                            <th scope="row">The provider locked</th>
-                            <td id="sum-claim"></td>
-                        </tr>
-                    </tbody>
-                </table>
-                <p id="pair-status" class="status" role="status"></p>
-            </section>
-
-            <section>
-                <h2><span>3</span>What to do</h2>
-                <div class="choice">
-                    <input
-                        id="do-refund"
-                        type="radio"
-                        name="action"
-                        value="refund" />
-                    <label for="do-refund">Take my payment back</label>
-                    <p id="refund-text" class="hint">
-                        For a swap that did not complete. The transaction is
-                        good from the swap's time limit on, a block of the chain
-                        you paid on.
+            <div id="steps">
+                <section id="step-1" class="step">
+                    <h2 id="title-1" tabindex="-1">
+                        <span>1</span>Your rescue key
+                    </h2>
+                    <p class="hint">
+                        The words are not shown on screen unless you ask for it,
+                        and they never leave this page.
                     </p>
-                </div>
-                <div class="choice">
+                    <label for="key-file">The rescue key file</label>
                     <input
-                        id="do-claim"
-                        type="radio"
-                        name="action"
-                        value="claim" />
-                    <label for="do-claim"
-                        >Take the coins the swap owes me</label
-                    >
-                    <p id="claim-text" class="hint">
-                        For a swap where the provider locked its coins and you
-                        did not get them. Sending this transaction shows the
-                        swap's secret on the chain, and with it the provider can
-                        take your payment: that is the swap completing.
+                        id="key-file"
+                        type="file"
+                        accept=".json,application/json" />
+                    <label for="key">or type the 12 words</label>
+                    <input
+                        id="key"
+                        type="password"
+                        autocomplete="off"
+                        autocapitalize="off"
+                        autocorrect="off"
+                        spellcheck="false"
+                        data-1p-ignore
+                        data-lpignore="true" />
+                    <label class="check" for="key-show">
+                        <input id="key-show" type="checkbox" />
+                        Show the words while I type
+                    </label>
+                    <p id="key-status" class="status" role="status"></p>
+                    <div class="actions">
+                        <button id="next-1" type="button" disabled>
+                            Continue
+                        </button>
+                    </div>
+                </section>
+
+                <section id="step-2" class="step" hidden>
+                    <h2 id="title-2" tabindex="-1">
+                        <span>2</span>The swap's rescue file
+                    </h2>
+                    <p class="hint">
+                        The file the swap page had you save before you paid. It
+                        holds no key: by itself it can spend nothing.
                     </p>
-                </div>
-            </section>
+                    <label for="swap-file">The file</label>
+                    <input
+                        id="swap-file"
+                        type="file"
+                        accept=".json,application/json" />
+                    <details>
+                        <summary>or paste its text</summary>
+                        <label for="swap">The file's text</label>
+                        <textarea
+                            id="swap"
+                            rows="3"
+                            autocomplete="off"
+                            spellcheck="false"></textarea>
+                    </details>
+                    <p id="swap-status" class="status" role="status"></p>
+                    <table id="swap-summary" hidden>
+                        <tbody>
+                            <tr>
+                                <th scope="row">Swap</th>
+                                <td id="sum-id"></td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Made</th>
+                                <td id="sum-made"></td>
+                            </tr>
+                            <tr>
+                                <th scope="row">You paid</th>
+                                <td id="sum-refund"></td>
+                            </tr>
+                            <tr>
+                                <th scope="row">The provider locked</th>
+                                <td id="sum-claim"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p id="pair-status" class="status" role="status"></p>
+                    <div class="actions">
+                        <button id="back-2" type="button" class="plain">
+                            Back
+                        </button>
+                        <button id="next-2" type="button" disabled>
+                            Continue
+                        </button>
+                    </div>
+                </section>
 
-            <section>
-                <h2><span>4</span>The lockup transaction</h2>
-                <p id="lockup-text" class="hint">
-                    This page cannot look anything up. On a machine that is
-                    online, find the transaction that paid the swap's address
-                    and copy its raw form, a long row of digits and the letters
-                    a to f. A node gives it with
-                    <code>getrawtransaction</code> and the transaction's id; a
-                    block explorer of that chain shows it as the raw transaction
-                    or its hex.
-                </p>
-                <p id="lockup-hint" class="status"></p>
-                <label for="lockup">The raw transaction</label>
-                <textarea
-                    id="lockup"
-                    rows="4"
-                    autocomplete="off"
-                    spellcheck="false"></textarea>
-                <p id="lockup-status" class="status" role="status"></p>
-            </section>
+                <section id="step-3" class="step" hidden>
+                    <h2 id="title-3" tabindex="-1"><span>3</span>What to do</h2>
+                    <p>
+                        It depends on one thing: did the provider lock its coins
+                        for this swap? If you are not sure, look up the
+                        provider's address from step 2 on a block explorer of
+                        its chain. Coins there mean it did.
+                    </p>
+                    <div class="choice">
+                        <input
+                            id="do-claim"
+                            type="radio"
+                            name="action"
+                            value="claim" />
+                        <label for="do-claim">
+                            The provider locked its coins: take them
+                        </label>
+                        <p id="claim-text" class="hint">
+                            Takes the coins the swap owes you. Sending this
+                            transaction shows the swap's secret on the chain,
+                            and with it the provider can take your payment: that
+                            is the swap completing.
+                        </p>
+                    </div>
+                    <div class="choice">
+                        <input
+                            id="do-refund"
+                            type="radio"
+                            name="action"
+                            value="refund" />
+                        <label for="do-refund">
+                            The provider did not lock: take my payment back
+                        </label>
+                        <p id="refund-text" class="hint">
+                            For a swap that did not complete. The transaction is
+                            good only from the swap's time limit on, a block of
+                            the chain you paid on.
+                        </p>
+                    </div>
+                    <div class="actions">
+                        <button id="back-3" type="button" class="plain">
+                            Back
+                        </button>
+                        <button id="next-3" type="button" disabled>
+                            Continue
+                        </button>
+                    </div>
+                </section>
 
-            <section>
-                <h2><span>5</span>Where the coins go</h2>
-                <label for="address" id="address-label"
-                    >An address of your own wallet</label
-                >
-                <input
-                    id="address"
-                    type="text"
-                    autocomplete="off"
-                    autocapitalize="off"
-                    spellcheck="false" />
-                <p id="address-hint" class="hint"></p>
-                <label for="fee">Fee rate, in sat/vB</label>
-                <input
-                    id="fee"
-                    type="number"
-                    min="1"
-                    max="1000"
-                    step="1"
-                    value="2" />
-                <p class="hint">
-                    What the chain's miners ask for at the moment. Too low and
-                    the transaction waits; the page takes 1 to 1000.
-                </p>
-                <button id="build" type="button" disabled>
-                    Build the transaction
-                </button>
-                <p id="build-status" class="status" role="status"></p>
-            </section>
+                <section id="step-4" class="step" hidden>
+                    <h2 id="title-4" tabindex="-1">
+                        <span>4</span>The lockup transaction
+                    </h2>
+                    <p id="lockup-hint"></p>
+                    <p><code id="lockup-address" class="address"></code></p>
+                    <button id="copy-address" type="button" class="plain small">
+                        Copy the address
+                    </button>
+                    <span
+                        id="copy-address-status"
+                        class="status"
+                        role="status"></span>
+                    <p class="hint">
+                        This page cannot look anything up, so this part is done
+                        on a machine that is online. On a block explorer of that
+                        chain, search for the address, open the transaction and
+                        copy its "Transaction hex": a long row of digits and the
+                        letters a to f. A node gives the same with
+                        <code>getrawtransaction</code>.
+                    </p>
+                    <label for="lockup">The raw transaction</label>
+                    <textarea
+                        id="lockup"
+                        rows="4"
+                        autocomplete="off"
+                        spellcheck="false"></textarea>
+                    <p id="lockup-status" class="status" role="status"></p>
+                    <div class="actions">
+                        <button id="back-4" type="button" class="plain">
+                            Back
+                        </button>
+                        <button id="next-4" type="button" disabled>
+                            Continue
+                        </button>
+                    </div>
+                </section>
 
-            <section id="result" hidden>
-                <h2><span>6</span>The signed transaction</h2>
-                <table>
-                    <tbody>
-                        <tr>
-                            <th scope="row">Chain</th>
-                            <td id="res-chain"></td>
-                        </tr>
-                        <tr>
-                            <th scope="row">In the lockup</th>
-                            <td id="res-in"></td>
-                        </tr>
-                        <tr>
-                            <th scope="row">Fee</th>
-                            <td id="res-fee"></td>
-                        </tr>
-                        <tr>
-                            <th scope="row">Arrives at your address</th>
-                            <td id="res-out"></td>
-                        </tr>
-                        <tr>
-                            <th scope="row">Transaction id</th>
-                            <td id="res-id"></td>
-                        </tr>
-                    </tbody>
-                </table>
-                <label for="tx">The transaction</label>
-                <textarea
-                    id="tx"
-                    rows="6"
-                    readonly
-                    spellcheck="false"></textarea>
-                <button id="copy" type="button">Copy the transaction</button>
-                <p id="copy-status" class="status" role="status"></p>
-                <p id="send-text"></p>
-                <p class="hint">
-                    The transaction holds no key and pays only the address
-                    above. It may be copied to another machine as it is.
-                </p>
-            </section>
+                <section id="step-5" class="step" hidden>
+                    <h2 id="title-5" tabindex="-1">
+                        <span>5</span>Where the coins go
+                    </h2>
+                    <label for="address" id="address-label">
+                        An address of your own wallet
+                    </label>
+                    <input
+                        id="address"
+                        type="text"
+                        autocomplete="off"
+                        autocapitalize="off"
+                        spellcheck="false" />
+                    <p id="address-chain" class="hint caution"></p>
+                    <p id="address-hint" class="hint"></p>
+                    <label for="fee">Fee rate, in sat/vB</label>
+                    <input
+                        id="fee"
+                        type="number"
+                        min="1"
+                        max="1000"
+                        step="1"
+                        value="2" />
+                    <p class="hint">
+                        What the chain's miners ask for at the moment; a block
+                        explorer shows it. Too low and the transaction waits.
+                        The page takes 1 to 1000.
+                    </p>
+                    <p id="build-status" class="status" role="status"></p>
+                    <div class="actions">
+                        <button id="back-5" type="button" class="plain">
+                            Back
+                        </button>
+                        <button id="build" type="button" disabled>
+                            Build the transaction
+                        </button>
+                    </div>
+                </section>
+
+                <section id="step-6" class="step" hidden>
+                    <h2 id="title-6" tabindex="-1">
+                        <span>6</span>The signed transaction
+                    </h2>
+                    <p id="timing" class="notice"></p>
+                    <table>
+                        <tbody>
+                            <tr>
+                                <th scope="row">Chain</th>
+                                <td id="res-chain"></td>
+                            </tr>
+                            <tr>
+                                <th scope="row">In the lockup</th>
+                                <td id="res-in"></td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Fee</th>
+                                <td id="res-fee"></td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Arrives at</th>
+                                <td id="res-out"></td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Transaction id</th>
+                                <td id="res-id"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <label for="tx">The transaction</label>
+                    <textarea
+                        id="tx"
+                        rows="3"
+                        readonly
+                        spellcheck="false"></textarea>
+                    <div class="actions">
+                        <button id="back-6" type="button" class="plain">
+                            Back
+                        </button>
+                        <button id="copy" type="button">
+                            Copy the transaction
+                        </button>
+                        <span
+                            id="copy-status"
+                            class="status"
+                            role="status"></span>
+                    </div>
+                    <p id="send-text" class="hint"></p>
+                </section>
+            </div>
 
             <footer>
                 <button id="forget" type="button" class="plain">
-                    Clear everything typed here
+                    Start over and clear everything
                 </button>
                 <p>
                     Nothing typed here is kept: closing or reloading the page

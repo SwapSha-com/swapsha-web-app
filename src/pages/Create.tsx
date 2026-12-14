@@ -15,6 +15,7 @@ import AddressInput from "../components/AddressInput";
 import Asset from "../components/Asset";
 import AssetSelect from "../components/AssetSelect";
 import CreateButton from "../components/CreateButton";
+import ExchangeCoinNotice from "../components/ExchangeCoinNotice";
 import Fees from "../components/Fees";
 import InvoiceInput from "../components/InvoiceInput";
 import MarketRate from "../components/MarketRate";
@@ -677,6 +678,7 @@ const Create = () => {
                 </div>
                 <Fees />
                 <MarketRate />
+                <ExchangeCoinNotice asset={pair().fromAsset} />
                 <hr class="spacer" />
                 <Show
                     when={

@@ -4,6 +4,7 @@ import {
     type RescueLegName,
     type RescueTransaction,
     type SwapSummaryLeg,
+    type UtxoAsset,
     buildClaim,
     buildRefund,
     checkRescueKey,
@@ -16,12 +17,18 @@ import {
 } from "./core";
 
 // SwapSha B5 stage 2 (blueprint D68): the offline rescue page itself. Plain
-// DOM on purpose: the page has to be one file that anyone can read through,
-// so it brings no framework, no stylesheet of its own and no text files. All
-// the work is in core.ts; this only reads the fields and shows the answers.
+// DOM on purpose: the page has to be one file, so it brings no framework, no
+// stylesheet of its own and no text files. All the work is in core.ts; this
+// only reads the fields and shows the answers.
+//
+// The page is a form in six steps, one on screen at a time (Mike, Dec 14,
+// after the first real use: on one long page it was easy to miss a detail
+// and to pick the wrong thing). A step opens only when the one before it
+// checks out, and the row across the top shows where one is.
 //
 // Nothing here is stored, logged or sent. What is typed lives in the fields
-// and goes when the page does.
+// and goes when the page does. A rescue key is never put on the screen
+// unless the person asks for it: a key read from a file stays in memory.
 
 type Outcome<T> = { value: T } | { error: string };
 
@@ -37,11 +44,27 @@ const outcome = <T>(run: () => T): Outcome<T> => {
 
 const sats = (amount: number) => `${amount.toLocaleString("en-US")} sats`;
 
+const block = (height: number) => height.toLocaleString("en-US");
+
 const made = (seconds: number) =>
     `${new Date(seconds * 1_000).toISOString().slice(0, 16).replace("T", " ")} UTC`;
 
 const legLine = (leg: SwapSummaryLeg) =>
-    `${sats(leg.amount)} on ${leg.chain}, at ${leg.address}, time limit block ${leg.timeoutBlockHeight.toLocaleString("en-US")}`;
+    `${sats(leg.amount)} on ${leg.chain}, at ${leg.address}, time limit block ${block(leg.timeoutBlockHeight)}`;
+
+// Where a person can look a transaction up and send one, by name only: the
+// page links to nothing. Examples, not the only ones.
+const explorers: Record<UtxoAsset, string> = {
+    BTC: "mempool.guide",
+    SHA256: "mempool.space",
+};
+
+const actionNames: Record<RescueLegName, string> = {
+    claim: "Take the provider's coins",
+    refund: "Take my payment back",
+};
+
+export const stepCount = 6;
 
 export const mount = (doc: Document, buildId = "") => {
     const get = <T extends HTMLElement>(id: string) => {
@@ -52,19 +75,21 @@ export const mount = (doc: Document, buildId = "") => {
         return element as T;
     };
 
-    const key = get<HTMLTextAreaElement>("key");
+    const key = get<HTMLInputElement>("key");
     const keyFile = get<HTMLInputElement>("key-file");
+    const keyShow = get<HTMLInputElement>("key-show");
     const swap = get<HTMLTextAreaElement>("swap");
     const swapFile = get<HTMLInputElement>("swap-file");
     const lockup = get<HTMLTextAreaElement>("lockup");
     const address = get<HTMLInputElement>("address");
     const fee = get<HTMLInputElement>("fee");
     const build = get<HTMLButtonElement>("build");
-    const result = get("result");
     const tx = get<HTMLTextAreaElement>("tx");
-    const actions = (["refund", "claim"] as const).map((name) =>
+    const steps = get("steps");
+    const actions = (["claim", "refund"] as const).map((name) =>
         get<HTMLInputElement>(`do-${name}`),
     );
+    const numbers = Array.from({ length: stepCount }, (_, i) => i + 1);
 
     const say = (id: string, text: string, state: "" | "good" | "bad" = "") => {
         const element = get(id);
@@ -115,12 +140,16 @@ export const mount = (doc: Document, buildId = "") => {
     type State = {
         mnemonic?: string;
         file?: SwapRescueFile;
-        fits: boolean;
         leg?: RescueLegName;
-        lockup?: FoundLockup;
+        /** Which steps check out, by their number */
+        ok: boolean[];
     };
 
-    let state: State = { fits: false };
+    // A key read from a file: kept here, never written into a field
+    let keyFromFile: { name: string; text: string } | undefined;
+    let state: State = { ok: [] };
+    let step = 1;
+    let built: RescueTransaction | undefined;
     let prefilled = "";
 
     const describe = (file: SwapRescueFile | undefined) => {
@@ -139,21 +168,83 @@ export const mount = (doc: Document, buildId = "") => {
         get("sum-claim").textContent = legLine(summary.claim);
         table.hidden = false;
 
-        const refundBlock =
-            summary.refund.timeoutBlockHeight.toLocaleString("en-US");
-        const claimBlock =
-            summary.claim.timeoutBlockHeight.toLocaleString("en-US");
-        get("refund-text").textContent =
-            `For a swap that did not complete. Takes back the ${sats(summary.refund.amount)} you paid on ${summary.refund.chain}. A node of that chain takes the transaction from block ${refundBlock} on, and answers "non-final" before. Do not use this for a swap whose coins you have received.`;
         get("claim-text").textContent =
-            `For a swap where the provider locked its coins and you did not get them. Takes the ${sats(summary.claim.amount)} the provider locked on ${summary.claim.chain}. Sending this transaction shows the swap's secret on the chain, and with it the provider can take your payment: that is the swap completing. Send it only while the provider's lockup is confirmed, and well before block ${claimBlock} of that chain: from that block on the provider can take its lockup back.`;
+            `Takes the ${sats(summary.claim.amount)} the provider locked on ${summary.claim.chain}. Sending this transaction shows the swap's secret on the chain, and with it the provider can take your payment: that is the swap completing. Send it only while the provider's lockup is confirmed, and well before block ${block(summary.claim.timeoutBlockHeight)} of that chain: from that block on the provider can take its lockup back.`;
+        get("refund-text").textContent =
+            `Takes back the ${sats(summary.refund.amount)} you paid on ${summary.refund.chain}. It cannot be sent before block ${block(summary.refund.timeoutBlockHeight)} of that chain: until then every node answers "non-final". Do not use this for a swap whose coins you have received.`;
+    };
+
+    /** The first step that does not check out yet; the result needs a build */
+    const reach = () => {
+        const open = numbers.find((n) => n < stepCount && !state.ok[n]);
+        return open ?? (built === undefined ? stepCount - 1 : stepCount);
+    };
+
+    const soFar = () => {
+        const parts: string[] = [];
+        if (step > 2 && state.file !== undefined) {
+            parts.push(`Swap ${state.file.id}`);
+        }
+        if (step > 3 && state.file !== undefined && state.leg !== undefined) {
+            parts.push(
+                `${actionNames[state.leg]}, on ${describeSwap(state.file)[state.leg].chain}`,
+            );
+        }
+        return parts.join(" · ");
+    };
+
+    const paint = () => {
+        const far = reach();
+        for (const n of numbers) {
+            get(`step-${n}`).hidden = n !== step;
+            const pill = get<HTMLButtonElement>(`go-${n}`);
+            pill.disabled = n > far;
+            pill.dataset.state = n === step ? "now" : n < far ? "done" : "";
+            if (n === step) {
+                pill.setAttribute("aria-current", "step");
+            } else {
+                pill.removeAttribute("aria-current");
+            }
+        }
+        for (const n of [1, 2, 3, 4]) {
+            get<HTMLButtonElement>(`next-${n}`).disabled = !state.ok[n];
+        }
+        build.disabled = !state.ok[5];
+        // The introduction is for arriving; after that the room is the step's
+        get("intro").hidden = step !== 1;
+        get("so-far").textContent = soFar();
+    };
+
+    const go = (to: number) => {
+        const target = Math.min(Math.max(to, 1), reach());
+        if (target === step) {
+            paint();
+            return;
+        }
+        steps.dataset.move = target < step ? "back" : "on";
+        step = target;
+        paint();
+        get(`title-${step}`).focus();
+    };
+
+    // The address belongs to one choice of one swap. A claim goes where the
+    // swap was to pay out unless told otherwise; a refund starts empty. An
+    // address typed for the other choice is never carried over: both chains
+    // write addresses the same way, and the coins of one sent to a wallet of
+    // the other are hard to get back.
+    const resetAddress = () => {
+        const { file, leg } = state;
+        prefilled =
+            file !== undefined && leg === "claim" ? file.claimAddress : "";
+        address.value = prefilled;
     };
 
     const refresh = () => {
-        const keyText = key.value.trim();
+        const keyText = (keyFromFile?.text ?? key.value).trim();
         const swapText = swap.value.trim();
         const hexText = lockup.value.trim();
         const leg = action();
+        const before = `${state.file?.id ?? ""}/${state.leg ?? ""}`;
 
         const mnemonic = show(
             "key-status",
@@ -162,7 +253,10 @@ export const mount = (doc: Document, buildId = "") => {
                 : once("key", keyText, () =>
                       outcome(() => readRescueKey(keyText)),
                   ),
-            () => "These are the 12 words of a rescue key.",
+            () =>
+                keyFromFile === undefined
+                    ? "These are the 12 words of a rescue key."
+                    : `Rescue key read from ${keyFromFile.name}. Its words are not shown.`,
         );
 
         const file = show(
@@ -195,17 +289,24 @@ export const mount = (doc: Document, buildId = "") => {
                 ? undefined
                 : describeSwap(file)[leg];
 
+        state = { mnemonic, file, leg, ok: [] };
+        if (`${file?.id ?? ""}/${leg ?? ""}` !== before) {
+            resetAddress();
+        }
+
+        get("lockup-hint").textContent =
+            side === undefined
+                ? ""
+                : `Find the transaction that paid this address on the ${side.chain} chain (a block explorer for it: ${explorers[side.asset]}):`;
+        get("lockup-address").textContent = side?.address ?? "";
         get("address-label").textContent =
             side === undefined
                 ? defaults.addressLabel
                 : `An address of your own wallet on the ${side.chain} chain`;
-
-        // A claim goes where the swap was to pay out, unless told otherwise
-        if (address.value === prefilled) {
-            prefilled =
-                file !== undefined && leg === "claim" ? file.claimAddress : "";
-            address.value = prefilled;
-        }
+        get("address-chain").textContent =
+            side === undefined
+                ? ""
+                : `Both chains write addresses the same way. This one has to come from your ${side.chain} wallet, not from the other chain's.`;
         get("address-hint").textContent =
             prefilled !== "" && address.value === prefilled
                 ? "Filled in from the swap's rescue file: the address the swap was to pay. Check that it is still yours, or put in another."
@@ -238,38 +339,34 @@ export const mount = (doc: Document, buildId = "") => {
                     }`,
             );
         } else {
-            say(
-                "lockup-status",
-                hexText === ""
-                    ? ""
-                    : "Fill in steps 1 to 3 first; then this is checked.",
-            );
+            say("lockup-status", "");
         }
 
-        say(
-            "lockup-hint",
-            side === undefined
-                ? ""
-                : `The transaction to find is the one that paid ${side.address} on the ${side.chain} chain.`,
-        );
-
         const rate = Number(fee.value);
-        state = { mnemonic, file, fits, leg, lockup: found };
-        build.disabled = !(
-            found !== undefined &&
+        const ok: boolean[] = [];
+        ok[1] = mnemonic !== undefined;
+        ok[2] = ok[1] && file !== undefined && fits;
+        ok[3] = ok[2] && leg !== undefined;
+        ok[4] = ok[3] && found !== undefined;
+        ok[5] =
+            ok[4] &&
             address.value.trim() !== "" &&
             Number.isFinite(rate) &&
             rate >= minFeePerVbyte &&
-            rate <= maxFeePerVbyte
-        );
+            rate <= maxFeePerVbyte;
+        state.ok = ok;
+
+        // A step whose ground has gone is left for the last one that holds
+        go(step);
     };
 
     // A transaction on the page always belongs to what the fields say now
     const withdraw = () => {
-        result.hidden = true;
+        built = undefined;
         tx.value = "";
         say("build-status", "");
         say("copy-status", "");
+        say("copy-address-status", "");
     };
 
     const changed = () => {
@@ -277,26 +374,36 @@ export const mount = (doc: Document, buildId = "") => {
         refresh();
     };
 
-    const present = (built: RescueTransaction) => {
-        get("res-chain").textContent = built.chain;
-        get("res-in").textContent = sats(built.amountIn);
-        get("res-fee").textContent = sats(built.fee);
-        get("res-out").textContent = sats(built.amountOut);
-        get("res-id").textContent = built.transactionId;
-        tx.value = built.transactionHex;
+    const present = (result: RescueTransaction) => {
+        const limit = block(result.timeoutBlockHeight);
+        get("timing").textContent =
+            result.leg === "refund"
+                ? `Do not send this before block ${limit} of the ${result.chain} chain. Look up that chain's current block first.`
+                : `Send this now, and only while the ${result.chain} chain is still well below block ${limit}.`;
+        get("res-chain").textContent = result.chain;
+        get("res-in").textContent = sats(result.amountIn);
+        get("res-fee").textContent = sats(result.fee);
+        get("res-out").textContent =
+            `${sats(result.amountOut)} at ${address.value.trim()}`;
+        get("res-id").textContent = result.transactionId;
+        tx.value = result.transactionHex;
 
-        const block = built.timeoutBlockHeight.toLocaleString("en-US");
+        const where = `on a machine that is online, paste it into the "Broadcast Transaction" page of a block explorer of the ${result.chain} chain (for example ${explorers[result.asset]}), or give it to a node of that chain with sendrawtransaction`;
         get("send-text").textContent =
-            built.leg === "refund"
-                ? `To send it: on a machine that is online, give it to a node of the ${built.chain} chain with sendrawtransaction, or to a block explorer of that chain that takes raw transactions. The chain takes it from block ${block} on; before that the answer is "non-final", and nothing is lost by trying again later.`
-                : `To send it: on a machine that is online, give it to a node of the ${built.chain} chain with sendrawtransaction, or to a block explorer of that chain that takes raw transactions. Send it well before block ${block} of that chain, and not at all once that block has passed.`;
-        result.hidden = false;
+            result.leg === "refund"
+                ? `To send it: ${where}. Sent before block ${limit} it is turned down as "non-final", and nothing is lost by trying again later. The transaction holds no key and pays only the address above.`
+                : `To send it: ${where}. Once block ${limit} has passed, do not send it at all. The transaction holds no key and pays only the address above.`;
     };
 
     build.addEventListener("click", () => {
         withdraw();
         const { mnemonic, file, leg } = state;
-        if (mnemonic === undefined || file === undefined || leg === undefined) {
+        if (
+            mnemonic === undefined ||
+            file === undefined ||
+            leg === undefined ||
+            !state.ok[5]
+        ) {
             return;
         }
 
@@ -307,79 +414,136 @@ export const mount = (doc: Document, buildId = "") => {
             address: address.value,
             feePerVbyte: Number(fee.value),
         };
-        const built = outcome(() =>
+        const result = outcome(() =>
             leg === "refund" ? buildRefund(request) : buildClaim(request),
         );
-        if ("error" in built) {
+        if ("error" in result) {
             say(
                 "build-status",
-                `${built.error} No transaction was made.`,
+                `${result.error} No transaction was made.`,
                 "bad",
             );
             return;
         }
 
-        say("build-status", "The transaction is below.", "good");
-        present(built.value);
+        built = result.value;
+        present(built);
+        go(stepCount);
     });
 
-    get("copy").addEventListener("click", () => {
-        tx.focus();
-        tx.select();
-        const done = () => say("copy-status", "Copied.", "good");
-        const failed = () =>
-            say(
-                "copy-status",
-                "The browser did not copy it. The transaction is selected: copy it by hand.",
-                "bad",
-            );
+    const copy = (text: string, statusId: string, byHand: string) => {
+        const done = () => say(statusId, "Copied.", "good");
+        const failed = () => say(statusId, byHand, "bad");
 
         const clipboard = doc.defaultView?.navigator.clipboard;
         if (clipboard?.writeText !== undefined) {
-            clipboard.writeText(tx.value).then(done, failed);
+            clipboard.writeText(text).then(done, failed);
             return;
         }
+        // Without the clipboard the browser copies what is selected, if
+        // anything is
         if (doc.execCommand("copy")) {
             done();
         } else {
             failed();
         }
+    };
+
+    get("copy").addEventListener("click", () => {
+        tx.focus();
+        tx.select();
+        copy(
+            tx.value,
+            "copy-status",
+            "The browser did not copy it. The transaction is selected: copy it by hand.",
+        );
     });
 
-    const readInto =
-        (input: HTMLInputElement, field: HTMLTextAreaElement, id: string) =>
-        () => {
-            const chosen = input.files?.[0];
-            if (chosen === undefined) {
-                return;
-            }
-            chosen.text().then(
-                (text) => {
-                    field.value = text.trim();
-                    changed();
-                },
-                () => say(id, "The browser could not read this file.", "bad"),
-            );
-        };
-    keyFile.addEventListener("change", readInto(keyFile, key, "key-status"));
-    swapFile.addEventListener(
-        "change",
-        readInto(swapFile, swap, "swap-status"),
-    );
+    get("copy-address").addEventListener("click", () => {
+        doc.defaultView
+            ?.getSelection()
+            ?.selectAllChildren(get("lockup-address"));
+        copy(
+            get("lockup-address").textContent ?? "",
+            "copy-address-status",
+            "The browser did not copy it. The address is selected: copy it by hand.",
+        );
+    });
 
-    for (const field of [key, swap, lockup, address, fee]) {
+    keyFile.addEventListener("change", () => {
+        const chosen = keyFile.files?.[0];
+        if (chosen === undefined) {
+            return;
+        }
+        chosen.text().then(
+            (text) => {
+                // Into memory only: the words do not go into a field
+                keyFromFile = { name: chosen.name, text };
+                key.value = "";
+                changed();
+            },
+            () =>
+                say(
+                    "key-status",
+                    "The browser could not read this file.",
+                    "bad",
+                ),
+        );
+    });
+    key.addEventListener("input", () => {
+        keyFromFile = undefined;
+        keyFile.value = "";
+        changed();
+    });
+    keyShow.addEventListener("change", () => {
+        key.type = keyShow.checked ? "text" : "password";
+    });
+
+    swapFile.addEventListener("change", () => {
+        const chosen = swapFile.files?.[0];
+        if (chosen === undefined) {
+            return;
+        }
+        chosen.text().then(
+            (text) => {
+                swap.value = text.trim();
+                changed();
+            },
+            () =>
+                say(
+                    "swap-status",
+                    "The browser could not read this file.",
+                    "bad",
+                ),
+        );
+    });
+
+    for (const field of [swap, lockup, address, fee]) {
         field.addEventListener("input", changed);
     }
     for (const input of actions) {
         input.addEventListener("change", changed);
     }
 
+    for (const n of numbers) {
+        get(`go-${n}`).addEventListener("click", () => go(n));
+    }
+    for (const n of [1, 2, 3, 4]) {
+        get(`next-${n}`).addEventListener("click", () => go(n + 1));
+    }
+    for (const n of [2, 3, 4, 5, 6]) {
+        get(`back-${n}`).addEventListener("click", () => go(n - 1));
+    }
+
     get("forget").addEventListener("click", () => {
+        keyFromFile = undefined;
         for (const field of [key, swap, lockup, address]) {
             field.value = "";
         }
         keyFile.value = "";
         swapFile.value = "";
+        keyShow.checked = false;
+        key.type = "password";
         fee.value = "2";
         for (const input of actions) {
             input.checked = false;

@@ -3,8 +3,9 @@ import { Transaction } from "@scure/btc-signer";
 import { beforeEach, describe, expect, test } from "vitest";
 
 import { buildRefund } from "../../src/rescue/core";
-import { mount } from "../../src/rescue/page";
+import { mount, stepCount } from "../../src/rescue/page";
 import {
+    claimTimeout,
     destination,
     lockupTransaction,
     makeSwap,
@@ -15,7 +16,8 @@ import {
 import { fs, path, root } from "./node";
 
 // The offline rescue page as a person meets it: the page's own markup, from
-// rescue.html, with the page's program mounted on it.
+// rescue.html, with the page's program mounted on it. A form in six steps,
+// one on screen at a time.
 
 const markup = /<main[\s\S]*<\/main>/.exec(
     fs.readFileSync(path.join(root, "rescue.html"), "utf8"),
@@ -31,15 +33,49 @@ const type = (id: string, value: string) => {
 };
 
 const choose = (id: string) => {
+    for (const radio of document.querySelectorAll<HTMLInputElement>(
+        'input[type="radio"]',
+    )) {
+        radio.checked = false;
+    }
     const radio = el<HTMLInputElement>(id);
     radio.checked = true;
     radio.dispatchEvent(new Event("change", { bubbles: true }));
 };
 
+const press = (id: string) => el<HTMLButtonElement>(id).click();
+
+const off = (id: string) => el<HTMLButtonElement>(id).disabled;
+
 const status = (id: string) => ({
     text: el(id).textContent ?? "",
     state: el(id).dataset.state ?? "",
 });
+
+/** The step on screen: exactly one is */
+const shown = () => {
+    const open = Array.from({ length: stepCount }, (_, i) => i + 1).filter(
+        (n) => !el(`step-${n}`).hidden,
+    );
+    expect(open.length).toEqual(1);
+    return open[0];
+};
+
+/** The steps the row across the top lets one go to */
+const reachable = () =>
+    Array.from({ length: stepCount }, (_, i) => i + 1).filter(
+        (n) => !off(`go-${n}`),
+    );
+
+const give = async (id: string, name: string, text: string) => {
+    const input = el<HTMLInputElement>(id);
+    Object.defineProperty(input, "files", {
+        configurable: true,
+        value: [{ name, text: () => Promise.resolve(text) }],
+    });
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+};
 
 const swap = makeSwap("BTC", "SHA256");
 const fileText = JSON.stringify(swap.file, null, 2);
@@ -58,11 +94,21 @@ const parse = (transactionHex: string) =>
         allowUnknownInputs: true,
     });
 
-const fillRefund = () => {
+/** Steps 1 and 2 done, standing on step 3 */
+const toChoice = () => {
     type("key", testMnemonic);
+    press("next-1");
     type("swap", fileText);
+    press("next-2");
+};
+
+/** A refund filled in up to step 5 */
+const toRefundAddress = () => {
+    toChoice();
     choose("do-refund");
+    press("next-3");
     type("lockup", refundLockup.hex);
+    press("next-4");
     type("address", destination);
     type("fee", "3");
 };
@@ -73,234 +119,427 @@ describe("offline rescue page (B5 stage 2, D68)", () => {
         mount(document, "abc1234");
     });
 
-    test("starts, and says which build it is", () => {
+    test("starts on the first step, and says which build it is", () => {
         expect(el("not-started").hidden).toEqual(true);
         expect(el("build-id").textContent).toEqual("abc1234");
-        expect(el<HTMLButtonElement>("build").disabled).toEqual(true);
-        expect(el("result").hidden).toEqual(true);
-        expect(el("swap-summary").hidden).toEqual(true);
+        expect(shown()).toEqual(1);
+        expect(reachable()).toEqual([1]);
+        expect(off("next-1")).toEqual(true);
+        expect(el("go-1").dataset.state).toEqual("now");
+        expect(el("intro").hidden).toEqual(false);
     });
 
     test("the markup loads nothing and has every part the program asks for", () => {
         expect(markup).not.toMatch(/\s(src|href|action)\s*=/);
         // mount() throws on a missing part; reaching here means none is
-        expect(document.querySelectorAll("textarea").length).toEqual(4);
-    });
-
-    test("checks the rescue key as it is typed", () => {
-        type("key", "abandon abandon about");
-        expect(status("key-status")).toEqual({
-            text: "A rescue key has 12 words; this has 3.",
-            state: "bad",
-        });
-
-        type("key", testMnemonic);
-        expect(status("key-status").state).toEqual("good");
-    });
-
-    test("shows what the swap's rescue file says", () => {
-        type("swap", "{}");
-        expect(status("swap-status").state).toEqual("bad");
-        expect(el("swap-summary").hidden).toEqual(true);
-
-        type("swap", fileText);
-        expect(status("swap-status")).toEqual({
-            text: "This is the rescue file of swap fixtureSwap1.",
-            state: "good",
-        });
-        expect(el("swap-summary").hidden).toEqual(false);
-        expect(el("sum-id").textContent).toEqual("fixtureSwap1 (mainnet)");
-        expect(el("sum-made").textContent).toMatch(
-            /^20\d\d-\d\d-\d\d \d\d:\d\d UTC$/,
-        );
-        expect(el("sum-refund").textContent).toEqual(
-            `18,000,000 sats on Bitcoin (BLAKE2b), at ${swap.file.refundDetails.lockupAddress}, time limit block 951,200`,
-        );
-        expect(el("sum-claim").textContent).toEqual(
-            `49,535 sats on Spamcoin (SHA-256), at ${swap.file.claimDetails.lockupAddress}, time limit block 950,400`,
-        );
-        expect(el("refund-text").textContent).toContain("from block 951,200");
-        expect(el("claim-text").textContent).toContain(
-            "well before block 950,400",
+        expect(document.querySelectorAll("section.step").length).toEqual(
+            stepCount,
         );
     });
 
-    test("says whether the key made the swap", () => {
-        type("swap", fileText);
-        expect(status("pair-status").text).toEqual("");
-
-        type("key", otherMnemonic);
-        expect(status("pair-status").state).toEqual("bad");
-        expect(status("pair-status").text).toContain("does not belong");
-
-        type("key", testMnemonic);
-        expect(status("pair-status")).toEqual({
-            text: "This rescue key made this swap.",
-            state: "good",
-        });
-    });
-
-    test("builds a refund and shows what it does", () => {
-        fillRefund();
-
-        expect(el("address-label").textContent).toEqual(
-            "An address of your own wallet on the Bitcoin (BLAKE2b) chain",
-        );
-        expect(el("lockup-hint").textContent).toContain(
-            swap.file.refundDetails.lockupAddress,
-        );
-        expect(status("lockup-status").state).toEqual("good");
-        expect(status("lockup-status").text).toEqual(
-            `Found the lockup: output 1 of transaction ${refundLockup.id}, holding 18,000,000 sats.`,
-        );
-
-        const build = el<HTMLButtonElement>("build");
-        expect(build.disabled).toEqual(false);
-        build.click();
-
-        expect(status("build-status").state).toEqual("good");
-        expect(el("result").hidden).toEqual(false);
-
-        const built = parse(el<HTMLTextAreaElement>("tx").value);
-        const direct = buildRefund({
-            mnemonic: testMnemonic,
-            file: swap.file,
-            lockupTxHex: refundLockup.hex,
-            address: destination,
-            feePerVbyte: 3,
-        });
-        expect(built.id).toEqual(direct.transactionId);
-        expect(built.lockTime).toEqual(refundTimeout);
-
-        expect(el("res-chain").textContent).toEqual("Bitcoin (BLAKE2b)");
-        expect(el("res-in").textContent).toEqual("18,000,000 sats");
-        expect(el("res-fee").textContent).toEqual(
-            `${direct.fee.toLocaleString("en-US")} sats`,
-        );
-        expect(el("res-out").textContent).toEqual(
-            `${direct.amountOut.toLocaleString("en-US")} sats`,
-        );
-        expect(el("res-id").textContent).toEqual(built.id);
-        expect(el("send-text").textContent).toContain(
-            'from block 951,200 on; before that the answer is "non-final"',
-        );
-    });
-
-    test("fills in the swap's payout address for a claim, and builds it", () => {
-        type("key", testMnemonic);
-        type("swap", fileText);
-        choose("do-claim");
-
-        expect(el<HTMLInputElement>("address").value).toEqual(
-            swap.file.claimAddress,
-        );
-        expect(el("address-hint").textContent).toContain(
-            "Filled in from the swap's rescue file",
-        );
-        expect(el("address-label").textContent).toContain("Spamcoin (SHA-256)");
-
-        // The refund's transaction is not the one a claim spends
-        type("lockup", refundLockup.hex);
-        expect(status("lockup-status").state).toEqual("bad");
-        expect(el<HTMLButtonElement>("build").disabled).toEqual(true);
-
-        type("lockup", claimLockup.hex);
-        expect(status("lockup-status").state).toEqual("good");
-        el<HTMLButtonElement>("build").click();
-
-        const built = parse(el<HTMLTextAreaElement>("tx").value);
-        expect(hex.encode(built.getInput(0).txid!)).toEqual(claimLockup.id);
-        expect(built.getInput(0).finalScriptWitness!.length).toEqual(4);
-        expect(el("res-chain").textContent).toEqual("Spamcoin (SHA-256)");
-        expect(el("send-text").textContent).toContain(
-            "well before block 950,400",
-        );
-    });
-
-    test("takes the filled-in address back when the choice changes", () => {
-        type("key", testMnemonic);
-        type("swap", fileText);
-        choose("do-claim");
-        expect(el<HTMLInputElement>("address").value).not.toEqual("");
-
-        el<HTMLInputElement>("do-claim").checked = false;
-        choose("do-refund");
-        expect(el<HTMLInputElement>("address").value).toEqual("");
-        expect(el("address-hint").textContent).toEqual("");
-
-        // An address the person typed stays
-        type("address", destination);
-        el<HTMLInputElement>("do-refund").checked = false;
-        choose("do-claim");
-        expect(el<HTMLInputElement>("address").value).toEqual(destination);
-    });
-
-    test("says when the lockup holds another amount than the swap expected", () => {
-        const short = lockupTransaction(
-            swap.file.refundDetails.lockupAddress,
-            17_000_000,
-        );
-        fillRefund();
-        type("lockup", short.hex);
-        expect(status("lockup-status").text).toContain(
-            "holding 17,000,000 sats. The swap expected 18,000,000 sats; the transaction will send what the lockup holds.",
-        );
-    });
-
-    test("withdraws the transaction as soon as a field changes", () => {
-        fillRefund();
-        el<HTMLButtonElement>("build").click();
-        expect(el<HTMLTextAreaElement>("tx").value).not.toEqual("");
-
-        type("fee", "4");
-        expect(el("result").hidden).toEqual(true);
-        expect(el<HTMLTextAreaElement>("tx").value).toEqual("");
-        expect(status("build-status").text).toEqual("");
-    });
-
-    test.each([
-        ["fee", "0"],
-        ["fee", "1001"],
-        ["fee", ""],
-        ["address", "  "],
-        ["lockup", ""],
-        ["key", ""],
-    ])("keeps the button off while %s is %j", (id, value) => {
-        fillRefund();
-        expect(el<HTMLButtonElement>("build").disabled).toEqual(false);
-        type(id, value);
-        expect(el<HTMLButtonElement>("build").disabled).toEqual(true);
-    });
-
-    test("makes no transaction for an address it cannot pay", () => {
-        fillRefund();
-        type("address", "not an address");
-        el<HTMLButtonElement>("build").click();
-
-        expect(status("build-status").state).toEqual("bad");
-        expect(status("build-status").text).toMatch(
-            /is not an address this page can pay on mainnet.* No transaction was made\.$/,
-        );
-        expect(el("result").hidden).toEqual(true);
-        expect(el<HTMLTextAreaElement>("tx").value).toEqual("");
-    });
-
-    test("reads the key and the swap from chosen files", async () => {
-        const give = (id: string, text: string) => {
-            const input = el<HTMLInputElement>(id);
-            Object.defineProperty(input, "files", {
-                configurable: true,
-                value: [{ text: () => Promise.resolve(text) }],
+    describe("step 1, the rescue key", () => {
+        test("opens the next step only for a real rescue key", () => {
+            type("key", "abandon abandon about");
+            expect(status("key-status")).toEqual({
+                text: "A rescue key has 12 words; this has 3.",
+                state: "bad",
             });
-            input.dispatchEvent(new Event("change", { bubbles: true }));
-        };
+            expect(off("next-1")).toEqual(true);
+            expect(reachable()).toEqual([1]);
 
-        give("key-file", JSON.stringify({ mnemonic: testMnemonic }));
-        give("swap-file", fileText);
+            type("key", testMnemonic);
+            expect(status("key-status").state).toEqual("good");
+            expect(off("next-1")).toEqual(false);
+            expect(reachable()).toEqual([1, 2]);
+
+            press("next-1");
+            expect(shown()).toEqual(2);
+            // The introduction makes room for the step
+            expect(el("intro").hidden).toEqual(true);
+            expect(el("go-1").dataset.state).toEqual("done");
+            expect(el("go-2").dataset.state).toEqual("now");
+        });
+
+        test("hides typed words unless asked to show them", () => {
+            const field = el<HTMLInputElement>("key");
+            expect(field.type).toEqual("password");
+
+            el<HTMLInputElement>("key-show").checked = true;
+            el("key-show").dispatchEvent(new Event("change"));
+            expect(field.type).toEqual("text");
+
+            el<HTMLInputElement>("key-show").checked = false;
+            el("key-show").dispatchEvent(new Event("change"));
+            expect(field.type).toEqual("password");
+        });
+
+        test("never puts the words of a key file on the page", async () => {
+            await give(
+                "key-file",
+                "swapsha-rescue-key.json",
+                JSON.stringify({ mnemonic: testMnemonic }),
+            );
+
+            expect(status("key-status")).toEqual({
+                text: "Rescue key read from swapsha-rescue-key.json. Its words are not shown.",
+                state: "good",
+            });
+            expect(off("next-1")).toEqual(false);
+
+            // Not in any field, not anywhere in the page, on any step
+            const everything = () =>
+                [
+                    document.body.innerHTML,
+                    ...Array.from(
+                        document.querySelectorAll<HTMLInputElement>(
+                            "input, textarea",
+                        ),
+                    ).map((field) => field.value),
+                ].join("\n");
+            expect(everything()).not.toContain("abandon");
+            expect(el<HTMLInputElement>("key").value).toEqual("");
+
+            el<HTMLInputElement>("key-show").checked = true;
+            el("key-show").dispatchEvent(new Event("change"));
+            expect(everything()).not.toContain("abandon");
+
+            press("next-1");
+            type("swap", fileText);
+            expect(status("pair-status").state).toEqual("good");
+            expect(everything()).not.toContain("abandon");
+        });
+
+        test("typing takes the place of a key file", async () => {
+            await give(
+                "key-file",
+                "swapsha-rescue-key.json",
+                JSON.stringify({ mnemonic: testMnemonic }),
+            );
+            type("key", "abandon abandon about");
+            expect(status("key-status").state).toEqual("bad");
+            expect(off("next-1")).toEqual(true);
+        });
+    });
+
+    describe("step 2, the swap's rescue file", () => {
+        beforeEach(() => {
+            type("key", testMnemonic);
+            press("next-1");
+        });
+
+        test("shows what the file says, and opens step 3", () => {
+            type("swap", "{}");
+            expect(status("swap-status").state).toEqual("bad");
+            expect(el("swap-summary").hidden).toEqual(true);
+            expect(off("next-2")).toEqual(true);
+
+            type("swap", fileText);
+            expect(status("swap-status")).toEqual({
+                text: "This is the rescue file of swap fixtureSwap1.",
+                state: "good",
+            });
+            expect(el("swap-summary").hidden).toEqual(false);
+            expect(el("sum-id").textContent).toEqual("fixtureSwap1 (mainnet)");
+            expect(el("sum-made").textContent).toMatch(
+                /^20\d\d-\d\d-\d\d \d\d:\d\d UTC$/,
+            );
+            expect(el("sum-refund").textContent).toEqual(
+                `18,000,000 sats on Bitcoin (BLAKE2b), at ${swap.file.refundDetails.lockupAddress}, time limit block 951,200`,
+            );
+            expect(el("sum-claim").textContent).toEqual(
+                `49,535 sats on Spamcoin (SHA-256), at ${swap.file.claimDetails.lockupAddress}, time limit block 950,400`,
+            );
+            expect(status("pair-status")).toEqual({
+                text: "This rescue key made this swap.",
+                state: "good",
+            });
+
+            press("next-2");
+            expect(shown()).toEqual(3);
+        });
+
+        test("reads the file from a chosen file", async () => {
+            await give("swap-file", "swapsha-swap-x.json", fileText);
+            expect(status("pair-status").state).toEqual("good");
+            expect(off("next-2")).toEqual(false);
+        });
+
+        test("stops at a swap another key made", () => {
+            press("back-2");
+            type("key", otherMnemonic);
+            press("next-1");
+            type("swap", fileText);
+
+            expect(status("pair-status").state).toEqual("bad");
+            expect(status("pair-status").text).toContain("does not belong");
+            expect(off("next-2")).toEqual(true);
+            expect(reachable()).toEqual([1, 2]);
+        });
+    });
+
+    describe("step 3, what to do", () => {
+        beforeEach(toChoice);
+
+        test("lists taking the provider's coins first, and says how to tell", () => {
+            const radios = Array.from(
+                document.querySelectorAll<HTMLInputElement>(
+                    'input[type="radio"]',
+                ),
+            ).map((radio) => radio.id);
+            expect(radios).toEqual(["do-claim", "do-refund"]);
+            expect(
+                (el("step-3").textContent ?? "").replace(/\s+/g, " "),
+            ).toContain("did the provider lock its coins for this swap?");
+            expect(el("claim-text").textContent).toContain(
+                `well before block ${claimTimeout.toLocaleString("en-US")}`,
+            );
+            expect(el("refund-text").textContent).toContain(
+                `cannot be sent before block ${refundTimeout.toLocaleString("en-US")}`,
+            );
+        });
+
+        test("opens step 4 only once one is chosen", () => {
+            expect(off("next-3")).toEqual(true);
+            choose("do-refund");
+            expect(off("next-3")).toEqual(false);
+            press("next-3");
+            expect(shown()).toEqual(4);
+            expect(el("so-far").textContent).toEqual(
+                "Swap fixtureSwap1 \u00b7 Take my payment back, on Bitcoin (BLAKE2b)",
+            );
+        });
+    });
+
+    describe("a refund, to the end", () => {
+        test("names the transaction to find and where to look", () => {
+            toChoice();
+            choose("do-refund");
+            press("next-3");
+            expect(el("lockup-hint").textContent).toEqual(
+                "Find the transaction that paid this address on the Bitcoin (BLAKE2b) chain (a block explorer for it: mempool.guide):",
+            );
+            expect(el("lockup-address").textContent).toEqual(
+                swap.file.refundDetails.lockupAddress,
+            );
+            expect(off("next-4")).toEqual(true);
+
+            // The other leg's transaction is not it
+            type("lockup", claimLockup.hex);
+            expect(status("lockup-status").state).toEqual("bad");
+            expect(off("next-4")).toEqual(true);
+
+            type("lockup", refundLockup.hex);
+            expect(status("lockup-status")).toEqual({
+                text: `Found the lockup: output 1 of transaction ${refundLockup.id}, holding 18,000,000 sats.`,
+                state: "good",
+            });
+            expect(off("next-4")).toEqual(false);
+        });
+
+        test("builds it and says loudly when it may be sent", () => {
+            toRefundAddress();
+            expect(shown()).toEqual(5);
+            expect(el("address-label").textContent).toEqual(
+                "An address of your own wallet on the Bitcoin (BLAKE2b) chain",
+            );
+            expect(el("address-chain").textContent).toContain(
+                "has to come from your Bitcoin (BLAKE2b) wallet",
+            );
+            expect(reachable()).toEqual([1, 2, 3, 4, 5]);
+
+            press("build");
+            expect(shown()).toEqual(6);
+            expect(reachable()).toEqual([1, 2, 3, 4, 5, 6]);
+            expect(el("timing").textContent).toEqual(
+                "Do not send this before block 951,200 of the Bitcoin (BLAKE2b) chain. Look up that chain's current block first.",
+            );
+
+            const built = parse(el<HTMLTextAreaElement>("tx").value);
+            const direct = buildRefund({
+                mnemonic: testMnemonic,
+                file: swap.file,
+                lockupTxHex: refundLockup.hex,
+                address: destination,
+                feePerVbyte: 3,
+            });
+            expect(built.id).toEqual(direct.transactionId);
+            expect(built.lockTime).toEqual(refundTimeout);
+
+            expect(el("res-chain").textContent).toEqual("Bitcoin (BLAKE2b)");
+            expect(el("res-in").textContent).toEqual("18,000,000 sats");
+            expect(el("res-fee").textContent).toEqual(
+                `${direct.fee.toLocaleString("en-US")} sats`,
+            );
+            expect(el("res-out").textContent).toEqual(
+                `${direct.amountOut.toLocaleString("en-US")} sats at ${destination}`,
+            );
+            expect(el("res-id").textContent).toEqual(built.id);
+            expect(el("send-text").textContent).toContain(
+                'Sent before block 951,200 it is turned down as "non-final"',
+            );
+            expect(el("send-text").textContent).toContain(
+                "for example mempool.guide",
+            );
+        });
+
+        test("says when the lockup holds another amount than the swap expected", () => {
+            const short = lockupTransaction(
+                swap.file.refundDetails.lockupAddress,
+                17_000_000,
+            );
+            toChoice();
+            choose("do-refund");
+            press("next-3");
+            type("lockup", short.hex);
+            expect(status("lockup-status").text).toContain(
+                "holding 17,000,000 sats. The swap expected 18,000,000 sats; the transaction will send what the lockup holds.",
+            );
+        });
+
+        test.each([
+            ["fee", "0"],
+            ["fee", "1001"],
+            ["fee", ""],
+            ["address", "  "],
+        ])("keeps the build button off while %s is %j", (id, value) => {
+            toRefundAddress();
+            expect(off("build")).toEqual(false);
+            type(id, value);
+            expect(off("build")).toEqual(true);
+            expect(shown()).toEqual(5);
+        });
+
+        test("makes no transaction for an address it cannot pay", () => {
+            toRefundAddress();
+            type("address", "not an address");
+            press("build");
+
+            expect(shown()).toEqual(5);
+            expect(status("build-status").state).toEqual("bad");
+            expect(status("build-status").text).toMatch(
+                /is not an address this page can pay on mainnet.* No transaction was made\.$/,
+            );
+            expect(el<HTMLTextAreaElement>("tx").value).toEqual("");
+            expect(off("go-6")).toEqual(true);
+        });
+    });
+
+    describe("a claim, to the end", () => {
+        test("fills in the swap's payout address, builds, and says to send now", () => {
+            toChoice();
+            choose("do-claim");
+            press("next-3");
+            expect(el("lockup-hint").textContent).toContain(
+                "on the Spamcoin (SHA-256) chain (a block explorer for it: mempool.space)",
+            );
+            type("lockup", claimLockup.hex);
+            press("next-4");
+
+            expect(el<HTMLInputElement>("address").value).toEqual(
+                swap.file.claimAddress,
+            );
+            expect(el("address-hint").textContent).toContain(
+                "Filled in from the swap's rescue file",
+            );
+            expect(el("address-label").textContent).toContain(
+                "Spamcoin (SHA-256)",
+            );
+
+            press("build");
+            expect(shown()).toEqual(6);
+            const built = parse(el<HTMLTextAreaElement>("tx").value);
+            expect(hex.encode(built.getInput(0).txid!)).toEqual(claimLockup.id);
+            expect(built.getInput(0).finalScriptWitness!.length).toEqual(4);
+            expect(el("res-chain").textContent).toEqual("Spamcoin (SHA-256)");
+            expect(el("timing").textContent).toEqual(
+                "Send this now, and only while the Spamcoin (SHA-256) chain is still well below block 950,400.",
+            );
+            expect(el("send-text").textContent).toContain(
+                "Once block 950,400 has passed, do not send it at all.",
+            );
+        });
+    });
+
+    describe("going back and changing something", () => {
+        test("never carries an address typed for one choice over to the other", () => {
+            // What happened on the first real use: an address of the chain
+            // paid on, typed for a refund, then the choice changed to a claim
+            toRefundAddress();
+            expect(el<HTMLInputElement>("address").value).toEqual(destination);
+
+            press("go-3");
+            expect(shown()).toEqual(3);
+            choose("do-claim");
+            expect(el<HTMLInputElement>("address").value).toEqual(
+                swap.file.claimAddress,
+            );
+            // The refund's lockup is not the claim's: step 4 is asked again
+            expect(reachable()).toEqual([1, 2, 3, 4]);
+
+            choose("do-refund");
+            expect(el<HTMLInputElement>("address").value).toEqual("");
+            expect(el("address-hint").textContent).toEqual("");
+        });
+
+        test("withdraws the transaction as soon as a field changes", () => {
+            toRefundAddress();
+            press("build");
+            expect(el<HTMLTextAreaElement>("tx").value).not.toEqual("");
+
+            press("back-6");
+            expect(shown()).toEqual(5);
+            // Still there to go forward to, until something changes
+            expect(off("go-6")).toEqual(false);
+
+            type("fee", "4");
+            expect(el<HTMLTextAreaElement>("tx").value).toEqual("");
+            expect(off("go-6")).toEqual(true);
+            expect(status("build-status").text).toEqual("");
+        });
+
+        test("closes the later steps when an earlier one no longer holds", () => {
+            toRefundAddress();
+            press("go-2");
+            expect(shown()).toEqual(2);
+            type("swap", "{}");
+
+            expect(reachable()).toEqual([1, 2]);
+            expect(off("next-2")).toEqual(true);
+
+            type("swap", fileText);
+            expect(reachable()).toEqual([1, 2, 3, 4, 5]);
+        });
+
+        test("does not let a step be skipped", () => {
+            type("key", testMnemonic);
+            press("go-4");
+            expect(shown()).toEqual(1);
+            press("next-1");
+            press("next-2");
+            expect(shown()).toEqual(2);
+        });
+    });
+
+    test("copies the address to look up", async () => {
+        const copied: string[] = [];
+        Object.defineProperty(window.navigator, "clipboard", {
+            configurable: true,
+            value: {
+                writeText: (text: string) => {
+                    copied.push(text);
+                    return Promise.resolve();
+                },
+            },
+        });
+
+        toChoice();
+        choose("do-claim");
+        press("next-3");
+        press("copy-address");
         await new Promise((resolve) => setTimeout(resolve, 0));
 
-        expect(status("key-status").state).toEqual("good");
-        expect(status("pair-status").state).toEqual("good");
+        expect(copied).toEqual([swap.file.claimDetails.lockupAddress]);
+        expect(status("copy-address-status").state).toEqual("good");
     });
 
     test("copies the transaction", async () => {
@@ -315,9 +554,9 @@ describe("offline rescue page (B5 stage 2, D68)", () => {
             },
         });
 
-        fillRefund();
-        el<HTMLButtonElement>("build").click();
-        el<HTMLButtonElement>("copy").click();
+        toRefundAddress();
+        press("build");
+        press("copy");
         await new Promise((resolve) => setTimeout(resolve, 0));
 
         expect(copied).toEqual([el<HTMLTextAreaElement>("tx").value]);
@@ -327,19 +566,23 @@ describe("offline rescue page (B5 stage 2, D68)", () => {
         });
     });
 
-    test("clears everything on request", () => {
-        fillRefund();
-        el<HTMLButtonElement>("build").click();
-        el<HTMLButtonElement>("forget").click();
+    test("starts over and clears everything on request", () => {
+        toRefundAddress();
+        el<HTMLInputElement>("key-show").checked = true;
+        el("key-show").dispatchEvent(new Event("change"));
+        press("build");
+        press("forget");
 
+        expect(shown()).toEqual(1);
+        expect(reachable()).toEqual([1]);
         for (const id of ["key", "swap", "lockup", "address", "tx"]) {
             expect(el<HTMLInputElement>(id).value).toEqual("");
         }
+        expect(el<HTMLInputElement>("key").type).toEqual("password");
         expect(el<HTMLInputElement>("fee").value).toEqual("2");
         expect(el<HTMLInputElement>("do-refund").checked).toEqual(false);
-        expect(el("result").hidden).toEqual(true);
         expect(el("swap-summary").hidden).toEqual(true);
         expect(status("key-status").text).toEqual("");
-        expect(el<HTMLButtonElement>("build").disabled).toEqual(true);
+        expect(el("so-far").textContent).toEqual("");
     });
 });

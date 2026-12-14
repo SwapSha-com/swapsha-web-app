@@ -17,6 +17,7 @@ export default [
             "build/dist",
             "node_modules",
             "vite.config.mjs",
+            "vite.rescue.config.mjs",
             "packages/*/dist/**",
             "packages/*/vitest*.config.mjs",
         ],

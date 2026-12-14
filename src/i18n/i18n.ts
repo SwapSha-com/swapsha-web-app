@@ -67,6 +67,12 @@ const dict = {
         swap_rescue_file_no_key:
             "The file holds no key, so by itself it cannot spend anything.",
         swap_rescue_file_save: "Save rescue file",
+        offline_rescue: "Offline rescue page",
+        offline_rescue_explanation:
+            "One file for your own disk. With your rescue key and a swap's rescue file it builds a refund or a claim without this site and without the provider, and it works with the network switched off. Save it now and keep it with your rescue key.",
+        offline_rescue_with_file:
+            "The offline rescue page is what reads this file when this site is gone. Save it as well, and keep the two with your rescue key.",
+        offline_rescue_download: "Download the offline rescue page",
         market_rate: "Rate: 1 BTC = {{ rate }} SPM",
         market_rate_source: "Data: {{ source }}",
         market_rate_operator:

@@ -3,7 +3,14 @@ import { generateMnemonic, validateMnemonic } from "@scure/bip39";
 import { wordlist } from "@scure/bip39/wordlists/english.js";
 
 import type { AssetType } from "../consts/Assets";
-import { derivePreimage, mnemonicToHDKey } from "./rescueDerivation";
+import {
+    derivationPath,
+    derivePreimage,
+    getPath,
+    mnemonicToHDKey,
+} from "./rescueDerivation";
+
+export { derivationPath };
 
 export enum Errors {
     InvalidFile = "invalid file",
@@ -14,10 +21,6 @@ export enum Errors {
 export type RescueFile = {
     mnemonic: string;
 };
-
-export const derivationPath = "m/44/0/0/0";
-
-const getPath = (index: number) => `${derivationPath}/${index}`;
 
 export const getXpub = (rescueFile: RescueFile) => {
     return mnemonicToHDKey(rescueFile.mnemonic).publicExtendedKey;

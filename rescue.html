@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <!-- SwapSha B5 stage 2 (blueprint D68): the offline rescue page.
+             build-rescue.mjs puts the page's program into this file, fills in
+             the policy below and checks that the file needs nothing else. -->
+        <meta
+            http-equiv="Content-Security-Policy"
+            content="__RESCUE_POLICY__" />
+        <meta name="referrer" content="no-referrer" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>SwapSha offline rescue</title>
+        <style>
+            :root {
+                color-scheme: dark;
+                --ground: #101820;
+                --panel: #17222e;
+                --edge: #2c3a48;
+                --text: #d7dee4;
+                --quiet: #93a1ae;
+                --accent: #e8cb2b;
+                --good: #9ece6a;
+                --bad: #ff7070;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                padding: 1.5rem 1rem 4rem;
+                background: var(--ground);
+                color: var(--text);
+                font:
+                    16px/1.55 system-ui,
+                    -apple-system,
+                    "Segoe UI",
+                    Roboto,
+                    sans-serif;
+            }
+            main {
+                max-width: 46rem;
+                margin: 0 auto;
+            }
+            h1 {
+                margin: 0 0 0.5rem;
+                font-size: 1.6rem;
+                text-wrap: balance;
+            }
+            h2 {
+                margin: 0 0 0.6rem;
+                font-size: 1.1rem;
+            }
+            h2 span {
+                color: var(--accent);
+                margin-right: 0.4rem;
+                font-variant-numeric: tabular-nums;
+            }
+            p {
+                margin: 0 0 0.7rem;
+            }
+            .lede,
+            .hint,
+            footer {
+                color: var(--quiet);
+            }
+            .hint {
+                font-size: 0.92rem;
+            }
+            section {
+                margin-top: 1.1rem;
+                padding: 1.1rem 1.2rem;
+                background: var(--panel);
+                border: 1px solid var(--edge);
+                border-radius: 12px;
+            }
+            label {
+                display: block;
+                margin: 0.6rem 0 0.25rem;
+                font-weight: 600;
+            }
+            textarea,
+            input[type="text"],
+            input[type="number"] {
+                width: 100%;
+                padding: 0.55rem 0.65rem;
+                background: var(--ground);
+                color: var(--text);
+                border: 1px solid var(--edge);
+                border-radius: 8px;
+                font:
+                    0.92rem/1.45 ui-monospace,
+                    SFMono-Regular,
+                    Menlo,
+                    Consolas,
+                    monospace;
+            }
+            textarea {
+                min-height: 4.6rem;
+                resize: vertical;
+                overflow-wrap: anywhere;
+            }
+            input[type="number"] {
+                max-width: 9rem;
+            }
+            input[type="file"] {
+                margin-top: 0.4rem;
+                color: var(--quiet);
+                max-width: 100%;
+            }
+            textarea:focus-visible,
+            input:focus-visible,
+            button:focus-visible {
+                outline: 2px solid var(--accent);
+                outline-offset: 2px;
+            }
+            .choice {
+                display: grid;
+                grid-template-columns: auto 1fr;
+                gap: 0.2rem 0.7rem;
+                margin-top: 0.7rem;
+                padding: 0.8rem 0.9rem;
+                border: 1px solid var(--edge);
+                border-radius: 8px;
+            }
+            .choice input {
+                margin-top: 0.35rem;
+            }
+            .choice label {
+                margin: 0;
+            }
+            .choice p {
+                grid-column: 2;
+                margin: 0;
+            }
+            .status {
+                min-height: 1.2rem;
+                margin: 0.5rem 0 0;
+                overflow-wrap: anywhere;
+            }
+            .status[data-state="good"] {
+                color: var(--good);
+            }
+            .status[data-state="bad"] {
+                color: var(--bad);
+            }
+            table {
+                width: 100%;
+                margin-top: 0.7rem;
+                border-collapse: collapse;
+                font-size: 0.92rem;
+            }
+            th,
+            td {
+                padding: 0.3rem 0.5rem 0.3rem 0;
+                text-align: left;
+                vertical-align: top;
+                border-top: 1px solid var(--edge);
+                overflow-wrap: anywhere;
+            }
+            th {
+                width: 34%;
+                color: var(--quiet);
+                font-weight: 500;
+            }
+            td {
+                font-variant-numeric: tabular-nums;
+            }
+            code {
+                font:
+                    0.9em ui-monospace,
+                    SFMono-Regular,
+                    Menlo,
+                    Consolas,
+                    monospace;
+                overflow-wrap: anywhere;
+            }
+            button {
+                margin-top: 0.8rem;
+                padding: 0.6rem 1.1rem;
+                background: var(--accent);
+                color: #101820;
+                border: 0;
+                border-radius: 8px;
+                font: inherit;
+                font-weight: 700;
+                cursor: pointer;
+            }
+            button:disabled {
+                background: var(--edge);
+                color: var(--quiet);
+                cursor: not-allowed;
+            }
+            button.plain {
+                background: none;
+                color: var(--text);
+                border: 1px solid var(--edge);
+                font-weight: 500;
+            }
+            #not-started {
+                padding: 0.8rem 1rem;
+                border: 1px solid var(--bad);
+                border-radius: 8px;
+                color: var(--bad);
+            }
+            footer {
+                margin-top: 1.5rem;
+                font-size: 0.88rem;
+            }
+            [hidden] {
+                display: none !important;
+            }
+        </style>
+    </head>
+    <body>
+        <main id="rescue">
+            <h1>SwapSha offline rescue</h1>
+            <p class="lede">
+                Gets a swap's coins out with two things you already hold: your
+                12-word rescue key and the rescue file of that swap. The
+                provider is not asked and does not have to be reachable.
+            </p>
+            <p class="lede">
+                This page is one file. It asks the network for nothing, and it
+                tells the browser to stop it if it ever tried, so it works with
+                the network switched off. It builds a signed transaction and
+                shows it to you; sending that transaction is a separate step you
+                do yourself.
+            </p>
+            <p id="not-started">
+                The page's program has not started. Open this file in a current
+                browser with JavaScript switched on. If this note stays, the
+                file is damaged: download it again.
+            </p>
+
+            <section>
+                <h2><span>1</span>Your rescue key</h2>
+                <label for="key">The 12 words</label>
+                <textarea
+                    id="key"
+                    rows="2"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    autocorrect="off"
+                    spellcheck="false"></textarea>
+                <label for="key-file">or the rescue key file</label>
+                <input
+                    id="key-file"
+                    type="file"
+                    accept=".json,application/json" />
+                <p id="key-status" class="status" role="status"></p>
+            </section>
+
+            <section>
+                <h2><span>2</span>The swap's rescue file</h2>
+                <p class="hint">
+                    The file the swap page had you save before you paid. It
+                    holds no key: by itself it can spend nothing.
+                </p>
+                <label for="swap-file">The file</label>
+                <input
+                    id="swap-file"
+                    type="file"
+                    accept=".json,application/json" />
+                <label for="swap">or its text</label>
+                <textarea
+                    id="swap"
+                    rows="3"
+                    autocomplete="off"
+                    spellcheck="false"></textarea>
+                <p id="swap-status" class="status" role="status"></p>
+                <table id="swap-summary" hidden>
+                    <tbody>
+                        <tr>
+                            <th scope="row">Swap</th>
+                            <td id="sum-id"></td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Made</th>
+                            <td id="sum-made"></td>
+                        </tr>
+                        <tr>
+                            <th scope="row">You paid</th>
+                            <td id="sum-refund"></td>
+                        </tr>
+                        <tr>
+                            <th scope="row">The provider locked</th>
+                            <td id="sum-claim"></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p id="pair-status" class="status" role="status"></p>
+            </section>
+
+            <section>
+                <h2><span>3</span>What to do</h2>
+                <div class="choice">
+                    <input
+                        id="do-refund"
+                        type="radio"
+                        name="action"
+                        value="refund" />
+                    <label for="do-refund">Take my payment back</label>
+                    <p id="refund-text" class="hint">
+                        For a swap that did not complete. The transaction is
+                        good from the swap's time limit on, a block of the chain
+                        you paid on.
+                    </p>
+                </div>
+                <div class="choice">
+                    <input
+                        id="do-claim"
+                        type="radio"
+                        name="action"
+                        value="claim" />
+                    <label for="do-claim"
+                        >Take the coins the swap owes me</label
+                    >
+                    <p id="claim-text" class="hint">
+                        For a swap where the provider locked its coins and you
+                        did not get them. Sending this transaction shows the
+                        swap's secret on the chain, and with it the provider can
+                        take your payment: that is the swap completing.
+                    </p>
+                </div>
+            </section>
+
+            <section>
+                <h2><span>4</span>The lockup transaction</h2>
+                <p id="lockup-text" class="hint">
+                    This page cannot look anything up. On a machine that is
+                    online, find the transaction that paid the swap's address
+                    and copy its raw form, a long row of digits and the letters
+                    a to f. A node gives it with
+                    <code>getrawtransaction</code> and the transaction's id; a
+                    block explorer of that chain shows it as the raw transaction
+                    or its hex.
+                </p>
+                <p id="lockup-hint" class="status"></p>
+                <label for="lockup">The raw transaction</label>
+                <textarea
+                    id="lockup"
+                    rows="4"
+                    autocomplete="off"
+                    spellcheck="false"></textarea>
+                <p id="lockup-status" class="status" role="status"></p>
+            </section>
+
+            <section>
+                <h2><span>5</span>Where the coins go</h2>
+                <label for="address" id="address-label"
+                    >An address of your own wallet</label
+                >
+                <input
+                    id="address"
+                    type="text"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    spellcheck="false" />
+                <p id="address-hint" class="hint"></p>
+                <label for="fee">Fee rate, in sat/vB</label>
+                <input
+                    id="fee"
+                    type="number"
+                    min="1"
+                    max="1000"
+                    step="1"
+                    value="2" />
+                <p class="hint">
+                    What the chain's miners ask for at the moment. Too low and
+                    the transaction waits; the page takes 1 to 1000.
+                </p>
+                <button id="build" type="button" disabled>
+                    Build the transaction
+                </button>
+                <p id="build-status" class="status" role="status"></p>
+            </section>
+
+            <section id="result" hidden>
+                <h2><span>6</span>The signed transaction</h2>
+                <table>
+                    <tbody>
+                        <tr>
+                            <th scope="row">Chain</th>
+                            <td id="res-chain"></td>
+                        </tr>
+                        <tr>
+                            <th scope="row">In the lockup</th>
+                            <td id="res-in"></td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Fee</th>
+                            <td id="res-fee"></td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Arrives at your address</th>
+                            <td id="res-out"></td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Transaction id</th>
+                            <td id="res-id"></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <label for="tx">The transaction</label>
+                <textarea
+                    id="tx"
+                    rows="6"
+                    readonly
+                    spellcheck="false"></textarea>
+                <button id="copy" type="button">Copy the transaction</button>
+                <p id="copy-status" class="status" role="status"></p>
+                <p id="send-text"></p>
+                <p class="hint">
+                    The transaction holds no key and pays only the address
+                    above. It may be copied to another machine as it is.
+                </p>
+            </section>
+
+            <footer>
+                <button id="forget" type="button" class="plain">
+                    Clear everything typed here
+                </button>
+                <p>
+                    Nothing typed here is kept: closing or reloading the page
+                    clears it too.
+                </p>
+                <p>
+                    SwapSha offline rescue, build
+                    <span id="build-id">unknown</span>.
+                </p>
+            </footer>
+        </main>
+        <script type="module" src="/src/rescue/entry.ts"></script>
+    </body>
+</html>

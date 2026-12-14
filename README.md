@@ -39,6 +39,23 @@ bun run start:swapsha
 
 and open http://localhost:5173/.
 
+## The offline rescue page
+
+`bun run build` also makes `dist/rescue.html`: one file that builds a refund or
+a claim from a rescue key and a swap's rescue file, with nobody asked. The swap
+page offers it for download on the Rescue tab and where a swap's rescue file is
+saved.
+
+It is built apart from the swap page (`vite.rescue.config.mjs`), from
+`rescue.html` and `src/rescue`. `build-rescue.mjs` puts the one script into the
+file and stops the build unless the file needs no other file, holds no call that
+reaches the network, and carries a policy that makes the browser refuse every
+request. To check a finished file:
+
+```sh
+node build-rescue.mjs --check dist/rescue.html
+```
+
 ## Checks
 
 ```sh

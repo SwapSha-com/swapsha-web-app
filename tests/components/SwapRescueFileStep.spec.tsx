@@ -85,6 +85,22 @@ describe("SwapRescueFileStep (D68)", () => {
         expect(notify).not.toHaveBeenCalled();
     });
 
+    // B5 stage 2: the page that reads the file is offered beside it
+    test("offers the offline rescue page with the file", () => {
+        render(() => <SwapRescueFileStep swap={swap} />);
+
+        const link = screen.getByTestId("offline-rescue-download");
+        expect(link.getAttribute("href")).toEqual("/rescue.html");
+        expect(link.getAttribute("download")).toEqual(
+            "swapsha-offline-rescue.html",
+        );
+        expect(screen.getByTestId("offline-rescue").textContent).toContain(
+            "offline_rescue_with_file",
+        );
+        expect(downloadJson).not.toHaveBeenCalled();
+        expect(modifySwap).not.toHaveBeenCalled();
+    });
+
     test("does not mark the swap when the file could not be saved", async () => {
         downloadJson.mockImplementation(() => {
             throw new Error("download blocked");

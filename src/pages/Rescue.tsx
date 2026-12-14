@@ -1,5 +1,6 @@
 import { Show } from "solid-js";
 
+import OfflineRescueDownload from "../components/OfflineRescueDownload";
 import SettingsCog from "../components/settings/SettingsCog";
 import SettingsMenu from "../components/settings/SettingsMenu";
 import { useGlobalContext } from "../context/Global";
@@ -44,6 +45,9 @@ const Rescue = () => {
                             selection={selection}
                         />
                     </Show>
+
+                    <hr />
+                    <OfflineRescueDownload />
 
                     <SettingsMenu />
                 </div>

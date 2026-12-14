@@ -3,6 +3,7 @@ import { useModifySwap } from "../hooks/useModifySwap";
 import { formatError } from "../utils/errors";
 import type { ChainSwap } from "../utils/swapCreator";
 import { downloadSwapRescueFile } from "../utils/swapRescueFile";
+import OfflineRescueDownload from "./OfflineRescueDownload";
 
 // SwapSha B5 (D68): before the page shows where to pay, the user saves the
 // swap's rescue file. With the rescue key, that file is what a refund or a
@@ -36,6 +37,7 @@ const SwapRescueFileStep = (props: { swap: ChainSwap }) => {
                     {t("swap_rescue_file_save")}
                 </button>
             </div>
+            <OfflineRescueDownload withSwapFile />
         </>
     );
 };

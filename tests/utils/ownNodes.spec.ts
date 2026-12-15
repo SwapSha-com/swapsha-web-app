@@ -5,6 +5,7 @@ import { config } from "../../src/config";
 import { BTC, SHA256 } from "../../src/consts/Assets";
 import {
     OwnNodeError,
+    getOwnNodeFeeRate,
     getOwnNodeHeight,
     getOwnNodeOutput,
     getOwnNodeTransaction,
@@ -12,6 +13,7 @@ import {
     ownNodeUrl,
     scanOwnNodeAddress,
     scanPollMs,
+    sendOwnNodeTransaction,
 } from "../../src/utils/ownNodes";
 
 // SwapSha B4 (D67): the page asks the install's own nodes, through the
@@ -257,6 +259,65 @@ describe("ownNodes (D67)", () => {
             expect(await first).toEqual(utxos);
             expect(await second).toEqual([]);
             expect(asked()[2]).toEqual(`${base}/address/second/utxo`);
+        });
+    });
+
+    // B5 stage 2b (D68): the rescue form sends through the own node
+    describe("fee rate", () => {
+        test("reads the rate the node gives", async () => {
+            fetchMock.mockReturnValue(
+                json(200, { 1: 3.2, 2: 3.2, 3: 3.2, 4: 3.2, 5: 3.2, 6: 3.2 }),
+            );
+
+            expect(await getOwnNodeFeeRate(SHA256)).toEqual(3.2);
+            expect(asked()).toEqual([`${base}/fee-estimates`]);
+        });
+
+        test("no rate is an error, not a number", async () => {
+            fetchMock.mockReturnValue(
+                json(502, { error: "Your SHA-256 node gave no fee rate." }),
+            );
+            await expect(getOwnNodeFeeRate(SHA256)).rejects.toThrow(
+                "Your SHA-256 node gave no fee rate.",
+            );
+
+            fetchMock.mockReturnValue(json(200, {}));
+            await expect(getOwnNodeFeeRate(SHA256)).rejects.toBeInstanceOf(
+                OwnNodeError,
+            );
+        });
+    });
+
+    describe("sending a transaction", () => {
+        const signed = "0200000001" + "cd".repeat(80);
+
+        test("posts the hex and gives the transaction's id", async () => {
+            fetchMock.mockReturnValue(text(200, `${txid}\n`));
+
+            expect(await sendOwnNodeTransaction(SHA256, signed)).toEqual(txid);
+            expect(fetchMock.mock.calls.length).toEqual(1);
+            const [url, init] = fetchMock.mock.calls[0];
+            expect(url).toEqual(`${base}/tx`);
+            expect(init?.method).toEqual("POST");
+            expect(init?.body).toEqual(signed);
+        });
+
+        test("gives the node's own reason when it turns the transaction down", async () => {
+            fetchMock.mockReturnValue(json(400, { error: "non-final" }));
+
+            const error = await sendOwnNodeTransaction(SHA256, signed).catch(
+                (e: unknown) => e,
+            );
+            expect(error).toBeInstanceOf(OwnNodeError);
+            expect((error as OwnNodeError).message).toEqual("non-final");
+            expect((error as OwnNodeError).status).toEqual(400);
+        });
+
+        test("an answer that is no transaction id is an error", async () => {
+            fetchMock.mockReturnValue(text(200, "ok"));
+            await expect(
+                sendOwnNodeTransaction(SHA256, signed),
+            ).rejects.toBeInstanceOf(OwnNodeError);
         });
     });
 });

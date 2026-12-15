@@ -66,9 +66,39 @@ const actionNames: Record<RescueLegName, string> = {
 
 export const stepCount = 6;
 
-export const mount = (doc: Document, buildId = "") => {
+/**
+ * What the copy of this page inside the swap page can do and the offline
+ * file cannot: ask the install's own two nodes. The swap page hands these in
+ * (src/rescue/online.ts); the offline file is mounted without them, and no
+ * code that reaches a network is part of it.
+ */
+export type OnlineHelp = {
+    /** The rescue key this browser holds, if it holds one */
+    ownKey?: () => string | undefined;
+    /** The raw transaction that holds the unspent coins at an address */
+    findLockup: (asset: UtxoAsset, address: string) => Promise<string>;
+    /** The height of a chain */
+    height: (asset: UtxoAsset) => Promise<number>;
+    /** What a transaction has to pay at the moment, in sat/vB */
+    feeRate?: (asset: UtxoAsset) => Promise<number>;
+    /** Gives a transaction to the node; the transaction's id */
+    send: (asset: UtxoAsset, transactionHex: string) => Promise<string>;
+};
+
+const reason = (error: unknown) =>
+    error instanceof Error ? error.message : String(error);
+
+export const mount = (
+    root: Document | ShadowRoot,
+    buildId = "",
+    online?: OnlineHelp,
+) => {
+    // Inside the swap page this lives in a shadow root, apart from that
+    // page's own styles and names
+    const doc = "defaultView" in root ? root : root.ownerDocument;
+
     const get = <T extends HTMLElement>(id: string) => {
-        const element = doc.getElementById(id);
+        const element = root.getElementById(id);
         if (element === null) {
             throw new Error(`the page is missing its part "${id}"`);
         }
@@ -146,11 +176,14 @@ export const mount = (doc: Document, buildId = "") => {
     };
 
     // A key read from a file: kept here, never written into a field
-    let keyFromFile: { name: string; text: string } | undefined;
+    let keyFromFile: { name: string; text: string; own?: true } | undefined;
     let state: State = { ok: [] };
     let step = 1;
     let built: RescueTransaction | undefined;
     let prefilled = "";
+    // The fee rate stays the person's once they have typed one
+    let feeTyped = false;
+    let sent = false;
 
     const describe = (file: SwapRescueFile | undefined) => {
         const table = get("swap-summary");
@@ -211,7 +244,8 @@ export const mount = (doc: Document, buildId = "") => {
         }
         build.disabled = !state.ok[5];
         // The introduction is for arriving; after that the room is the step's
-        get("intro").hidden = step !== 1;
+        get("intro").hidden = step !== 1 || online !== undefined;
+        get("intro-online").hidden = step !== 1 || online === undefined;
         get("so-far").textContent = soFar();
     };
 
@@ -256,7 +290,9 @@ export const mount = (doc: Document, buildId = "") => {
             () =>
                 keyFromFile === undefined
                     ? "These are the 12 words of a rescue key."
-                    : `Rescue key read from ${keyFromFile.name}. Its words are not shown.`,
+                    : keyFromFile.own
+                      ? "Using the rescue key this browser holds. Its words are not shown."
+                      : `Rescue key read from ${keyFromFile.name}. Its words are not shown.`,
         );
 
         const file = show(
@@ -292,6 +328,7 @@ export const mount = (doc: Document, buildId = "") => {
         state = { mnemonic, file, leg, ok: [] };
         if (`${file?.id ?? ""}/${leg ?? ""}` !== before) {
             resetAddress();
+            suggestFee(side?.asset);
         }
 
         get("lockup-hint").textContent =
@@ -363,10 +400,105 @@ export const mount = (doc: Document, buildId = "") => {
     // A transaction on the page always belongs to what the fields say now
     const withdraw = () => {
         built = undefined;
+        sent = false;
         tx.value = "";
         say("build-status", "");
         say("copy-status", "");
         say("copy-address-status", "");
+        say("find-status", "");
+        say("height-status", "");
+        say("send-status", "");
+        get<HTMLButtonElement>("send").disabled = true;
+    };
+
+    // With the own nodes at hand: what the chain asks for at the moment,
+    // unless the person has typed a rate of their own
+    const suggestFee = (asset: UtxoAsset | undefined) => {
+        if (online?.feeRate === undefined || asset === undefined || feeTyped) {
+            return;
+        }
+        online.feeRate(asset).then(
+            (rate) => {
+                if (
+                    feeTyped ||
+                    state.file === undefined ||
+                    state.leg === undefined ||
+                    describeSwap(state.file)[state.leg].asset !== asset ||
+                    !Number.isFinite(rate)
+                ) {
+                    return;
+                }
+                fee.value = String(
+                    Math.min(
+                        Math.max(Math.ceil(rate), minFeePerVbyte),
+                        maxFeePerVbyte,
+                    ),
+                );
+                refresh();
+            },
+            // The rate in the field stays; the person can set it
+            () => undefined,
+        );
+    };
+
+    // With the own nodes at hand: whether the transaction may be sent now.
+    // A refund is taken once the chain has reached its block; a claim only
+    // while the chain is still below the provider's.
+    const checkHeight = () => {
+        const result = built;
+        if (online === undefined || result === undefined || sent) {
+            return;
+        }
+        const send = get<HTMLButtonElement>("send");
+        send.disabled = true;
+        say(
+            "height-status",
+            `Asking your ${result.chain} node for its height...`,
+        );
+
+        online.height(result.asset).then(
+            (height) => {
+                if (built !== result || sent) {
+                    return;
+                }
+                const limit = result.timeoutBlockHeight;
+                const now = `Your ${result.chain} node is at block ${block(height)}.`;
+                if (result.leg === "refund") {
+                    if (height >= limit) {
+                        say(
+                            "height-status",
+                            `${now} Block ${block(limit)} is reached: the refund can be sent.`,
+                            "good",
+                        );
+                        send.disabled = false;
+                    } else {
+                        say(
+                            "height-status",
+                            `${now} The refund can be sent from block ${block(limit)} on: ${block(limit - height)} blocks to go.`,
+                            "bad",
+                        );
+                    }
+                } else if (height < limit) {
+                    say(
+                        "height-status",
+                        `${now} ${block(limit - height)} blocks are left before block ${block(limit)}: send the claim now.`,
+                        "good",
+                    );
+                    send.disabled = false;
+                } else {
+                    say(
+                        "height-status",
+                        `${now} Block ${block(limit)} has passed: do not send this claim.`,
+                        "bad",
+                    );
+                }
+            },
+            (error) => {
+                if (built === result) {
+                    say("height-status", reason(error), "bad");
+                }
+            },
+        );
     };
 
     const changed = () => {
@@ -429,6 +561,85 @@ export const mount = (doc: Document, buildId = "") => {
         built = result.value;
         present(built);
         go(stepCount);
+        checkHeight();
+    });
+
+    get("check-height").addEventListener("click", checkHeight);
+
+    get("send").addEventListener("click", () => {
+        const result = built;
+        if (online === undefined || result === undefined || sent) {
+            return;
+        }
+        const send = get<HTMLButtonElement>("send");
+        send.disabled = true;
+        say("send-status", `Giving it to your ${result.chain} node...`);
+
+        online.send(result.asset, result.transactionHex).then(
+            (id) => {
+                if (built !== result) {
+                    return;
+                }
+                sent = true;
+                say(
+                    "send-status",
+                    `Sent. Your node took it and passes it on. Transaction id: ${id}`,
+                    "good",
+                );
+            },
+            (error) => {
+                if (built !== result) {
+                    return;
+                }
+                say(
+                    "send-status",
+                    `Your node did not take it: ${reason(error)}`,
+                    "bad",
+                );
+                send.disabled = false;
+            },
+        );
+    });
+
+    get("find-lockup").addEventListener("click", () => {
+        const { file, leg } = state;
+        if (online === undefined || file === undefined || leg === undefined) {
+            return;
+        }
+        const side = describeSwap(file)[leg];
+        const find = get<HTMLButtonElement>("find-lockup");
+        find.disabled = true;
+        say(
+            "find-status",
+            `Your ${side.chain} node is looking. This can take a few minutes...`,
+        );
+
+        online.findLockup(side.asset, side.address).then(
+            (transactionHex) => {
+                find.disabled = false;
+                if (state.file !== file || state.leg !== leg) {
+                    return;
+                }
+                lockup.value = transactionHex;
+                changed();
+                say("find-status", "Found on your node.", "good");
+            },
+            (error) => {
+                find.disabled = false;
+                say("find-status", reason(error), "bad");
+            },
+        );
+    });
+
+    get("own-key").addEventListener("click", () => {
+        const own = online?.ownKey?.();
+        if (own === undefined) {
+            return;
+        }
+        keyFromFile = { name: "this browser", text: own, own: true };
+        key.value = "";
+        keyFile.value = "";
+        changed();
     });
 
     const copy = (text: string, statusId: string, byHand: string) => {
@@ -518,9 +729,13 @@ export const mount = (doc: Document, buildId = "") => {
         );
     });
 
-    for (const field of [swap, lockup, address, fee]) {
+    for (const field of [swap, lockup, address]) {
         field.addEventListener("input", changed);
     }
+    fee.addEventListener("input", () => {
+        feeTyped = true;
+        changed();
+    });
     for (const input of actions) {
         input.addEventListener("change", changed);
     }
@@ -545,6 +760,7 @@ export const mount = (doc: Document, buildId = "") => {
         keyShow.checked = false;
         key.type = "password";
         fee.value = "2";
+        feeTyped = false;
         for (const input of actions) {
             input.checked = false;
         }
@@ -552,6 +768,16 @@ export const mount = (doc: Document, buildId = "") => {
         remembered.clear();
         changed();
     });
+
+    // What only one of the two copies has: the offline file or the swap
+    // page's copy with the own nodes
+    for (const part of root.querySelectorAll<HTMLElement>("[data-online]")) {
+        part.hidden = online === undefined;
+    }
+    for (const part of root.querySelectorAll<HTMLElement>("[data-offline]")) {
+        part.hidden = online !== undefined;
+    }
+    get("own-key-row").hidden = online?.ownKey?.() === undefined;
 
     get("build-id").textContent = buildId === "" ? "unknown" : buildId;
     get("not-started").hidden = true;

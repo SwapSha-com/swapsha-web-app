@@ -375,6 +375,22 @@
             .caution {
                 color: var(--accent-text);
             }
+            h1.alone {
+                padding-left: 0;
+                border-left: 0;
+            }
+            #send-row {
+                margin-bottom: 0.9rem;
+            }
+            #send-row .status {
+                margin-top: 0;
+            }
+            #send-row .actions {
+                margin-top: 0.6rem;
+            }
+            #own-key-row {
+                margin-bottom: 0.4rem;
+            }
             .address {
                 font-size: 1rem;
                 color: var(--text);
@@ -414,7 +430,7 @@
     </head>
     <body>
         <main id="rescue">
-            <div class="masthead">
+            <div class="masthead" data-offline>
                 <svg
                     class="logo"
                     viewBox="0 0 687.96 200.00"
@@ -467,6 +483,9 @@
                 </svg>
                 <h1>Offline rescue</h1>
             </div>
+            <div class="masthead" data-online hidden>
+                <h1 class="alone">Rescue with a swap's rescue file</h1>
+            </div>
             <p id="intro" class="lede">
                 Gets a swap's coins out with your 12-word rescue key and that
                 swap's rescue file. Nobody is asked: this page is one file, it
@@ -474,6 +493,13 @@
                 stop it if it ever tried to send anything. It builds a signed
                 transaction and shows it to you; sending that is a separate step
                 you do yourself.
+            </p>
+            <p id="intro-online" class="lede" hidden>
+                Gets a swap's coins out with your rescue key and that swap's
+                rescue file. The provider is not asked: this page asks this
+                install's own two nodes to find the lockup and to send the
+                transaction. The offline rescue page does the same with no
+                network at all.
             </p>
             <p id="not-started">
                 The page's program has not started. Open this file in a current
@@ -524,6 +550,11 @@
                         The words are not shown on screen unless you ask for it,
                         and they never leave this page.
                     </p>
+                    <div id="own-key-row" hidden>
+                        <button id="own-key" type="button" class="plain">
+                            Use this browser's rescue key
+                        </button>
+                    </div>
                     <label for="key-file">The rescue key file</label>
                     <input
                         id="key-file"
@@ -667,7 +698,24 @@
                         id="copy-address-status"
                         class="status"
                         role="status"></span>
-                    <p class="hint">
+                    <div id="find-row" data-online hidden>
+                        <div class="actions">
+                            <button id="find-lockup" type="button">
+                                Find it on my nodes
+                            </button>
+                            <span
+                                id="find-status"
+                                class="status"
+                                role="status"></span>
+                        </div>
+                        <p class="hint">
+                            Your node looks through its unspent coins for that
+                            address, which can take a few minutes. It finds a
+                            payment once it has a confirmation. You can also
+                            paste the raw transaction yourself.
+                        </p>
+                    </div>
+                    <p class="hint" data-offline>
                         This page cannot look anything up, so this part is done
                         on a machine that is online. On a block explorer of that
                         chain, search for the address, open the transaction and
@@ -736,6 +784,21 @@
                         <span>6</span>The signed transaction
                     </h2>
                     <p id="timing" class="notice"></p>
+                    <div id="send-row" data-online hidden>
+                        <p id="height-status" class="status" role="status"></p>
+                        <div class="actions">
+                            <button id="send" type="button" disabled>
+                                Send it through my node
+                            </button>
+                            <button
+                                id="check-height"
+                                type="button"
+                                class="plain">
+                                Check the block height again
+                            </button>
+                        </div>
+                        <p id="send-status" class="status" role="status"></p>
+                    </div>
                     <table>
                         <tbody>
                             <tr>
@@ -778,7 +841,7 @@
                             class="status"
                             role="status"></span>
                     </div>
-                    <p id="send-text" class="hint"></p>
+                    <p id="send-text" class="hint" data-offline></p>
                 </section>
             </div>
 
@@ -790,7 +853,7 @@
                     Nothing typed here is kept: closing or reloading the page
                     clears it too.
                 </p>
-                <p>
+                <p data-offline>
                     SwapSha offline rescue, build
                     <span id="build-id">unknown</span>.
                 </p>

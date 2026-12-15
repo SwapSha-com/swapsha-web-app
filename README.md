@@ -56,6 +56,13 @@ request. To check a finished file:
 node build-rescue.mjs --check dist/rescue.html
 ```
 
+The same form is also part of the swap page, at `/rescue/file` (linked from the
+Rescue tab): `src/pages/RescueWithFile.tsx` shows the markup and style of
+`rescue.html` in a shadow root and hands it this install's own two nodes
+(`src/rescue/online.ts`, the client service under `/chain/`), so there it finds
+a swap's lockup and sends the finished transaction itself. The offline file is
+built without that part and holds no code that reaches a network.
+
 ## Checks
 
 ```sh

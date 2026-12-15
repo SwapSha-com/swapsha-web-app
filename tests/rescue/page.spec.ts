@@ -3,7 +3,8 @@ import { Transaction } from "@scure/btc-signer";
 import { beforeEach, describe, expect, test } from "vitest";
 
 import { buildRefund } from "../../src/rescue/core";
-import { mount, stepCount } from "../../src/rescue/page";
+import { embeddedRescuePage } from "../../src/rescue/embed";
+import { type OnlineHelp, mount, stepCount } from "../../src/rescue/page";
 import {
     claimTimeout,
     destination,
@@ -19,12 +20,14 @@ import { fs, path, root } from "./node";
 // rescue.html, with the page's program mounted on it. A form in six steps,
 // one on screen at a time.
 
-const markup = /<main[\s\S]*<\/main>/.exec(
-    fs.readFileSync(path.join(root, "rescue.html"), "utf8"),
-)![0];
+const pageHtml = fs.readFileSync(path.join(root, "rescue.html"), "utf8");
+const markup = /<main[\s\S]*<\/main>/.exec(pageHtml)![0];
+
+// Where the form is: the page itself, or a shadow root inside the swap page
+let scope: Document | ShadowRoot = document;
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
-    document.getElementById(id) as T;
+    scope.getElementById(id) as T;
 
 const type = (id: string, value: string) => {
     const field = el<HTMLInputElement>(id);
@@ -33,7 +36,7 @@ const type = (id: string, value: string) => {
 };
 
 const choose = (id: string) => {
-    for (const radio of document.querySelectorAll<HTMLInputElement>(
+    for (const radio of scope.querySelectorAll<HTMLInputElement>(
         'input[type="radio"]',
     )) {
         radio.checked = false;
@@ -113,8 +116,11 @@ const toRefundAddress = () => {
     type("fee", "3");
 };
 
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 describe("offline rescue page (B5 stage 2, D68)", () => {
     beforeEach(() => {
+        scope = document;
         document.body.innerHTML = markup;
         mount(document, "abc1234");
     });
@@ -584,5 +590,279 @@ describe("offline rescue page (B5 stage 2, D68)", () => {
         expect(el("swap-summary").hidden).toEqual(true);
         expect(status("key-status").text).toEqual("");
         expect(el("so-far").textContent).toEqual("");
+    });
+});
+
+// B5 stage 2b: the same form inside the swap page, in a shadow root, with
+// the install's own nodes at hand (stand-ins here)
+describe("the rescue form inside the swap page (B5 stage 2b, D68)", () => {
+    const sentId = "ef".repeat(32);
+
+    const openForm = (over: Partial<OnlineHelp> = {}) => {
+        const calls: string[] = [];
+        const help: OnlineHelp = {
+            ownKey: () => testMnemonic,
+            findLockup: (asset, address) => {
+                calls.push(`find ${asset} ${address}`);
+                return Promise.resolve(
+                    address === swap.file.refundDetails.lockupAddress
+                        ? refundLockup.hex
+                        : claimLockup.hex,
+                );
+            },
+            height: (asset) => {
+                calls.push(`height ${asset}`);
+                return Promise.resolve(refundTimeout - 100);
+            },
+            feeRate: () => Promise.resolve(4.2),
+            send: (asset) => {
+                calls.push(`send ${asset}`);
+                return Promise.resolve(sentId);
+            },
+            ...over,
+        };
+
+        document.body.innerHTML = "";
+        const host = document.createElement("div");
+        document.body.append(host);
+        const shadow = host.attachShadow({ mode: "open" });
+        shadow.innerHTML = embeddedRescuePage(pageHtml);
+        mount(shadow, "abc1234", help);
+        scope = shadow;
+        return { calls, shadow };
+    };
+
+    /** Up to the built transaction, everything taken from the nodes */
+    const toResult = async (leg: "refund" | "claim") => {
+        press("own-key");
+        press("next-1");
+        type("swap", fileText);
+        press("next-2");
+        choose(`do-${leg}`);
+        await settle();
+        press("next-3");
+        press("find-lockup");
+        await settle();
+        press("next-4");
+        if (leg === "refund") {
+            type("address", destination);
+        }
+        press("build");
+        await settle();
+    };
+
+    test("the offline file shows nothing of the nodes", () => {
+        scope = document;
+        document.body.innerHTML = markup;
+        mount(document, "abc1234");
+
+        for (const id of ["find-row", "send-row", "own-key-row"]) {
+            expect(el(id).hidden).toEqual(true);
+        }
+        expect(el("intro-online").hidden).toEqual(true);
+        expect(el("send-text").hidden).toEqual(false);
+        expect(
+            document.querySelector<HTMLElement>(".masthead[data-offline]")
+                ?.hidden,
+        ).toEqual(false);
+    });
+
+    test("stands in a shadow root, with its own introduction and without the logo", () => {
+        const { shadow } = openForm();
+
+        expect(shown()).toEqual(1);
+        expect(el("intro").hidden).toEqual(true);
+        expect(el("intro-online").hidden).toEqual(false);
+        expect(
+            shadow.querySelector<HTMLElement>(".masthead[data-offline]")
+                ?.hidden,
+        ).toEqual(true);
+        expect(
+            shadow.querySelector<HTMLElement>(".masthead[data-online]")?.hidden,
+        ).toEqual(false);
+        expect(el("send-text").hidden).toEqual(true);
+        // Nothing of it is in the swap page's own document
+        expect(document.getElementById("step-1")).toBeNull();
+    });
+
+    test("takes the rescue key this browser holds, without showing it", () => {
+        const { shadow } = openForm();
+        expect(el("own-key-row").hidden).toEqual(false);
+
+        press("own-key");
+        expect(status("key-status")).toEqual({
+            text: "Using the rescue key this browser holds. Its words are not shown.",
+            state: "good",
+        });
+        expect(off("next-1")).toEqual(false);
+        expect(shadow.innerHTML).not.toContain("abandon");
+        expect(el<HTMLInputElement>("key").value).toEqual("");
+    });
+
+    test("offers no browser key where the browser holds none", () => {
+        openForm({ ownKey: () => undefined });
+        expect(el("own-key-row").hidden).toEqual(true);
+    });
+
+    test("finds the lockup on the node and fills it in", async () => {
+        const { calls } = openForm();
+        press("own-key");
+        press("next-1");
+        type("swap", fileText);
+        press("next-2");
+        choose("do-refund");
+        press("next-3");
+        expect(el("find-row").hidden).toEqual(false);
+        expect(off("next-4")).toEqual(true);
+
+        press("find-lockup");
+        expect(off("find-lockup")).toEqual(true);
+        await settle();
+
+        expect(calls).toContain(
+            `find BTC ${swap.file.refundDetails.lockupAddress}`,
+        );
+        expect(el<HTMLTextAreaElement>("lockup").value).toEqual(
+            refundLockup.hex,
+        );
+        expect(status("lockup-status").state).toEqual("good");
+        expect(status("find-status")).toEqual({
+            text: "Found on your node.",
+            state: "good",
+        });
+        expect(off("find-lockup")).toEqual(false);
+        expect(off("next-4")).toEqual(false);
+    });
+
+    test("says what the node says when it finds nothing", async () => {
+        openForm({
+            findLockup: () =>
+                Promise.reject(
+                    new Error(
+                        "Your Bitcoin (BLAKE2b) node sees no unspent coins at that address.",
+                    ),
+                ),
+        });
+        press("own-key");
+        press("next-1");
+        type("swap", fileText);
+        press("next-2");
+        choose("do-refund");
+        press("next-3");
+        press("find-lockup");
+        await settle();
+
+        expect(status("find-status")).toEqual({
+            text: "Your Bitcoin (BLAKE2b) node sees no unspent coins at that address.",
+            state: "bad",
+        });
+        expect(off("next-4")).toEqual(true);
+        expect(off("find-lockup")).toEqual(false);
+    });
+
+    test("suggests the node's fee rate, and keeps a rate the person typed", async () => {
+        openForm();
+        press("own-key");
+        press("next-1");
+        type("swap", fileText);
+        press("next-2");
+        choose("do-refund");
+        await settle();
+        expect(el<HTMLInputElement>("fee").value).toEqual("5");
+
+        type("fee", "9");
+        choose("do-claim");
+        await settle();
+        expect(el<HTMLInputElement>("fee").value).toEqual("9");
+    });
+
+    test("holds a refund back until the chain has reached its block, then sends it", async () => {
+        let height = refundTimeout - 100;
+        const { calls } = openForm({
+            height: () => Promise.resolve(height),
+        });
+        await toResult("refund");
+
+        expect(shown()).toEqual(6);
+        expect(status("height-status")).toEqual({
+            text: "Your Bitcoin (BLAKE2b) node is at block 951,100. The refund can be sent from block 951,200 on: 100 blocks to go.",
+            state: "bad",
+        });
+        expect(off("send")).toEqual(true);
+
+        height = refundTimeout;
+        press("check-height");
+        await settle();
+        expect(status("height-status")).toEqual({
+            text: "Your Bitcoin (BLAKE2b) node is at block 951,200. Block 951,200 is reached: the refund can be sent.",
+            state: "good",
+        });
+        expect(off("send")).toEqual(false);
+
+        press("send");
+        await settle();
+        expect(calls).toContain("send BTC");
+        expect(status("send-status")).toEqual({
+            text: `Sent. Your node took it and passes it on. Transaction id: ${sentId}`,
+            state: "good",
+        });
+        // Once is enough
+        expect(off("send")).toEqual(true);
+        press("check-height");
+        await settle();
+        expect(off("send")).toEqual(true);
+    });
+
+    test("sends a claim only while the chain is below the provider's block", async () => {
+        openForm({ height: () => Promise.resolve(claimTimeout - 40) });
+        await toResult("claim");
+        expect(status("height-status")).toEqual({
+            text: "Your Spamcoin (SHA-256) node is at block 950,360. 40 blocks are left before block 950,400: send the claim now.",
+            state: "good",
+        });
+        expect(off("send")).toEqual(false);
+
+        openForm({ height: () => Promise.resolve(claimTimeout) });
+        await toResult("claim");
+        expect(status("height-status")).toEqual({
+            text: "Your Spamcoin (SHA-256) node is at block 950,400. Block 950,400 has passed: do not send this claim.",
+            state: "bad",
+        });
+        expect(off("send")).toEqual(true);
+    });
+
+    test("gives the node's own reason when it turns the transaction down", async () => {
+        openForm({
+            height: () => Promise.resolve(refundTimeout + 5),
+            send: () => Promise.reject(new Error("non-final")),
+        });
+        await toResult("refund");
+        press("send");
+        await settle();
+
+        expect(status("send-status")).toEqual({
+            text: "Your node did not take it: non-final",
+            state: "bad",
+        });
+        expect(off("send")).toEqual(false);
+    });
+
+    test("says so when the node cannot give its height, and sends nothing", async () => {
+        const { calls } = openForm({
+            height: () =>
+                Promise.reject(
+                    new Error("Your BTC (BLAKE2b) node is not in sync."),
+                ),
+        });
+        await toResult("refund");
+
+        expect(status("height-status")).toEqual({
+            text: "Your BTC (BLAKE2b) node is not in sync.",
+            state: "bad",
+        });
+        expect(off("send")).toEqual(true);
+        press("send");
+        await settle();
+        expect(calls).not.toContain("send BTC");
     });
 });

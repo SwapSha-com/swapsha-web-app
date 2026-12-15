@@ -70,6 +70,10 @@ const dict = {
         exchange_coin_notice_title: "Paying with Spamcoin from an exchange?",
         exchange_coin_notice:
             "The swap will likely be turned down. Before the provider locks its coins it checks that the coin you pay with cannot be spent a second time on the other chain, and a coin that came out of an exchange usually has too long a history for that check. You find out only after paying, and then take your payment back with the refund on this page.",
+        rescue_with_file: "Rescue with a swap's rescue file",
+        rescue_with_file_explanation:
+            "For a swap this page no longer knows, or one the provider denies. With your rescue key and the swap's rescue file it builds a refund or a claim here. This install's own nodes find the lockup and send the transaction; the provider is not asked.",
+        rescue_with_file_open: "Open the rescue form",
         offline_rescue: "Offline rescue page",
         offline_rescue_explanation:
             "One file for your own disk. With your rescue key and a swap's rescue file it builds a refund or a claim without this site and without the provider, and it works with the network switched off. Save it now and keep it with your rescue key.",

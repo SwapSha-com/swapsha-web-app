@@ -60,13 +60,14 @@ const serviceDown =
 const request = async (
     asset: string,
     path: string,
+    send?: { method: "POST"; body: string },
 ): Promise<{ status: number; body: unknown }> => {
     const base = ownNodeUrl(asset);
     if (base === undefined) {
         throw new OwnNodeError(`No node is set up for ${asset}.`, 0);
     }
 
-    const { opts, requestTimeout } = constructRequestOptions();
+    const { opts, requestTimeout } = constructRequestOptions(send);
     let res: Response;
     let raw: string;
     try {
@@ -198,4 +199,43 @@ export const scanOwnNodeAddress = (
     const mine = before.catch(() => undefined).then(scan);
     scansRunning.set(asset, mine);
     return mine;
+};
+
+/**
+ * What a transaction has to pay on the own node's chain at the moment, in
+ * sat/vB (the client service gives one rate for every target, D60).
+ */
+export const getOwnNodeFeeRate = async (asset: string): Promise<number> => {
+    const { status, body } = await request(asset, "/fee-estimates");
+    const rate =
+        typeof body === "object" && body !== null
+            ? Number((body as Record<string, unknown>)["2"])
+            : Number.NaN;
+    if (status !== 200 || !Number.isFinite(rate) || rate <= 0) {
+        throw failure(status, body);
+    }
+    return rate;
+};
+
+/**
+ * Gives a signed transaction to the own node, which passes it on; the
+ * transaction's id. When the node turns it down, the error's message is the
+ * node's own reason ("non-final", a failed script check and so on).
+ */
+export const sendOwnNodeTransaction = async (
+    asset: string,
+    transactionHex: string,
+): Promise<string> => {
+    const { status, body } = await request(asset, "/tx", {
+        method: "POST",
+        body: transactionHex,
+    });
+    if (
+        status !== 200 ||
+        typeof body !== "string" ||
+        !/^[0-9a-f]{64}$/i.test(body.trim())
+    ) {
+        throw failure(status, body);
+    }
+    return body.trim();
 };

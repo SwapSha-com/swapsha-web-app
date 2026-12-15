@@ -1,6 +1,7 @@
 import { Show } from "solid-js";
 
 import OfflineRescueDownload from "../components/OfflineRescueDownload";
+import RescueWithFileLink from "../components/RescueWithFileLink";
 import SettingsCog from "../components/settings/SettingsCog";
 import SettingsMenu from "../components/settings/SettingsMenu";
 import { useGlobalContext } from "../context/Global";
@@ -47,6 +48,7 @@ const Rescue = () => {
                     </Show>
 
                     <hr />
+                    <RescueWithFileLink />
                     <OfflineRescueDownload />
 
                     <SettingsMenu />

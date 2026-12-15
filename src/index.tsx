@@ -34,6 +34,7 @@ import NotFound from "./pages/NotFound";
 import Pay from "./pages/Pay";
 import RefundRescue from "./pages/RefundRescue";
 import Rescue from "./pages/Rescue";
+import RescueWithFile from "./pages/RescueWithFile";
 import "./style/index.scss";
 
 setLogger(log);
@@ -122,6 +123,7 @@ const cleanup = render(
             <Route path="/swap/:id/claim" component={ClaimRescue} />
             <Route path="/error" component={() => <Error />} />
             <Route path="/rescue" component={Rescue} />
+            <Route path="/rescue/file" component={RescueWithFile} />
             <Route path="/rescue/claim/:id" component={ClaimRescue} />
             <Route path="/rescue/refund/:id" component={RefundRescue} />
             {legacyRescueRedirects()}

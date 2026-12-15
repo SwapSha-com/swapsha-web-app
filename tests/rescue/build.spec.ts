@@ -74,6 +74,25 @@ describe("the offline rescue page's build (B5 stage 2, D68)", () => {
         );
     });
 
+    test("carries the SwapSha logo, drawn in the file, path for path", () => {
+        const paths = (text: string) =>
+            [...text.matchAll(/\sd="([^"]+)"/g)].map((match) =>
+                match[1].replace(/\s+/g, " ").trim(),
+            );
+        const lockup = fs.readFileSync(
+            path.join(root, "public", "swapsha-lockup.svg"),
+            "utf8",
+        );
+
+        expect(paths(lockup).length).toBeGreaterThan(0);
+        expect(paths(built)).toEqual(paths(lockup));
+        expect(built).toMatch(/<svg\s+class="logo"/);
+        // Drawn, not loaded: no address in the page's markup at all
+        expect(built.replace(/<script[\s\S]*<\/script>/, "")).not.toMatch(
+            /https?:/,
+        );
+    });
+
     test("passes its own check", () => {
         const checked = run("--check", out);
         expect(checked.code).toEqual(0);
@@ -108,7 +127,7 @@ describe("the offline rescue page's build (B5 stage 2, D68)", () => {
         [
             "a changed style",
             (html: string) =>
-                html.replace("color-scheme: dark", "color-scheme: light"),
+                html.replace("color-scheme: light", "color-scheme: dark"),
         ],
         [
             "a second script",
@@ -132,6 +151,39 @@ describe("the offline rescue page's build (B5 stage 2, D68)", () => {
                     '<main id="rescue">',
                     '<main id="rescue" onclick="x()">',
                 ),
+        ],
+        [
+            "a style written into a tag",
+            (html: string) =>
+                html.replace(
+                    '<main id="rescue">',
+                    '<main id="rescue" style="color: red">',
+                ),
+        ],
+        [
+            "a frame",
+            (html: string) =>
+                html.replace("<footer>", "<iframe></iframe><footer>"),
+        ],
+        [
+            "a drawing that loads a file",
+            (html: string) =>
+                html.replace(
+                    "<footer>",
+                    '<svg><image xlink:href="x" /></svg><footer>',
+                ),
+        ],
+        [
+            "a drawing that borrows from outside",
+            (html: string) =>
+                html.replace(
+                    "<footer>",
+                    '<svg><use xlink:href="x#y" /></svg><footer>',
+                ),
+        ],
+        [
+            "a shape filled from outside",
+            (html: string) => html.replace('fill="#f7931a"', 'fill="url(x)"'),
         ],
         [
             "a style that loads",

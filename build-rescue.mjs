@@ -22,7 +22,8 @@ import { fileURLToPath } from "node:url";
 // goes out, and the build stops if either does not:
 //
 //   1. It needs no other file. One script and one style block, both in the
-//      file, and no tag or attribute that would load anything.
+//      file, only tags from a short list of harmless ones, and no attribute
+//      that would load anything. The SwapSha logo is drawn in the file.
 //   2. It cannot send anything. The script holds no call that reaches the
 //      network or leaves the page, and the file carries a policy that makes
 //      the browser run only this script and this style, by their hashes,
@@ -66,18 +67,28 @@ const forbidden = [
     ["storage", /localStorage|sessionStorage|indexedDB|\.cookie\b/],
 ];
 
-// Tags and attributes that load or lead somewhere
+// The tags the page may be made of. None of them can load or lead
+// anywhere by itself; a tag that is not here stops the build, whatever it
+// is. svg, g and path are for the SwapSha logo, which is drawn in the file:
+// shapes only, so nothing in it can ask for a file either (no image, use,
+// script or foreignObject; no href, no url()).
+const allowedTags = new Set([
+    ...["html", "head", "meta", "title", "body", "main", "div", "section"],
+    ...["footer", "h1", "h2", "p", "ol", "li", "b", "span", "code"],
+    ...["button", "label", "input", "textarea", "details", "summary"],
+    ...["table", "tbody", "tr", "th", "td"],
+    ...["svg", "g", "path"],
+]);
+
+// Attributes that load or lead somewhere, on any tag
 const forbiddenMarkup = [
     [
-        "a tag that loads something",
-        /<(link|img|iframe|frame|object|embed|audio|video|source|track|base|form|a|area|svg|picture)[\s>/]/i,
-    ],
-    [
         "an attribute that loads something",
-        /\s(src|href|action|formaction|srcset|poster|data|background|ping|manifest)\s*=/i,
+        /[\s:](src|href|action|formaction|srcset|poster|data|background|ping|manifest|style)\s*=/i,
     ],
     ["a handler written into a tag", /\son[a-z]+\s*=/i],
     ["a refresh", /http-equiv\s*=\s*["']?refresh/i],
+    ["a reference to something outside", /url\s*\(/i],
 ];
 
 const elements = (html, tag) =>
@@ -134,6 +145,18 @@ export const problems = (html) => {
         .replace(script.whole, "")
         .replace(style.whole, "")
         .replace(/<!--[\s\S]*?-->/g, "");
+    const strange = [
+        ...new Set(
+            [...markup.matchAll(/<\/?([a-zA-Z][\w:-]*)/g)]
+                .map((match) => String(match[1]).toLowerCase())
+                .filter((tag) => !allowedTags.has(tag)),
+        ),
+    ];
+    if (strange.length > 0) {
+        found.push(
+            `the page holds a tag it has no use for: ${strange.join(", ")}`,
+        );
+    }
     for (const [name, pattern] of forbiddenMarkup) {
         const match = pattern.exec(markup);
         if (match !== null) {

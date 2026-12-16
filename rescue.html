@@ -185,6 +185,10 @@
             .status[data-state="bad"] {
                 color: var(--bad);
             }
+            .status[data-state="warn"] {
+                color: var(--accent-text);
+                font-weight: 700;
+            }
             table {
                 width: 100%;
                 margin-top: 0.7rem;
@@ -710,7 +714,7 @@
                         </div>
                         <p class="hint">
                             Your node looks through its unspent coins for that
-                            address, which can take a few minutes. It finds a
+                            address, which can take several minutes. It finds a
                             payment once it has a confirmation. You can also
                             paste the raw transaction yourself.
                         </p>
@@ -765,8 +769,9 @@
                         value="2" />
                     <p class="hint">
                         What the chain's miners ask for at the moment; a block
-                        explorer shows it. Too low and the transaction waits.
-                        The page takes 1 to 1000.
+                        explorer shows it. Too low and the transaction waits. A
+                        claim has a block to make: do not go low on one. The
+                        page takes 1 to 1000.
                     </p>
                     <p id="build-status" class="status" role="status"></p>
                     <div class="actions">

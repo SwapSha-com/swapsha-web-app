@@ -4,7 +4,14 @@ import { beforeEach, describe, expect, test } from "vitest";
 
 import { buildRefund } from "../../src/rescue/core";
 import { embeddedRescuePage } from "../../src/rescue/embed";
-import { type OnlineHelp, mount, stepCount } from "../../src/rescue/page";
+import {
+    type OnlineHelp,
+    explainRefusal,
+    fewBlocks,
+    mount,
+    startingFee,
+    stepCount,
+} from "../../src/rescue/page";
 import {
     claimTimeout,
     destination,
@@ -803,7 +810,7 @@ describe("the rescue form inside the swap page (B5 stage 2b, D68)", () => {
         await settle();
         expect(calls).toContain("send BTC");
         expect(status("send-status")).toEqual({
-            text: `Sent. Your node took it and passes it on. Transaction id: ${sentId}`,
+            text: `Sent. Your node took it and passes it on. Transaction id: ${sentId}. Do not send another for these coins unless this one is slow and you raise the fee.`,
             state: "good",
         });
         // Once is enough
@@ -841,7 +848,7 @@ describe("the rescue form inside the swap page (B5 stage 2b, D68)", () => {
         await settle();
 
         expect(status("send-status")).toEqual({
-            text: "Your node did not take it: non-final",
+            text: "The chain has not reached the block this transaction needs. Nothing is lost: check the block height and send it again later. (Your node said: non-final)",
             state: "bad",
         });
         expect(off("send")).toEqual(false);
@@ -864,5 +871,150 @@ describe("the rescue form inside the swap page (B5 stage 2b, D68)", () => {
         press("send");
         await settle();
         expect(calls).not.toContain("send BTC");
+    });
+
+    // What the first claim made with the form showed (Dec 16, XeIL7UIWbR2C)
+    describe("a claim against a near limit", () => {
+        test("says so when few blocks are left, and still lets it be sent", async () => {
+            openForm({
+                height: () => Promise.resolve(claimTimeout - fewBlocks),
+            });
+            await toResult("claim");
+
+            expect(status("height-status")).toEqual({
+                text: "Your Spamcoin (SHA-256) node is at block 950,394. Only 6 blocks are left before block 950,400. Send the claim now, with a fee rate that gets it into the next block; if it would not make it, do not send it.",
+                state: "warn",
+            });
+            expect(off("send")).toEqual(false);
+        });
+
+        test("tells at the choice how near the provider's block can be", () => {
+            openForm();
+            press("own-key");
+            press("next-1");
+            type("swap", fileText);
+            expect(el("claim-text").textContent).toContain(
+                "as little as two hours after the swap was made",
+            );
+        });
+
+        test("starts a claim at a faster fee rate than a refund", async () => {
+            expect(startingFee("refund")).toEqual(2);
+            expect(startingFee("claim")).toEqual(5);
+            expect(startingFee("refund", 1)).toEqual(2);
+            expect(startingFee("claim", 1)).toEqual(5);
+            expect(startingFee("refund", 4.2)).toEqual(5);
+            expect(startingFee("claim", 4.2)).toEqual(10);
+            expect(startingFee("claim", 5_000)).toEqual(1_000);
+
+            // The node gave 1 sat/vB on the day; the form no longer takes it
+            openForm({ feeRate: () => Promise.resolve(1) });
+            press("own-key");
+            press("next-1");
+            type("swap", fileText);
+            press("next-2");
+            choose("do-claim");
+            await settle();
+            expect(el<HTMLInputElement>("fee").value).toEqual("5");
+            choose("do-refund");
+            await settle();
+            expect(el<HTMLInputElement>("fee").value).toEqual("2");
+        });
+
+        test("without the nodes, a claim still starts higher", () => {
+            scope = document;
+            document.body.innerHTML = markup;
+            mount(document, "abc1234");
+            toChoice();
+            choose("do-claim");
+            expect(el<HTMLInputElement>("fee").value).toEqual("5");
+        });
+    });
+
+    describe("after a transaction was sent", () => {
+        const toSent = async () => {
+            openForm({ height: () => Promise.resolve(claimTimeout - 40) });
+            await toResult("claim");
+            press("send");
+            await settle();
+        };
+
+        test("does not offer the same coins again for no more fee", async () => {
+            await toSent();
+            const first = el("res-fee").textContent;
+
+            // Back, a lower rate, built again
+            press("back-6");
+            type("fee", "1");
+            press("build");
+            await settle();
+
+            expect(el("res-fee").textContent).not.toEqual(first);
+            expect(off("send")).toEqual(true);
+            expect(status("send-status").state).toEqual("bad");
+            expect(status("send-status").text).toContain(
+                `You already sent a transaction for these coins, with a fee of ${first}`,
+            );
+            expect(status("send-status").text).toContain(
+                "go back to step 5 and set a higher fee rate",
+            );
+        });
+
+        test("offers a higher fee as a raise, and says what it replaces", async () => {
+            await toSent();
+            const first = el("res-fee").textContent;
+
+            press("back-6");
+            type("fee", "40");
+            press("build");
+            await settle();
+
+            expect(off("send")).toEqual(false);
+            expect(el("send").textContent).toEqual("Send it to raise the fee");
+            expect(status("send-status").text).toEqual(
+                `You already sent a transaction for these coins, with a fee of ${first}. Sending this one takes its place with a fee of ${el("res-fee").textContent}.`,
+            );
+        });
+
+        test("forgets it when everything is cleared", async () => {
+            await toSent();
+            press("forget");
+            await toResult("claim");
+
+            expect(el("send").textContent).toEqual("Send it through my node");
+            expect(off("send")).toEqual(false);
+        });
+    });
+
+    test("puts a node's refusals into plain words, with the node's own after", () => {
+        expect(
+            explainRefusal(
+                "insufficient fee, rejecting replacement b58a; less fees than conflicting txs; 0.00000141 < 0.00000222",
+            ),
+        ).toMatch(
+            /^A transaction for these coins is already waiting at your node.*set a higher fee rate, build and send again\. \(Your node said: insufficient fee, rejecting replacement b58a/,
+        );
+        expect(explainRefusal("bad-txns-inputs-missingorspent")).toMatch(
+            /^These coins are no longer there to take.*\(Your node said: bad-txns-inputs-missingorspent\)$/,
+        );
+        expect(explainRefusal("something else")).toEqual(
+            "Your node did not take it: something else",
+        );
+    });
+
+    test("says that a scan takes several minutes", async () => {
+        openForm({ findLockup: () => new Promise(() => undefined) });
+        press("own-key");
+        press("next-1");
+        type("swap", fileText);
+        press("next-2");
+        choose("do-refund");
+        press("next-3");
+        press("find-lockup");
+        await settle();
+
+        expect(status("find-status").text).toEqual(
+            "Your Bitcoin (BLAKE2b) node is looking. This can take several minutes, up to a quarter of an hour...",
+        );
     });
 });

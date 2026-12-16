@@ -88,6 +88,44 @@ export type OnlineHelp = {
 const reason = (error: unknown) =>
     error instanceof Error ? error.message : String(error);
 
+// A claim has to be in a block before the provider's limit, and that limit
+// can be near: on the first claim made with this form (Dec 16, swap
+// XeIL7UIWbR2C) it was about twelve blocks after the swap was made. From
+// this many blocks on, the form says so in so many words.
+export const fewBlocks = 6;
+
+// The fee rate the form starts from, in sat/vB. A refund can wait a block or
+// two; a claim cannot, so it starts higher and doubles what the node gives.
+export const startingFee = (leg: RescueLegName, nodeRate?: number) => {
+    const floor = leg === "claim" ? 5 : 2;
+    if (nodeRate === undefined || !Number.isFinite(nodeRate)) {
+        return floor;
+    }
+    return Math.min(
+        Math.max(Math.ceil(nodeRate) * (leg === "claim" ? 2 : 1), floor),
+        maxFeePerVbyte,
+    );
+};
+
+/** A node's refusal, in words for the person; the node's own words follow */
+export const explainRefusal = (words: string): string => {
+    const said = ` (Your node said: ${words})`;
+    if (/insufficient fee|rejecting replacement|less fees than/i.test(words)) {
+        return `A transaction for these coins is already waiting at your node, and this one does not pay enough more to take its place, so the node keeps the first. Nothing is lost. To speed it up, go back to step 5, set a higher fee rate, build and send again.${said}`;
+    }
+    if (/non-final/i.test(words)) {
+        return `The chain has not reached the block this transaction needs. Nothing is lost: check the block height and send it again later.${said}`;
+    }
+    if (
+        /missingorspent|missing-inputs|already in (block )?chain|already known/i.test(
+            words,
+        )
+    ) {
+        return `These coins are no longer there to take, or this transaction is already known: a claim or a refund for them has probably gone through already. Look up the address on a block explorer.${said}`;
+    }
+    return `Your node did not take it: ${words}`;
+};
+
 export const mount = (
     root: Document | ShadowRoot,
     buildId = "",
@@ -121,7 +159,11 @@ export const mount = (
     );
     const numbers = Array.from({ length: stepCount }, (_, i) => i + 1);
 
-    const say = (id: string, text: string, state: "" | "good" | "bad" = "") => {
+    const say = (
+        id: string,
+        text: string,
+        state: "" | "good" | "bad" | "warn" = "",
+    ) => {
         const element = get(id);
         element.textContent = text;
         element.dataset.state = state;
@@ -184,6 +226,9 @@ export const mount = (
     // The fee rate stays the person's once they have typed one
     let feeTyped = false;
     let sent = false;
+    // What was sent from here for a swap's coins: a second transaction for
+    // the same coins is only ever a raise of the fee
+    let earlier: { coins: string; fee: number; id: string } | undefined;
 
     const describe = (file: SwapRescueFile | undefined) => {
         const table = get("swap-summary");
@@ -202,7 +247,7 @@ export const mount = (
         table.hidden = false;
 
         get("claim-text").textContent =
-            `Takes the ${sats(summary.claim.amount)} the provider locked on ${summary.claim.chain}. Sending this transaction shows the swap's secret on the chain, and with it the provider can take your payment: that is the swap completing. Send it only while the provider's lockup is confirmed, and well before block ${block(summary.claim.timeoutBlockHeight)} of that chain: from that block on the provider can take its lockup back.`;
+            `Takes the ${sats(summary.claim.amount)} the provider locked on ${summary.claim.chain}. Sending this transaction shows the swap's secret on the chain, and with it the provider can take your payment: that is the swap completing. Send it only while the provider's lockup is confirmed, and well before block ${block(summary.claim.timeoutBlockHeight)} of that chain: from that block on the provider can take its lockup back. That block can be near, as little as two hours after the swap was made, so do not leave a claim for later.`;
         get("refund-text").textContent =
             `Takes back the ${sats(summary.refund.amount)} you paid on ${summary.refund.chain}. It cannot be sent before block ${block(summary.refund.timeoutBlockHeight)} of that chain: until then every node answers "non-final". Do not use this for a swap whose coins you have received.`;
     };
@@ -328,6 +373,9 @@ export const mount = (
         state = { mnemonic, file, leg, ok: [] };
         if (`${file?.id ?? ""}/${leg ?? ""}` !== before) {
             resetAddress();
+            if (!feeTyped) {
+                fee.value = String(leg === undefined ? 2 : startingFee(leg));
+            }
             suggestFee(side?.asset);
         }
 
@@ -409,6 +457,7 @@ export const mount = (
         say("height-status", "");
         say("send-status", "");
         get<HTMLButtonElement>("send").disabled = true;
+        get("send").textContent = "Send it through my node";
     };
 
     // With the own nodes at hand: what the chain asks for at the moment,
@@ -428,16 +477,47 @@ export const mount = (
                 ) {
                     return;
                 }
-                fee.value = String(
-                    Math.min(
-                        Math.max(Math.ceil(rate), minFeePerVbyte),
-                        maxFeePerVbyte,
-                    ),
-                );
+                fee.value = String(startingFee(state.leg, rate));
                 refresh();
             },
             // The rate in the field stays; the person can set it
             () => undefined,
+        );
+    };
+
+    const coinsOf = (result: RescueTransaction) =>
+        `${state.file?.id ?? ""}/${result.leg}`;
+
+    // The send button, once the chain's height allows a send. After a first
+    // send for the same coins, a second is a raise of the fee or nothing.
+    const offerSend = (result: RescueTransaction) => {
+        const send = get<HTMLButtonElement>("send");
+        const before =
+            earlier !== undefined && earlier.coins === coinsOf(result)
+                ? earlier
+                : undefined;
+
+        send.textContent =
+            before === undefined
+                ? "Send it through my node"
+                : "Send it to raise the fee";
+        if (before === undefined) {
+            send.disabled = false;
+            return;
+        }
+        if (result.fee <= before.fee) {
+            send.disabled = true;
+            say(
+                "send-status",
+                `You already sent a transaction for these coins, with a fee of ${sats(before.fee)} (${before.id}). This one pays no more, so a node would keep the first. If the first is slow, go back to step 5 and set a higher fee rate.`,
+                "bad",
+            );
+            return;
+        }
+        send.disabled = false;
+        say(
+            "send-status",
+            `You already sent a transaction for these coins, with a fee of ${sats(before.fee)}. Sending this one takes its place with a fee of ${sats(result.fee)}.`,
         );
     };
 
@@ -470,7 +550,7 @@ export const mount = (
                             `${now} Block ${block(limit)} is reached: the refund can be sent.`,
                             "good",
                         );
-                        send.disabled = false;
+                        offerSend(result);
                     } else {
                         say(
                             "height-status",
@@ -479,12 +559,21 @@ export const mount = (
                         );
                     }
                 } else if (height < limit) {
-                    say(
-                        "height-status",
-                        `${now} ${block(limit - height)} blocks are left before block ${block(limit)}: send the claim now.`,
-                        "good",
-                    );
-                    send.disabled = false;
+                    const left = limit - height;
+                    if (left <= fewBlocks) {
+                        say(
+                            "height-status",
+                            `${now} Only ${block(left)} ${left === 1 ? "block is" : "blocks are"} left before block ${block(limit)}. Send the claim now, with a fee rate that gets it into the next block; if it would not make it, do not send it.`,
+                            "warn",
+                        );
+                    } else {
+                        say(
+                            "height-status",
+                            `${now} ${block(left)} blocks are left before block ${block(limit)}: send the claim now.`,
+                            "good",
+                        );
+                    }
+                    offerSend(result);
                 } else {
                     say(
                         "height-status",
@@ -581,9 +670,10 @@ export const mount = (
                     return;
                 }
                 sent = true;
+                earlier = { coins: coinsOf(result), fee: result.fee, id };
                 say(
                     "send-status",
-                    `Sent. Your node took it and passes it on. Transaction id: ${id}`,
+                    `Sent. Your node took it and passes it on. Transaction id: ${id}. Do not send another for these coins unless this one is slow and you raise the fee.`,
                     "good",
                 );
             },
@@ -591,11 +681,7 @@ export const mount = (
                 if (built !== result) {
                     return;
                 }
-                say(
-                    "send-status",
-                    `Your node did not take it: ${reason(error)}`,
-                    "bad",
-                );
+                say("send-status", explainRefusal(reason(error)), "bad");
                 send.disabled = false;
             },
         );
@@ -611,7 +697,7 @@ export const mount = (
         find.disabled = true;
         say(
             "find-status",
-            `Your ${side.chain} node is looking. This can take a few minutes...`,
+            `Your ${side.chain} node is looking. This can take several minutes, up to a quarter of an hour...`,
         );
 
         online.findLockup(side.asset, side.address).then(
@@ -761,6 +847,7 @@ export const mount = (
         key.type = "password";
         fee.value = "2";
         feeTyped = false;
+        earlier = undefined;
         for (const input of actions) {
             input.checked = false;
         }

@@ -99,11 +99,12 @@ describe("CheckCoins (D78)", () => {
         );
         const fix = screen.getByTestId("check-coins-fix").textContent;
         expect(fix).toContain("check_coins_fix_1");
+        expect(screen.queryByTestId("check-coins-fix-have")).toBeNull();
         expect(fix).toContain("check_coins_fix_2");
         expect(fix).toContain("check_coins_fix_3");
     });
 
-    test("with some coins passing, still gives the steps", async () => {
+    test("with some coins passing, gives the steps without the first", async () => {
         scan.mockResolvedValue([
             utxo("aa".repeat(32), 70_000),
             utxo("bb".repeat(32), 50_000),
@@ -118,7 +119,13 @@ describe("CheckCoins (D78)", () => {
 
         expect(verdict.getAttribute("data-verdict")).toEqual("some");
         expect(screen.getAllByTestId("check-coins-coin").length).toEqual(2);
-        expect(screen.queryByTestId("check-coins-fix")).not.toBeNull();
+        // Dec 17, Mike's wallet: one coin passed and one did not, and the
+        // steps still opened with "get a coin that passes"
+        const fix = screen.getByTestId("check-coins-fix").textContent;
+        expect(fix).toContain("check_coins_fix_have");
+        expect(screen.queryByTestId("check-coins-fix-get")).toBeNull();
+        expect(fix).toContain("check_coins_fix_2");
+        expect(fix).toContain("check_coins_fix_3");
     });
 
     test("an address with no coins is said to be empty", async () => {

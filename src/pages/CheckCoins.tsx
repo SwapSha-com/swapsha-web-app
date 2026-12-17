@@ -214,7 +214,20 @@ export const CheckCoinsForm = (props: { ask?: AskCoin }) => {
                                 data-testid="check-coins-fix">
                                 <h3>{t("check_coins_fix")}</h3>
                                 <ol>
-                                    <li>{t("check_coins_fix_1")}</li>
+                                    {/* Dec 17, first use: with a coin that
+                                        passes already here, there is none
+                                        to go and get */}
+                                    <Show
+                                        when={verdictOf(checked) === "none"}
+                                        fallback={
+                                            <li data-testid="check-coins-fix-have">
+                                                {t("check_coins_fix_have")}
+                                            </li>
+                                        }>
+                                        <li data-testid="check-coins-fix-get">
+                                            {t("check_coins_fix_1")}
+                                        </li>
+                                    </Show>
                                     <li>{t("check_coins_fix_2")}</li>
                                     <li>{t("check_coins_fix_3")}</li>
                                 </ol>

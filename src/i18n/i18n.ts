@@ -106,6 +106,8 @@ const dict = {
         check_coins_fix: "How to make these coins pass",
         check_coins_fix_1:
             "Get a small amount of Spamcoin that passes into the same wallet. A BTC to Spamcoin swap here pays out Spamcoin that passes, and so does Spamcoin you mined yourself.",
+        check_coins_fix_have:
+            "You already have Spamcoin that passes at this address, so there is none to get first.",
         check_coins_fix_2:
             "In your wallet, send your whole Spamcoin balance to an address of your own, in one transaction. Most wallets call this send all or send max.",
         check_coins_fix_3:

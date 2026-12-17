@@ -43,7 +43,7 @@ const utxo = (txid: string, value: number) => ({
     status: { confirmed: true, block_height: 1 },
 });
 
-const check = async (ask: AskCoin) => {
+const check = (ask: AskCoin) => {
     render(() => <CheckCoinsForm ask={ask} />);
     fireEvent.input(screen.getByTestId("check-coins-address"), {
         target: { value: ` ${address} ` },

@@ -21,6 +21,15 @@ describe("ExchangeCoinNotice (D63)", () => {
         expect(notice.textContent).toContain("exchange_coin_notice");
     });
 
+    // D78: and offers the check that tells them before they pay
+    test("leads to the check of their Spamcoin", () => {
+        render(() => <ExchangeCoinNotice asset={SHA256} />);
+
+        const link = screen.getByTestId("check-coins-open");
+        expect(link.getAttribute("href")).toEqual("/check-coins");
+        expect(link.textContent).toEqual("check_coins_open");
+    });
+
     test.each([BTC, LN])("says nothing when paying with %s", (asset) => {
         render(() => <ExchangeCoinNotice asset={asset} />);
 

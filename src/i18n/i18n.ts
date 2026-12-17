@@ -69,7 +69,49 @@ const dict = {
         swap_rescue_file_save: "Save rescue file",
         exchange_coin_notice_title: "Paying with Spamcoin from an exchange?",
         exchange_coin_notice:
-            "The swap will likely be turned down. Before the provider locks its coins it checks that the coin you pay with cannot be spent a second time on the other chain, and a coin that came out of an exchange usually has too long a history for that check. You find out only after paying, and then take your payment back with the refund on this page.",
+            "The swap will likely be turned down. Before the provider locks its coins it checks that the coin you pay with cannot be spent a second time on the other chain, and a coin that came out of an exchange usually has too long a history for that check. Without a check beforehand you find out only after paying, and then take your payment back with the refund on this page.",
+        check_coins_open: "Check your Spamcoin before you pay",
+        check_coins: "Check my Spamcoin",
+        check_coins_explanation:
+            "Before the provider locks its coins for a swap, it checks that the Spamcoin you paid with cannot be spent a second time on the other chain. This runs that check now, before any swap is made, so you know whether a swap paid with these coins would be turned down.",
+        check_coins_one_address:
+            "Enter the address your Spamcoin is at. The check covers the coins at this one address; a wallet usually has several, so check the one your payment will come from. Your own SHA-256 node looks the coins up, which can take several minutes.",
+        check_coins_address: "A Spamcoin address of yours",
+        check_coins_run: "Check",
+        check_coins_scanning:
+            "Your SHA-256 node is looking for coins at this address. This can take several minutes, up to a quarter of an hour.",
+        check_coins_checking:
+            "Checking coin {{ done }} of {{ of }}: {{ transactions }} transactions of its history read so far. One coin can take up to five minutes.",
+        check_coins_verdict_all:
+            "These coins pass. A swap paid from this address is not turned down by this check. The provider runs it once more when you pay.",
+        check_coins_verdict_some:
+            "Not every coin here passes. Your wallet picks which coins pay, and a payment made only with coins that fail is turned down. To be sure, do the steps below first.",
+        check_coins_verdict_none:
+            "These coins do not pass. A swap paid with them would be turned down, and you would wait for a refund. Do the steps below first.",
+        check_coins_verdict_empty:
+            "Your node sees no confirmed coins at this address. A payment needs one confirmation before it shows here.",
+        check_coins_coin_proven: "Passes.",
+        check_coins_coin_too_long:
+            "Does not pass: its history is too long to check. This is usual for a coin that came out of an exchange.",
+        check_coins_coin_shared:
+            "Does not pass: its history shows it can be spent on the other chain too.",
+        check_coins_coin_not_found:
+            "Not checked: the node could not find its transaction.",
+        check_coins_coin_busy:
+            "Not checked: the check gave way to a swap or ran out of time.",
+        check_coins_skipped:
+            "{{ count }} smaller coins at this address were not checked.",
+        check_coins_again:
+            "A coin that was not checked can be checked again: press Check once more in a minute.",
+        check_coins_fix: "How to make these coins pass",
+        check_coins_fix_1:
+            "Get a small amount of Spamcoin that passes into the same wallet. A BTC to Spamcoin swap here pays out Spamcoin that passes, and so does Spamcoin you mined yourself.",
+        check_coins_fix_2:
+            "In your wallet, send your whole Spamcoin balance to an address of your own, in one transaction. Most wallets call this send all or send max.",
+        check_coins_fix_3:
+            "After one confirmation, check that address here again. Then pay your swap from it.",
+        check_coins_fix_why:
+            "Why this works: a transaction that spends one coin the other chain cannot have, cannot happen on the other chain. So the coin it makes passes, whatever else went into it.",
         rescue_with_file: "Rescue with a swap's rescue file",
         rescue_with_file_explanation:
             "For a swap this page no longer knows, or one the provider denies. With your rescue key and the swap's rescue file it builds a refund or a claim here. This install's own nodes find the lockup and send the transaction; the provider is not asked.",

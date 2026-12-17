@@ -25,6 +25,7 @@ import { CreateProvider } from "./context/Create";
 import { GlobalProvider } from "./context/Global";
 import { PayProvider } from "./context/Pay";
 import { RescueProvider } from "./context/Rescue";
+import CheckCoins from "./pages/CheckCoins";
 import ClaimRescue from "./pages/ClaimRescue";
 import Create from "./pages/Create";
 import Error from "./pages/Error";
@@ -36,6 +37,7 @@ import RefundRescue from "./pages/RefundRescue";
 import Rescue from "./pages/Rescue";
 import RescueWithFile from "./pages/RescueWithFile";
 import "./style/index.scss";
+import { checkCoinsPath } from "./utils/coinCheck";
 
 setLogger(log);
 configureBoltzSwaps();
@@ -124,6 +126,7 @@ const cleanup = render(
             <Route path="/error" component={() => <Error />} />
             <Route path="/rescue" component={Rescue} />
             <Route path="/rescue/file" component={RescueWithFile} />
+            <Route path={checkCoinsPath} component={CheckCoins} />
             <Route path="/rescue/claim/:id" component={ClaimRescue} />
             <Route path="/rescue/refund/:id" component={RefundRescue} />
             {legacyRescueRedirects()}

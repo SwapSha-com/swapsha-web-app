@@ -2,6 +2,7 @@ import { Show } from "solid-js";
 
 import { SHA256 } from "../consts/Assets";
 import { useGlobalContext } from "../context/Global";
+import { checkCoinsPath } from "../utils/coinCheck";
 
 // SwapSha (blueprint D18, D63; Mike, Dec 14): before it locks, the provider
 // checks that the coin a user pays with cannot be spent again on the other
@@ -19,7 +20,13 @@ const ExchangeCoinNotice = (props: { asset: string }) => {
                 class="exchange-coin-notice"
                 data-testid="exchange-coin-notice">
                 <strong>{t("exchange_coin_notice_title")}</strong>{" "}
-                {t("exchange_coin_notice")}
+                {t("exchange_coin_notice")}{" "}
+                <a
+                    class="offline-rescue-link"
+                    data-testid="check-coins-open"
+                    href={checkCoinsPath}>
+                    {t("check_coins_open")}
+                </a>
             </div>
         </Show>
     );

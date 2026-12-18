@@ -130,6 +130,11 @@ const dict = {
             "This rate was set by the operator. It is not the market rate.",
         market_rate_waiting:
             "New swaps wait for a market price. Swaps already made carry on.",
+        swaps_alert_off: "This SwapSha is not making new swaps.",
+        swaps_alert_paused: "New swaps are paused by the operator.",
+        swaps_alert_explanation:
+            "Please do not start one now. Swaps you have already made are not affected: finish them as usual.",
+        swaps_closed_button: "New swaps are paused",
         price_alert_stale: "The price is not updating.",
         price_alert_none: "There is no market price yet.",
         price_alert_explanation:

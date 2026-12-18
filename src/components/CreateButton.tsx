@@ -40,6 +40,7 @@ import {
     createReverse,
     createSubmarine,
 } from "../utils/swapCreator";
+import { swapsClosed } from "../utils/swapsClosed";
 import { validateResponse } from "../utils/validation";
 import LoadingSpinner from "./LoadingSpinner";
 import { getMagicRoutingHintSavedFees } from "./OptimizedRoute";
@@ -681,6 +682,7 @@ const CreateButton = () => {
             data-testid="create-swap-button"
             class={buttonClass()}
             disabled={
+                swapsClosed() !== undefined ||
                 !online() ||
                 pairsLoading() ||
                 !canCreateSwap() ||
@@ -698,6 +700,10 @@ const CreateButton = () => {
                 quoteLoading()) &&
             !invalidPairState() ? (
                 <LoadingSpinner class="inner-spinner" />
+            ) : swapsClosed() !== undefined ? (
+                // Dec 18: while the provider makes no new swaps, say so
+                // here and not after the swap is filled in
+                t("swaps_closed_button")
             ) : (
                 getButtonLabel(buttonLabel())
             )}

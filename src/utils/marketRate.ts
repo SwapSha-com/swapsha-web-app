@@ -18,6 +18,49 @@ export type MarketRateInfo = {
     rate?: number;
     source?: string;
     newSwaps?: boolean;
+    /**
+     * Whether the provider makes new swaps at all and, if not, why: the
+     * operator has them off, the operator paused them, or there is no price
+     * fresh enough (backend patch 0082). Missing from an older provider.
+     */
+    swaps?: { open: boolean; why?: SwapsClosedWhy };
+};
+
+export type SwapsClosedWhy = "off" | "paused" | "price";
+
+const isWhy = (value: unknown): value is SwapsClosedWhy =>
+    value === "off" || value === "paused" || value === "price";
+
+const parseSwaps = (value: unknown): MarketRateInfo["swaps"] => {
+    if (value === null || typeof value !== "object") {
+        return undefined;
+    }
+    const { open, why } = value as Record<string, unknown>;
+    if (typeof open !== "boolean") {
+        return undefined;
+    }
+    return { open, why: isWhy(why) ? why : undefined };
+};
+
+/**
+ * Why no new swap can be made right now, or undefined when one can. An
+ * older provider says nothing of swaps as a whole; then only a price that
+ * is too old or missing counts.
+ */
+export const swapsClosedWhy = (
+    info: MarketRateInfo | undefined,
+): SwapsClosedWhy | undefined => {
+    if (info === undefined) {
+        return undefined;
+    }
+    if (info.swaps !== undefined) {
+        return info.swaps.open ? undefined : (info.swaps.why ?? "off");
+    }
+    return info.mode !== "fixed" &&
+        info.newSwaps === false &&
+        (info.state === "stale" || info.state === "none")
+        ? "price"
+        : undefined;
 };
 
 /** The only source the page links to; the address is the page's, not the provider's */
@@ -83,6 +126,7 @@ export const parseMarketRate = (body: unknown): MarketRateInfo | undefined => {
         source: typeof answer.source === "string" ? answer.source : undefined,
         newSwaps:
             typeof answer.newSwaps === "boolean" ? answer.newSwaps : undefined,
+        swaps: parseSwaps(answer.swaps),
     };
 };
 

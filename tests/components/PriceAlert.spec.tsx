@@ -2,7 +2,12 @@ import { render, screen, waitFor } from "@solidjs/testing-library";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import PriceAlert, { priceIsStale } from "../../src/components/PriceAlert";
-import type { MarketRateInfo } from "../../src/utils/marketRate";
+import {
+    type MarketRateInfo,
+    parseMarketRate,
+    swapsClosedWhy,
+} from "../../src/utils/marketRate";
+import { swapsClosed } from "../../src/utils/swapsClosed";
 
 // SwapSha D72: the bar across every page while the price is not updating
 
@@ -88,5 +93,83 @@ describe("PriceAlert (D72)", () => {
 
         await waitFor(() => expect(fetchMock).toHaveBeenCalled());
         expect(screen.queryByTestId("price-alert")).toBeNull();
+        expect(swapsClosed()).toBeUndefined();
+    });
+
+    // Dec 18: the provider also says when its operator has swaps off or
+    // paused; seen as a refusal only after a swap was filled in
+    describe("when the provider makes no new swaps at all", () => {
+        test.each([
+            ["off", "swaps_alert_off"],
+            ["paused", "swaps_alert_paused"],
+        ])("says so when swaps are %s", async (why, title) => {
+            provider({ ...fresh, swaps: { open: false, why } });
+            render(() => <PriceAlert />);
+
+            const bar = await screen.findByTestId("price-alert");
+            expect(bar.getAttribute("data-why")).toEqual(why);
+            expect(bar.textContent).toContain(title);
+            expect(bar.textContent).toContain("swaps_alert_explanation");
+            // The swap button reads this and cannot be pressed
+            expect(swapsClosed()).toEqual(why);
+        });
+
+        test("tells the button about a stale price too, and clears it after", async () => {
+            provider({
+                ...fresh,
+                state: "stale",
+                newSwaps: false,
+                swaps: { open: false, why: "price" },
+            });
+            const { unmount } = render(() => <PriceAlert />);
+
+            const bar = await screen.findByTestId("price-alert");
+            expect(bar.textContent).toContain("price_alert_stale");
+            expect(swapsClosed()).toEqual("price");
+
+            unmount();
+            expect(swapsClosed()).toBeUndefined();
+        });
+
+        test("open swaps show nothing, whatever else is said", async () => {
+            provider({ ...fresh, swaps: { open: true } });
+            render(() => <PriceAlert />);
+
+            await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+            expect(screen.queryByTestId("price-alert")).toBeNull();
+            expect(swapsClosed()).toBeUndefined();
+        });
+
+        test("reads the provider's answer, and an older provider's", () => {
+            expect(
+                swapsClosedWhy(
+                    parseMarketRate({
+                        mode: "fixed",
+                        swaps: { open: false, why: "off" },
+                    }),
+                ),
+            ).toEqual("off");
+            // A reason this page does not know still closes the button
+            expect(
+                swapsClosedWhy(
+                    parseMarketRate({
+                        mode: "market",
+                        swaps: { open: false, why: "something new" },
+                    }),
+                ),
+            ).toEqual("off");
+            // Before backend patch 0082: only the price is known
+            expect(
+                swapsClosedWhy(
+                    parseMarketRate({
+                        mode: "market",
+                        state: "stale",
+                        newSwaps: false,
+                    }),
+                ),
+            ).toEqual("price");
+            expect(swapsClosedWhy(parseMarketRate(fresh))).toBeUndefined();
+            expect(swapsClosedWhy(undefined)).toBeUndefined();
+        });
     });
 });

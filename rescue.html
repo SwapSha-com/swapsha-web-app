@@ -773,6 +773,23 @@
                         claim has a block to make: do not go low on one. The
                         page takes 1 to 1000.
                     </p>
+                    <div id="height-row" data-offline hidden>
+                        <label for="height"
+                            >The chain's block height right now</label
+                        >
+                        <input
+                            id="height"
+                            type="number"
+                            min="1"
+                            step="1"
+                            autocomplete="off" />
+                        <p class="hint">
+                            For a claim. Read it off a block explorer of the
+                            chain the provider locked on, on a machine that is
+                            online. A claim is built only while at least 3
+                            blocks are left before the provider's block.
+                        </p>
+                    </div>
                     <p id="build-status" class="status" role="status"></p>
                     <div class="actions">
                         <button id="back-5" type="button" class="plain">

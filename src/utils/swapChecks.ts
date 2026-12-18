@@ -62,13 +62,38 @@ export const paceMinutesPerBlock: Record<
     [BTC]: { fastest: 3, slowest: 20 },
     [SHA256]: { fastest: 4, slowest: 20 },
 };
+/** Both chains aim at this many minutes a block */
+export const usualMinutesPerBlock = 10;
 
 /** D66 (Dec 12): at least this long to claim, at the fastest pace */
 export const minClaimWindowMinutes = 30;
-/** D66 (Dec 12): the refund opens within this long, at the slowest pace */
-export const maxRefundWaitHours = 48;
-/** D66: blocks that must be left before the provider's timeout to claim */
-export const minBlocksLeftToClaim = 2;
+/**
+ * The refund opens within this long, at the usual pace. D66 (Dec 12) had 48
+ * hours at the slowest pace. Review finding H1 (Dec 18): the provider now
+ * sizes the user's leg so that it outlasts its own even when the BLAKE2b
+ * chain runs ten times faster or slower, which comes to about 360 BLAKE2b
+ * blocks or 450 SHA-256 blocks, two and a half to three days at the usual
+ * pace. Four days is the most this page accepts.
+ */
+export const maxRefundWaitHours = 96;
+/**
+ * Blocks that must be left before the provider's timeout to claim. Review
+ * finding M4 (Dec 18): it was 2, which at the BLAKE2b chain's fastest pace
+ * is six minutes, and a claim still unconfirmed at the timeout can be
+ * answered with the provider's refund.
+ */
+export const minBlocksLeftToClaim = 4;
+/**
+ * Confirmations of the provider's lockup on the user's own node before the
+ * page claims (M4): two on the BLAKE2b chain, whose hashrate is small enough
+ * for a one-block reorganisation to be a real risk, one on the SHA-256 chain.
+ */
+export const lockupConfirmations: Record<string, number> = {
+    [BTC]: 2,
+    [SHA256]: 1,
+};
+export const confirmationsNeeded = (asset: string): number =>
+    lockupConfirmations[asset] ?? 2;
 
 export type ChainHeights = Record<string, number>;
 
@@ -114,7 +139,7 @@ export const chainSwapTimeLimits = (swap: Timeouts, heights: ChainHeights) => {
         claimBlocks,
         refundBlocks,
         claimMinutes: claimBlocks * paceOf(swap.assetReceive).fastest,
-        refundHours: (refundBlocks * paceOf(swap.assetSend).slowest) / 60,
+        refundHours: (refundBlocks * usualMinutesPerBlock) / 60,
     };
 };
 
@@ -137,7 +162,7 @@ export const checkChainSwapTimeLimits = (
     }
     if (limits.refundHours > maxRefundWaitHours) {
         throw new SwapCheckError(
-            `Your refund would open only after ${limits.refundBlocks} ${getAssetLabel(swap.assetSend)} blocks, which can be as long as ${Math.round(limits.refundHours)} hours. This page accepts at most ${maxRefundWaitHours} hours.`,
+            `Your refund would open only after ${limits.refundBlocks} ${getAssetLabel(swap.assetSend)} blocks, about ${Math.round(limits.refundHours)} hours at the usual pace. This page accepts at most ${maxRefundWaitHours} hours.`,
         );
     }
 };
@@ -227,6 +252,12 @@ export const ownNodeLockupProblem = ({
         return {
             kind: "wait",
             message: `Your ${getAssetLabel(asset)} node does not show the provider's lockup in a block yet. The page claims as soon as it does.`,
+        };
+    }
+    if (output.confirmations < confirmationsNeeded(asset)) {
+        return {
+            kind: "wait",
+            message: `The provider's lockup has ${output.confirmations} of the ${confirmationsNeeded(asset)} confirmations this page waits for on ${getAssetLabel(asset)}. It claims as soon as they are there.`,
         };
     }
     if (output.scriptPubKey.toLowerCase() !== script.toLowerCase()) {

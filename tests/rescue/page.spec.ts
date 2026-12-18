@@ -11,6 +11,7 @@ import {
     mount,
     startingFee,
     stepCount,
+    tooFewBlocks,
 } from "../../src/rescue/page";
 import {
     claimTimeout,
@@ -458,6 +459,30 @@ describe("offline rescue page (B5 stage 2, D68)", () => {
                 "Spamcoin (SHA-256)",
             );
 
+            // M4: offline, a claim needs the chain's height from the person
+            expect(el("height-row").hidden).toEqual(false);
+            press("build");
+            expect(shown()).toEqual(5);
+            expect(status("build-status")).toEqual({
+                text: "Enter the chain's block height right now, from a block explorer. No transaction was made.",
+                state: "bad",
+            });
+
+            type("height", String(claimTimeout - 2));
+            press("build");
+            expect(shown()).toEqual(5);
+            expect(status("build-status").text).toEqual(
+                "Only 2 blocks are left before block 950,400: too few for a claim to confirm in time. Take your payment back with a refund once its own time limit has passed. No transaction was made.",
+            );
+
+            type("height", String(claimTimeout));
+            press("build");
+            expect(shown()).toEqual(5);
+            expect(status("build-status").text).toContain(
+                "Block 950,400 has passed, so the provider can take its lockup back. A claim is no longer built.",
+            );
+
+            type("height", String(claimTimeout - tooFewBlocks));
             press("build");
             expect(shown()).toEqual(6);
             const built = parse(el<HTMLTextAreaElement>("tx").value);
@@ -886,6 +911,27 @@ describe("the rescue form inside the swap page (B5 stage 2b, D68)", () => {
                 state: "warn",
             });
             expect(off("send")).toEqual(false);
+        });
+
+        // M4: the form does not send a claim that cannot make it
+        test("with too few blocks left it does not offer to send, and says why", async () => {
+            openForm({
+                height: () =>
+                    Promise.resolve(claimTimeout - (tooFewBlocks - 1)),
+            });
+            await toResult("claim");
+
+            expect(status("height-status")).toEqual({
+                text: "Your Spamcoin (SHA-256) node is at block 950,398. Only 2 blocks are left before block 950,400: too few for a claim to confirm in time, so it is not sent from here. Do not send it elsewhere either. Once the swap's own time limit has passed, take your payment back with a refund.",
+                state: "bad",
+            });
+            expect(off("send")).toEqual(true);
+        });
+
+        test("with the nodes at hand it does not ask for the height", async () => {
+            openForm({ height: () => Promise.resolve(claimTimeout - 40) });
+            await toResult("claim");
+            expect(el("height-row").hidden).toEqual(true);
         });
 
         test("tells at the choice how near the provider's block can be", () => {

@@ -94,6 +94,13 @@ const reason = (error: unknown) =>
 // this many blocks on, the form says so in so many words.
 export const fewBlocks = 6;
 
+// Review finding M4 (Dec 18): with fewer blocks than this left, a claim is
+// not built (offline) or not sent (with the own nodes). A claim shows the
+// swap's secret; one that has not confirmed when the provider's block comes
+// can be answered with the provider's refund, and the secret then takes the
+// user's own payment. On Dec 17 a claim went out with one block left.
+export const tooFewBlocks = 3;
+
 // The fee rate the form starts from, in sat/vB. A refund can wait a block or
 // two; a claim cannot, so it starts higher and doubles what the node gives.
 export const startingFee = (leg: RescueLegName, nodeRate?: number) => {
@@ -288,6 +295,9 @@ export const mount = (
             get<HTMLButtonElement>(`next-${n}`).disabled = !state.ok[n];
         }
         build.disabled = !state.ok[5];
+        // Asked for a claim only, and only where the form cannot ask a node
+        get("height-row").hidden =
+            online !== undefined || state.leg !== "claim";
         // The introduction is for arriving; after that the room is the step's
         get("intro").hidden = step !== 1 || online !== undefined;
         get("intro-online").hidden = step !== 1 || online === undefined;
@@ -558,6 +568,13 @@ export const mount = (
                             "bad",
                         );
                     }
+                } else if (height < limit && limit - height < tooFewBlocks) {
+                    const left = limit - height;
+                    say(
+                        "height-status",
+                        `${now} Only ${block(left)} ${left === 1 ? "block is" : "blocks are"} left before block ${block(limit)}: too few for a claim to confirm in time, so it is not sent from here. Do not send it elsewhere either. Once the swap's own time limit has passed, take your payment back with a refund.`,
+                        "bad",
+                    );
                 } else if (height < limit) {
                     const left = limit - height;
                     if (left <= fewBlocks) {
@@ -626,6 +643,31 @@ export const mount = (
             !state.ok[5]
         ) {
             return;
+        }
+
+        // Without the own nodes the form cannot see the chain, so for a
+        // claim the person reads the height off a block explorer
+        if (online === undefined && leg === "claim") {
+            const limit = file.claimDetails.timeoutBlockHeight;
+            const now = Number(get<HTMLInputElement>("height").value);
+            if (!Number.isInteger(now) || now <= 0) {
+                say(
+                    "build-status",
+                    "Enter the chain's block height right now, from a block explorer. No transaction was made.",
+                    "bad",
+                );
+                return;
+            }
+            if (limit - now < tooFewBlocks) {
+                say(
+                    "build-status",
+                    limit - now <= 0
+                        ? `Block ${block(limit)} has passed, so the provider can take its lockup back. A claim is no longer built. Take your payment back with a refund once its own time limit has passed. No transaction was made.`
+                        : `Only ${block(limit - now)} ${limit - now === 1 ? "block is" : "blocks are"} left before block ${block(limit)}: too few for a claim to confirm in time. Take your payment back with a refund once its own time limit has passed. No transaction was made.`,
+                    "bad",
+                );
+                return;
+            }
         }
 
         const request = {
@@ -846,6 +888,7 @@ export const mount = (
         keyShow.checked = false;
         key.type = "password";
         fee.value = "2";
+        get<HTMLInputElement>("height").value = "";
         feeTyped = false;
         earlier = undefined;
         for (const input of actions) {

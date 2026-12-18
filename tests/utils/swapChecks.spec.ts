@@ -13,12 +13,15 @@ import {
     assertProviderLockupClaimable,
     chainSwapTimeLimits,
     checkChainSwapTimeLimits,
+    confirmationsNeeded,
+    lockupConfirmations,
     maxRefundWaitHours,
     minBlocksLeftToClaim,
     minClaimWindowMinutes,
     ownNodeLockupProblem,
     paceMinutesPerBlock,
     providerLockupProblem,
+    usualMinutesPerBlock,
 } from "../../src/utils/swapChecks";
 import type { ChainSwap } from "../../src/utils/swapCreator";
 
@@ -73,10 +76,15 @@ const btcToSpamcoin = (claimBlocks = 12, refundBlocks = 120) => ({
 });
 
 describe("swapChecks (D66)", () => {
-    test("the limits chosen on Dec 12, and the D30 pace limits", () => {
+    test("the limits of Dec 12 as changed by the review of Dec 18, and the D30 pace limits", () => {
         expect(minClaimWindowMinutes).toEqual(30);
-        expect(maxRefundWaitHours).toEqual(48);
-        expect(minBlocksLeftToClaim).toEqual(2);
+        // H1: the refund may be up to four days off, at the usual pace
+        expect(maxRefundWaitHours).toEqual(96);
+        expect(usualMinutesPerBlock).toEqual(10);
+        // M4: more room to claim, and two confirmations on the BLAKE2b chain
+        expect(minBlocksLeftToClaim).toEqual(4);
+        expect(lockupConfirmations).toEqual({ [BTC]: 2, [SHA256]: 1 });
+        expect(confirmationsNeeded("something else")).toEqual(2);
         expect(paceMinutesPerBlock).toEqual({
             [BTC]: { fastest: 3, slowest: 20 },
             [SHA256]: { fastest: 4, slowest: 20 },
@@ -84,27 +92,54 @@ describe("swapChecks (D66)", () => {
     });
 
     describe("time limits before paying", () => {
-        test("today's terms: 36 minutes and 30 hours for Spamcoin to BTC", () => {
+        test("the terms before Dec 18: 36 minutes and 15 hours for Spamcoin to BTC", () => {
             expect(chainSwapTimeLimits(spamcoinToBtc(), heights)).toEqual({
                 claimBlocks: 12,
                 refundBlocks: 90,
                 claimMinutes: 36,
-                refundHours: 30,
+                refundHours: 15,
             });
             expect(() =>
                 checkChainSwapTimeLimits(spamcoinToBtc(), heights),
             ).not.toThrow();
         });
 
-        test("today's terms: 48 minutes and 40 hours for BTC to Spamcoin", () => {
+        test("the terms before Dec 18: 48 minutes and 20 hours for BTC to Spamcoin", () => {
             expect(chainSwapTimeLimits(btcToSpamcoin(), heights)).toEqual({
                 claimBlocks: 12,
                 refundBlocks: 120,
                 claimMinutes: 48,
-                refundHours: 40,
+                refundHours: 20,
             });
             expect(() =>
                 checkChainSwapTimeLimits(btcToSpamcoin(), heights),
+            ).not.toThrow();
+        });
+
+        // H1: the provider's leg is 18 blocks, the user's outlasts it under
+        // a tenfold swing of the BLAKE2b chain's pace
+        test("the terms from Dec 18 pass: 18 blocks to claim, 450 or 360 to the refund", () => {
+            expect(
+                chainSwapTimeLimits(spamcoinToBtc(18, 450), heights),
+            ).toEqual({
+                claimBlocks: 18,
+                refundBlocks: 450,
+                claimMinutes: 54,
+                refundHours: 75,
+            });
+            expect(() =>
+                checkChainSwapTimeLimits(spamcoinToBtc(18, 450), heights),
+            ).not.toThrow();
+            expect(
+                chainSwapTimeLimits(btcToSpamcoin(18, 360), heights),
+            ).toEqual({
+                claimBlocks: 18,
+                refundBlocks: 360,
+                claimMinutes: 72,
+                refundHours: 60,
+            });
+            expect(() =>
+                checkChainSwapTimeLimits(btcToSpamcoin(18, 360), heights),
             ).not.toThrow();
         });
 
@@ -122,14 +157,14 @@ describe("swapChecks (D66)", () => {
             ).not.toThrow();
         });
 
-        test("refuses a refund that could take more than 48 hours", () => {
-            // 145 Spamcoin blocks at 20 minutes: over 48 hours
+        test("refuses a refund that would take more than 96 hours at the usual pace", () => {
+            // 577 Spamcoin blocks at 10 minutes: over 96 hours
             expect(() =>
-                checkChainSwapTimeLimits(spamcoinToBtc(12, 145), heights),
-            ).toThrow("at most 48 hours");
-            // 144 blocks: exactly 48 hours
+                checkChainSwapTimeLimits(spamcoinToBtc(12, 577), heights),
+            ).toThrow("at most 96 hours");
+            // 576 blocks: exactly 96 hours
             expect(() =>
-                checkChainSwapTimeLimits(spamcoinToBtc(12, 144), heights),
+                checkChainSwapTimeLimits(spamcoinToBtc(12, 576), heights),
             ).not.toThrow();
         });
 
@@ -318,11 +353,28 @@ describe("swapChecks (D66)", () => {
                 output: {
                     value: 49_445,
                     scriptPubKey: script,
-                    confirmations: 1,
+                    confirmations: 2,
                 },
                 script,
                 promisedAmount: 49_445,
             };
+
+            // M4: one confirmation is not enough on the BLAKE2b chain
+            test("waits for a second confirmation on the BLAKE2b chain, not on the SHA-256 chain", () => {
+                const once = { ...ok.output, confirmations: 1 };
+                const problem = ownNodeLockupProblem({ ...ok, output: once });
+                expect(problem?.kind).toEqual("wait");
+                expect(problem?.message).toContain(
+                    "has 1 of the 2 confirmations this page waits for",
+                );
+                expect(
+                    ownNodeLockupProblem({
+                        ...ok,
+                        asset: SHA256,
+                        output: once,
+                    }),
+                ).toBeUndefined();
+            });
 
             test("claimable: in a block, paying the address in full", () => {
                 expect(ownNodeLockupProblem(ok)).toBeUndefined();
@@ -403,7 +455,7 @@ describe("swapChecks (D66)", () => {
                 vout: 1,
                 value: 49_445,
                 scriptPubKey: lockupScript,
-                confirmations: 1,
+                confirmations: 2,
                 height: heights[BTC],
             };
 

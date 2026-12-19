@@ -5,7 +5,7 @@ import { Show, createMemo, createResource } from "solid-js";
 
 import CopyButton from "../components/CopyButton";
 import QrCode from "../components/QrCode";
-import { BTC } from "../consts/Assets";
+import { BTC, getAssetLabel } from "../consts/Assets";
 import { useGlobalContext } from "../context/Global";
 import { sendLimits } from "../utils/calculate";
 import { formatAmount, formatDenomination } from "../utils/denomination";
@@ -98,6 +98,17 @@ const PayOnchain = (props: {
                 <hr />
                 {/* Groups of 5 characters make the address easier to compare */}
                 <CopyBox value={props.address} groupSize={5} />
+                {/* Review finding L1 (Dec 18): both chains use the same
+                    address format and the same kind of link, so the page
+                    says which chain this payment belongs on */}
+                <p class="pay-chain-only" data-testid="pay-chain-only">
+                    <strong>
+                        {t("pay_chain_only", {
+                            chain: getAssetLabel(props.assetSend),
+                        })}
+                    </strong>{" "}
+                    {t("pay_chain_only_why")}
+                </p>
                 <Show when={props.assetSend === BTC}>
                     <hr class="spacer" />
                     <h3>{t("warning_expiry")}</h3>

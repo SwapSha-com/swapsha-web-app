@@ -354,6 +354,15 @@ const fetchHeights = async (assets: string[]): Promise<ChainHeights> => {
         }
     }
 
+    // Review finding L10 (Dec 18): without own nodes the heights, and with
+    // them every time limit, would be the provider's word. On mainnet the
+    // page does not go on that.
+    if (config.network === "mainnet") {
+        throw new SwapCheckError(
+            "This page is not set up with its own nodes for both chains, so it cannot check this swap's time limits itself. On mainnet it does not take them from the provider.",
+        );
+    }
+
     try {
         return await getChainHeights();
     } catch (e) {

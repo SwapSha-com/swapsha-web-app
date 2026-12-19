@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { SwapType } from "boltz-swaps/types";
 
 import PayOnchain from "../../src/components/PayOnchain";
-import { BTC } from "../../src/consts/Assets";
+import { BTC, SHA256 } from "../../src/consts/Assets";
 import { Denomination } from "../../src/consts/Enums";
 import { TestComponent, contextWrapper, globalSignals } from "../helper";
 import { pairs } from "../pairs";
@@ -60,5 +60,33 @@ describe("PayOnchain", () => {
         expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
             String(amount / 10 ** 8),
         );
+    });
+
+    // Review finding L1 (Dec 18)
+    test.each([
+        [BTC, "Pay this on the Bitcoin (BLAKE2b) chain only."],
+        [SHA256, "Pay this on the Spamcoin (SHA-256) chain only."],
+    ])("says which chain a %s payment belongs on", async (asset, line) => {
+        render(
+            () => (
+                <>
+                    <TestComponent />
+                    <PayOnchain
+                        type={SwapType.Chain}
+                        assetSend={asset}
+                        assetReceive={asset === BTC ? SHA256 : BTC}
+                        address={"bc1qexample"}
+                        bip21={"bitcoin:bc1qexample"}
+                        expectedAmount={50_000}
+                    />
+                </>
+            ),
+            { wrapper: contextWrapper },
+        );
+        globalSignals.setPairs(pairs);
+
+        const note = await screen.findByTestId("pay-chain-only");
+        expect(note.textContent).toContain(line);
+        expect(note.textContent).toContain("does not count for this swap");
     });
 });

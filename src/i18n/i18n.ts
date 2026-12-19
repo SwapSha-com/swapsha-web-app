@@ -44,6 +44,9 @@ const dict = {
         pay_swap_404: "Swap not found!",
         pay_timeout_blockheight: "Timeout Block Height ({{ network }})",
         send_to: "Send {{ amount }} {{ denomination }} to",
+        pay_chain_only: "Pay this on the {{ chain }} chain only.",
+        pay_chain_only_why:
+            "The other chain uses the same address format, and a payment made there by mistake does not count for this swap and cannot be moved with this page.",
         send_between:
             "Send between {{ min }} and {{ max }} {{ denomination }} to",
         pay_invoice_to:

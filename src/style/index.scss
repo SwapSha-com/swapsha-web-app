@@ -365,6 +365,13 @@ hr.spacer {
     overflow-wrap: break-word;
 }
 
+/* Review finding L1: which chain a payment belongs on */
+.pay-chain-only {
+    margin: 10px 0 0;
+    font-size: 0.85em;
+    overflow-wrap: break-word;
+}
+
 /* SwapSha D78: the check of Spamcoin before a swap */
 .check-coins {
     text-align: left;

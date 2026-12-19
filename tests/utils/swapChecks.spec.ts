@@ -252,6 +252,36 @@ describe("swapChecks (D66)", () => {
             ).toBeUndefined();
         });
     });
+    // Review finding L10 (Dec 18)
+    describe("on mainnet without own nodes", () => {
+        const network = config.network;
+        const swap = spamcoinToBtc() as unknown as ChainSwap;
+        const refusal =
+            "not set up with its own nodes for both chains, so it cannot check this swap's time limits itself";
+
+        beforeEach(() => {
+            providerHeights.mockReset();
+            config.network = "mainnet";
+        });
+        afterEach(() => {
+            config.network = network;
+        });
+
+        test("no swap is paid on the provider's word for the heights", async () => {
+            await expect(assertChainSwapTimeLimits(swap)).rejects.toThrow(
+                refusal,
+            );
+            expect(providerHeights).not.toHaveBeenCalled();
+        });
+
+        test("and no claim is made on it", async () => {
+            await expect(
+                assertProviderLockupClaimable(swap, "00"),
+            ).rejects.toThrow(refusal);
+            expect(providerHeights).not.toHaveBeenCalled();
+        });
+    });
+
     // SwapSha B4 (D36 item 2, D67)
     describe("with the install's own nodes", () => {
         const configured = {

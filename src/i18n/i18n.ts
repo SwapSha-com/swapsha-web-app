@@ -199,7 +199,9 @@ const dict = {
         warning_return:
             "Return to this page after paying the invoice! The payment might show pending until you return to this page.",
         warning_expiry:
-            "Make sure your transaction confirms within ~24 hours after creation of this swap!",
+            "Pay soon. SwapSha locks its side only while enough blocks are left before this swap's refund height. A payment that confirms too late is not swapped: it comes back by refund.",
+        claim_extra_fee:
+            "Network fees rose since this swap began: the claim paid {{ extra }} sats more than the swap set aside, so you receive that much less.",
         not_found: "404 - Not Found",
         not_found_subline: "This page seems to have vanished.",
         back_to_home: "Back to Home",

@@ -5,7 +5,7 @@ import { Show, createMemo, createResource } from "solid-js";
 
 import CopyButton from "../components/CopyButton";
 import QrCode from "../components/QrCode";
-import { BTC, getAssetLabel } from "../consts/Assets";
+import { getAssetLabel } from "../consts/Assets";
 import { useGlobalContext } from "../context/Global";
 import { sendLimits } from "../utils/calculate";
 import { formatAmount, formatDenomination } from "../utils/denomination";
@@ -109,10 +109,8 @@ const PayOnchain = (props: {
                     </strong>{" "}
                     {t("pay_chain_only_why")}
                 </p>
-                <Show when={props.assetSend === BTC}>
-                    <hr class="spacer" />
-                    <h3>{t("warning_expiry")}</h3>
-                </Show>
+                <hr class="spacer" />
+                <p class="pay-chain-only">{t("warning_expiry")}</p>
                 <Show when={isMobile()}>
                     <hr />
                     <a href={props.bip21} class="btn btn-light">

@@ -49,6 +49,33 @@ export type CooperativeSourceClaimInput = {
     sourceSwapTree: SerializedSwapTree;
 };
 
+/**
+ * Review finding M1 (Dec 18): what the claim has to pay, by the user's own
+ * node. Without it the claim's fee is what the provider's lockup leaves over
+ * the amount to receive, which the provider alone decides.
+ */
+export type ClaimFeeTerms = {
+    /** sat/vB the chain asks for at the moment */
+    feePerVbyte: number;
+    /** The most the claim may pay beyond what the swap set aside, in sats */
+    maxExtraFee: number;
+};
+
+/** The fee the chain asks for is further above the swap's than allowed */
+export class ClaimFeeTooHighError extends Error {
+    constructor(
+        public readonly extraFee: number,
+        public readonly maxExtraFee: number,
+    ) {
+        super(
+            `the claim needs ${extraFee} sats more in fees than the swap set aside; the limit is ${maxExtraFee}`,
+        );
+    }
+}
+
+/** How long the provider has to answer with its signature for the claim */
+export const COOPERATIVE_CLAIM_WAIT_MS = 30_000;
+
 export type ChainSwapUtxoClaimParams = {
     id: string;
     asset: UtxoAsset;
@@ -62,11 +89,16 @@ export type ChainSwapUtxoClaimParams = {
     lockupTxHex: string;
     cooperativeSource?: CooperativeSourceClaimInput;
     cooperative?: boolean;
+    fee?: ClaimFeeTerms;
 };
 
 export type ChainSwapUtxoClaimResult = {
     transactionHex: string;
     transactionId: string;
+    /** Sats paid beyond what the swap set aside (only with fee terms) */
+    extraFee?: number;
+    /** Whether the provider signed with the user (only with fee terms) */
+    cooperative?: boolean;
 };
 
 export type ReverseUtxoClaimParams = {
@@ -81,6 +113,7 @@ export type ReverseUtxoClaimParams = {
     receiveAmount: number;
     lockupTxHex: string;
     cooperative?: boolean;
+    fee?: ClaimFeeTerms;
 };
 
 const isNotEligibleForCooperativeClaim = (err: unknown): boolean =>
@@ -142,6 +175,7 @@ const buildAdjustedTaprootClaim = async (params: {
     receiveAmount: number;
     lockupTxHex: string;
     cooperative: boolean;
+    fee?: ClaimFeeTerms;
 }) => {
     const { asset, network } = params;
 
@@ -170,14 +204,15 @@ const buildAdjustedTaprootClaim = async (params: {
     ] as unknown as ClaimDetails[];
 
     const decoded = decodeAddress(params.claimAddress, network);
-    const claimTx = await createAdjustedClaim(
+    const { claimTx, extraFee } = await createAdjustedClaim(
         asset,
         params.receiveAmount,
         details,
         decoded.script,
+        params.fee,
     );
 
-    return { claimTx, details, tweaked, boltzPublicKey };
+    return { claimTx, extraFee, details, tweaked, boltzPublicKey };
 };
 
 type ClaimBuild = Awaited<ReturnType<typeof buildAdjustedTaprootClaim>>;
@@ -198,40 +233,81 @@ const claimCooperativeUtxo = async (
     const cooperative = params.cooperative ?? true;
     const { asset } = params;
 
-    const { claimTx, details, tweaked, boltzPublicKey } =
-        await buildAdjustedTaprootClaim({ ...params, cooperative });
+    // Review finding M1: with fee terms, the claim that needs nobody else is
+    // built first, at a fee the chain accepts. If that is not possible
+    // within the limit, this throws before the provider has heard anything.
+    // The secret is given out only with this claim in hand.
+    const own =
+        params.fee !== undefined || !cooperative
+            ? await buildAdjustedTaprootClaim({ ...params, cooperative: false })
+            : undefined;
+    const ownResult = (): ChainSwapUtxoClaimResult => ({
+        transactionHex: txToHex(own!.claimTx),
+        transactionId: txToId(own!.claimTx),
+        ...(params.fee !== undefined
+            ? { extraFee: own!.extraFee, cooperative: false }
+            : {}),
+    });
 
     if (!cooperative) {
-        return {
-            transactionHex: txToHex(claimTx),
-            transactionId: txToId(claimTx),
-        };
+        return ownResult();
     }
 
     try {
+        const { claimTx, extraFee, details, tweaked, boltzPublicKey } =
+            await buildAdjustedTaprootClaim({ ...params, cooperative });
         const sigHash = hashForWitnessV1(asset, details, claimTx, 0);
 
         const withNonce = tweaked.message(sigHash).generateNonce();
 
+        const signing = aggregateCooperative({
+            withNonce,
+            boltzPublicKey,
+            claimTx,
+        });
         setCooperativeWitness(
             asset,
             claimTx,
             0,
-            await aggregateCooperative({ withNonce, boltzPublicKey, claimTx }),
+            params.fee === undefined
+                ? await signing
+                : await withinTime(signing, COOPERATIVE_CLAIM_WAIT_MS),
         );
 
         return {
             transactionHex: txToHex(claimTx),
             transactionId: txToId(claimTx),
+            ...(params.fee !== undefined
+                ? { extraFee, cooperative: true }
+                : {}),
         };
     } catch (e) {
         getLogger().warn(warnLabel, e);
+        if (own !== undefined) {
+            return ownResult();
+        }
         return claimCooperativeUtxo(
             { ...params, cooperative: false },
             aggregateCooperative,
             warnLabel,
         );
     }
+};
+
+const withinTime = <T>(promise: Promise<T>, ms: number): Promise<T> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_, reject) => {
+        timer = setTimeout(
+            () =>
+                reject(
+                    new Error(
+                        `the provider did not sign within ${ms / 1_000} seconds`,
+                    ),
+                ),
+            ms,
+        );
+    });
+    return Promise.race([promise, late]).finally(() => clearTimeout(timer));
 };
 
 export const claimChainSwapUtxo = (
@@ -305,6 +381,7 @@ const createAdjustedClaim = async (
     receiveAmount: number,
     claimDetails: ClaimDetails[],
     destination: Uint8Array,
+    terms?: ClaimFeeTerms,
 ) => {
     if (receiveAmount === 0) {
         throw new Error("amount to be received is 0");
@@ -322,11 +399,27 @@ const createAdjustedClaim = async (
         );
     }
     const constructClaimTransaction = getConstructClaimTransaction(asset);
+    const build = (fee: number) =>
+        constructClaimTransaction(claimDetails, destination, fee, true);
 
-    return constructClaimTransaction(
-        claimDetails,
-        destination,
-        feeBudget,
-        true,
-    );
+    const atBudget = build(feeBudget);
+    if (terms === undefined) {
+        return { claimTx: atBudget, extraFee: 0 };
+    }
+
+    // Review finding M1: the fee is the larger of what the swap set aside
+    // and what the user's own node says the chain asks for. What goes
+    // beyond the swap's comes out of the amount received, up to a limit.
+    if (!Number.isFinite(terms.feePerVbyte) || terms.feePerVbyte <= 0) {
+        throw new Error("the fee rate for the claim is not a positive number");
+    }
+    const needed = Math.ceil(terms.feePerVbyte * atBudget.vsize);
+    const extraFee = Math.max(0, needed - feeBudget);
+    if (extraFee === 0) {
+        return { claimTx: atBudget, extraFee };
+    }
+    if (extraFee > terms.maxExtraFee) {
+        throw new ClaimFeeTooHighError(extraFee, terms.maxExtraFee);
+    }
+    return { claimTx: build(feeBudget + extraFee), extraFee };
 };

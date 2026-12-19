@@ -14,6 +14,7 @@ import {
 import {
     OwnNodeError,
     type OwnNodeOutput,
+    getOwnNodeFeeRate,
     getOwnNodeHeight,
     getOwnNodeOutput,
     hasOwnNode,
@@ -334,6 +335,46 @@ export const assertProviderLockupClaimable = async (
             : new SwapCheckError(nodeProblem.message);
     }
 };
+
+/** The most a claim may pay beyond what the swap set aside: 2% of it */
+export const maxExtraClaimFeeShare = 0.02;
+
+/**
+ * Review finding M1 (Dec 18): what the claim of the provider's lockup has
+ * to pay, by the user's own node. Without own nodes (never on mainnet,
+ * where fetchHeights refuses first) there are no terms and the fee is what
+ * the swap set aside.
+ */
+export const claimFeeTerms = async (
+    swap: Pick<ChainSwap, "assetReceive" | "receiveAmount">,
+): Promise<{ feePerVbyte: number; maxExtraFee: number } | undefined> => {
+    const asset = swap.assetReceive;
+    if (!hasOwnNode(asset)) {
+        if (config.network === "mainnet") {
+            throw new SwapCheckError(
+                `This page is not set up with its own ${getAssetLabel(asset)} node, so it cannot tell what the claim has to pay in fees. On mainnet it does not claim on the provider's word.`,
+            );
+        }
+        return undefined;
+    }
+
+    try {
+        return {
+            feePerVbyte: await getOwnNodeFeeRate(asset),
+            maxExtraFee: Math.floor(swap.receiveAmount * maxExtraClaimFeeShare),
+        };
+    } catch (e) {
+        throw e instanceof OwnNodeError ? new SwapCheckWait(e.message) : e;
+    }
+};
+
+/** The words for a claim whose fee is beyond the limit: the page waits */
+export const claimFeeTooHighMessage = (
+    asset: string,
+    extraFee: number,
+    maxExtraFee: number,
+): string =>
+    `Fees on the ${getAssetLabel(asset)} chain are high right now: claiming would cost ${extraFee} sats more than this swap set aside, and this page pays at most ${maxExtraFee} sats (2%) more. Nothing has been given to the provider. The page tries again by itself; if fees stay this high until the swap's time limit, you get your payment back by refund.`;
 
 /**
  * The heights of the given coins' chains: from the install's own nodes

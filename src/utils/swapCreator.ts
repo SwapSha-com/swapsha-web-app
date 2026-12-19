@@ -31,6 +31,8 @@ export type SwapBaseData = {
 
     // Not set for submarine swaps; but set for interface compatibility
     claimTx?: string;
+    // Sats the claim paid beyond what the swap set aside (review finding M1)
+    claimExtraFee?: number;
     refundTx?: string;
     lockupTx?: string;
 

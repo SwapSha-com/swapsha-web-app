@@ -8,6 +8,8 @@ import {
 import { signSubmarineClaim } from "boltz-swaps/submarine";
 import { SwapType } from "boltz-swaps/types";
 import {
+    type ClaimFeeTerms,
+    ClaimFeeTooHighError,
     type PartialSignatureResponse,
     type TransactionInterface,
     type UtxoAsset,
@@ -28,6 +30,11 @@ import type { deriveKeyFn } from "../context/Global";
 import { broadcastTransaction } from "./blockchain";
 import type { ECKeys } from "./ecpair";
 import { parsePrivateKey } from "./helper";
+import {
+    SwapCheckWait,
+    claimFeeTerms,
+    claimFeeTooHighMessage,
+} from "./swapChecks";
 import {
     type ChainSwap,
     type ReverseSwap,
@@ -151,7 +158,8 @@ const claimChainSwap = async (
     swap: ChainSwap,
     lockupTx: TransactionInterface,
     cooperative = true,
-): Promise<TransactionInterface> => {
+    fee?: ClaimFeeTerms,
+): Promise<{ transaction: TransactionInterface; extraFee?: number }> => {
     log.info(`Claiming Chain swap cooperatively: ${cooperative}`);
 
     const claimKeys = parsePrivateKey(
@@ -186,9 +194,18 @@ const claimChainSwap = async (
         lockupTxHex: txToHex(lockupTx),
         cooperativeSource,
         cooperative,
+        fee,
     });
+    if (fee !== undefined) {
+        log.info(
+            `Claim of chain swap ${swap.id}: ${fee.feePerVbyte} sat/vB by the own node, ${result.extraFee ?? 0} sats beyond what the swap set aside, signed with the provider: ${result.cooperative === true}`,
+        );
+    }
 
-    return getTransaction().fromHex(result.transactionHex);
+    return {
+        transaction: getTransaction().fromHex(result.transactionHex),
+        extraFee: result.extraFee,
+    };
 };
 
 export const findSwapOutputVout = (
@@ -211,6 +228,7 @@ export const claim = async <T extends ReverseSwap | ChainSwap>(
     const lockupTx = getTransaction().fromHex(swapStatusTransaction.hex);
 
     let claimTransaction: TransactionInterface | undefined;
+    let extraFee: number | undefined;
     if (swap.type === SwapType.Reverse) {
         claimTransaction = await claimReverseSwap(
             deriveKey,
@@ -219,12 +237,31 @@ export const claim = async <T extends ReverseSwap | ChainSwap>(
             cooperative,
         );
     } else {
-        claimTransaction = await claimChainSwap(
-            deriveKey,
-            swap as ChainSwap,
-            lockupTx,
-            cooperative,
-        );
+        // Review finding M1 (Dec 18): the fee is judged by the own node
+        // before the provider is given anything
+        const fee = await claimFeeTerms(swap as ChainSwap);
+        try {
+            const claimed = await claimChainSwap(
+                deriveKey,
+                swap as ChainSwap,
+                lockupTx,
+                cooperative,
+                fee,
+            );
+            claimTransaction = claimed.transaction;
+            extraFee = claimed.extraFee;
+        } catch (e) {
+            if (e instanceof ClaimFeeTooHighError) {
+                throw new SwapCheckWait(
+                    claimFeeTooHighMessage(
+                        swap.assetReceive,
+                        e.extraFee,
+                        e.maxExtraFee,
+                    ),
+                );
+            }
+            throw e;
+        }
     }
     if (claimTransaction === undefined) {
         return undefined;
@@ -236,6 +273,9 @@ export const claim = async <T extends ReverseSwap | ChainSwap>(
 
     if (res.id) {
         swap.claimTx = res.id;
+    }
+    if (extraFee !== undefined && extraFee > 0) {
+        swap.claimExtraFee = extraFee;
     }
 
     return swap;

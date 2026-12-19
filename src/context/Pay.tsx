@@ -389,6 +389,7 @@ const PayProvider = (props: { children: JSX.Element }) => {
                     }
                     const claimedSwap = await modifySwap(result.id, (s) => {
                         s.claimTx = result.claimTx;
+                        s.claimExtraFee = result.claimExtraFee;
                     });
                     return claimedSwap === null ? undefined : result;
                 });
@@ -396,6 +397,15 @@ const PayProvider = (props: { children: JSX.Element }) => {
                     return;
                 }
                 claimWaitShown.delete(swapId);
+
+                // Review finding M1: fees rose since the swap began and the
+                // claim paid the difference out of what is received
+                if ((res.claimExtraFee ?? 0) > 0) {
+                    notify(
+                        "error",
+                        t("claim_extra_fee", { extra: res.claimExtraFee }),
+                    );
+                }
 
                 notify(
                     "success",

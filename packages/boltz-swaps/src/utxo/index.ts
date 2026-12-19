@@ -16,6 +16,9 @@ export {
     claimChainSwapUtxo,
     claimReverseUtxo,
     createCooperativeSourceClaimSignature,
+    COOPERATIVE_CLAIM_WAIT_MS,
+    ClaimFeeTooHighError,
+    type ClaimFeeTerms,
 } from "./claim.ts";
 export {
     type RefundLockup,

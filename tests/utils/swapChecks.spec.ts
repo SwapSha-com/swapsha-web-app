@@ -13,6 +13,8 @@ import {
     assertProviderLockupClaimable,
     chainSwapTimeLimits,
     checkChainSwapTimeLimits,
+    claimFeeTerms,
+    claimFeeTooHighMessage,
     confirmationsNeeded,
     lockupConfirmations,
     maxRefundWaitHours,
@@ -25,11 +27,14 @@ import {
 } from "../../src/utils/swapChecks";
 import type { ChainSwap } from "../../src/utils/swapCreator";
 
-const { ownHeight, ownOutput, providerHeights } = vi.hoisted(() => ({
-    ownHeight: vi.fn<(asset: string) => Promise<number>>(),
-    ownOutput: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
-    providerHeights: vi.fn<() => Promise<Record<string, number>>>(),
-}));
+const { ownHeight, ownOutput, ownFeeRate, providerHeights } = vi.hoisted(
+    () => ({
+        ownHeight: vi.fn<(asset: string) => Promise<number>>(),
+        ownFeeRate: vi.fn<(asset: string) => Promise<number>>(),
+        ownOutput: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+        providerHeights: vi.fn<() => Promise<Record<string, number>>>(),
+    }),
+);
 
 // SwapSha B4 (D67): the own nodes and the provider's heights are stood in
 // for; everything else of both modules is the real thing
@@ -41,6 +46,7 @@ vi.mock("../../src/utils/ownNodes", async () => {
         ...actual,
         getOwnNodeHeight: ownHeight,
         getOwnNodeOutput: ownOutput,
+        getOwnNodeFeeRate: ownFeeRate,
     };
 });
 
@@ -384,6 +390,60 @@ describe("swapChecks (D66)", () => {
                 );
                 expect(providerHeights).not.toHaveBeenCalled();
                 expect(ownHeight).not.toHaveBeenCalled();
+            });
+        });
+
+        // Review finding M1 (Dec 18)
+        describe("the fee of the claim", () => {
+            const swap = { assetReceive: BTC, receiveAmount: 49_445 };
+
+            beforeEach(() => {
+                ownFeeRate.mockReset();
+            });
+
+            test("the rate is the own node's, the limit 2% of the amount", async () => {
+                ownFeeRate.mockResolvedValue(3);
+                await expect(claimFeeTerms(swap)).resolves.toEqual({
+                    feePerVbyte: 3,
+                    maxExtraFee: 988,
+                });
+                expect(ownFeeRate).toHaveBeenCalledWith(BTC);
+            });
+
+            test("a node that does not answer: the claim waits", async () => {
+                ownFeeRate.mockRejectedValue(
+                    new OwnNodeError("Your BLAKE2b node did not answer.", 503),
+                );
+                await expect(claimFeeTerms(swap)).rejects.toThrow(
+                    SwapCheckWait,
+                );
+            });
+
+            test("off mainnet without an own node there are no terms", async () => {
+                config.assets![BTC].blockExplorerApis = undefined;
+                await expect(claimFeeTerms(swap)).resolves.toBeUndefined();
+                expect(ownFeeRate).not.toHaveBeenCalled();
+            });
+
+            test("on mainnet without an own node there is no claim", async () => {
+                config.network = "mainnet";
+                config.assets![BTC].blockExplorerApis = undefined;
+                const attempt = claimFeeTerms(swap);
+                await expect(attempt).rejects.toThrow(SwapCheckError);
+                await expect(attempt).rejects.toThrow(
+                    "cannot tell what the claim has to pay in fees",
+                );
+            });
+
+            test("beyond the limit, the words say that nothing was given away", () => {
+                const message = claimFeeTooHighMessage(BTC, 1_500, 988);
+                expect(message).toContain(
+                    "claiming would cost 1500 sats more than this swap set aside",
+                );
+                expect(message).toContain("at most 988 sats (2%) more");
+                expect(message).toContain(
+                    "Nothing has been given to the provider",
+                );
             });
         });
 

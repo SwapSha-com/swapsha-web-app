@@ -230,6 +230,14 @@ export const createChain = async (
     newKey: newKeyFn,
     originalDestination?: string,
 ): Promise<ChainSwap> => {
+    // Follow-up review N1 (Dec 19): the amount is the page's own measure of
+    // what the provider has to lock. Without one, nothing is created.
+    if (!sendAmount.isGreaterThan(0) || !receiveAmount.isGreaterThan(0)) {
+        throw new Error(
+            "A swap needs an amount: this page does not create swaps without one.",
+        );
+    }
+
     const claimKey = await newKey(assetReceive as AssetType);
     const refundKey = await newKey(assetSend as AssetType);
     const preimage = generatePreimage({
@@ -241,9 +249,7 @@ export const createChain = async (
     const res = await createChainSwap(
         assetSend,
         assetReceive,
-        sendAmount.isZero() || sendAmount.isNaN()
-            ? undefined
-            : Number(sendAmount),
+        Number(sendAmount),
         preimageHash,
         claimKey !== undefined
             ? Buffer.from(claimKey.key.publicKey).toString("hex")

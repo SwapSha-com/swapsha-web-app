@@ -922,7 +922,7 @@ describe("the rescue form inside the swap page (B5 stage 2b, D68)", () => {
             await toResult("claim");
 
             expect(status("height-status")).toEqual({
-                text: "Your Spamcoin (SHA-256) node is at block 950,398. Only 2 blocks are left before block 950,400: too few for a claim to confirm in time, so it is not sent from here. Do not send it elsewhere either. Once the swap's own time limit has passed, take your payment back with a refund.",
+                text: "Your Spamcoin (SHA-256) node is at block 950,397. Only 3 blocks are left before block 950,400: too few for a claim to confirm in time, so it is not sent from here. Do not send it elsewhere either. Once the swap's own time limit has passed, take your payment back with a refund.",
                 state: "bad",
             });
             expect(off("send")).toEqual(true);

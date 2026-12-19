@@ -1,13 +1,11 @@
-import type { Transaction as BtcTransaction } from "@scure/btc-signer";
 import {
-    type ChainPairTypeTaproot,
     type LockupTransaction,
     getChainSwapTransactions,
     getReverseTransaction,
     postChainSwapDetails,
 } from "boltz-swaps/client";
 import { SwapType } from "boltz-swaps/types";
-import { getOutputAmount, getTransaction } from "boltz-swaps/utxo";
+import { getTransaction } from "boltz-swaps/utxo";
 import log from "loglevel";
 import {
     type Accessor,
@@ -35,7 +33,6 @@ import {
     createTheirPartialChainSwapSignature,
     findSwapOutputVout,
 } from "../utils/claim";
-import { decodeAddress, findOutputByScript } from "../utils/compat";
 import { formatError } from "../utils/errors";
 import { getPair } from "../utils/helper";
 import { isSwapClaimable } from "../utils/rescue";
@@ -103,7 +100,6 @@ const PayProvider = (props: { children: JSX.Element }) => {
         getSwap,
         privacyMode,
         notify,
-        fetchPairs,
         pairs,
         modifySwapStorage,
         zeroConf,
@@ -183,60 +179,6 @@ const PayProvider = (props: { children: JSX.Element }) => {
             pendingServerClaimHelp.delete(chainSwap.id);
             helpingServerClaims.delete(chainSwap.id);
         }
-    };
-
-    const recoverChainSwapAmounts = async (
-        swap: ChainSwap,
-        lockupTxHex: string,
-    ): Promise<ChainSwap> => {
-        const getClaimFee = () =>
-            getPair<ChainPairTypeTaproot>(
-                pairs(),
-                SwapType.Chain,
-                swap.assetSend,
-                swap.assetReceive,
-            )?.fees.minerFees.user.claim;
-
-        let claimFee = getClaimFee();
-        if (claimFee === undefined) {
-            await fetchPairs();
-            claimFee = getClaimFee();
-        }
-        if (claimFee === undefined) {
-            throw new Error(`claim fee is unavailable for swap ${swap.id}`);
-        }
-
-        const output = findOutputByScript(
-            getTransaction().fromHex(lockupTxHex) as BtcTransaction,
-            decodeAddress(swap.assetReceive, swap.claimDetails.lockupAddress)
-                .script,
-        );
-        if (output === undefined) {
-            throw new Error(
-                `server lockup output is missing for swap ${swap.id}`,
-            );
-        }
-
-        const lockupAmount = await getOutputAmount(output as never);
-        const receiveAmount = lockupAmount - (claimFee + 1);
-        if (receiveAmount <= 0) {
-            throw new Error(
-                `recovered receive amount is not positive for swap ${swap.id}`,
-            );
-        }
-
-        log.info(
-            `Recovered receive amount ${receiveAmount} for swap ${swap.id} from its server lockup`,
-        );
-        const recovered = await modifySwap<ChainSwap>(swap.id, (s) => {
-            s.receiveAmount = receiveAmount;
-            s.claimDetails.amount = lockupAmount;
-        });
-        if (recovered === null) {
-            throw new Error(`swap ${swap.id} is missing from storage`);
-        }
-
-        return recovered;
     };
 
     const [claimingSwaps, setClaimingSwaps] = createSignal(new Set<string>(), {
@@ -363,10 +305,9 @@ const PayProvider = (props: { children: JSX.Element }) => {
                                 `swap ${swapId} has an invalid persisted receive amount`,
                             );
                         }
-                        claimableSwap = await recoverChainSwapAmounts(
-                            claimableSwap as ChainSwap,
-                            transaction.hex,
-                        );
+                        // Follow-up review N1 (Dec 19): the amount is not
+                        // taken from the provider's own lockup
+                        throw new SwapCheckError(t("claim_no_amount"));
                     }
 
                     // SwapSha B3 (D66): claiming reveals the preimage, so the

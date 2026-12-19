@@ -99,7 +99,9 @@ export const fewBlocks = 6;
 // swap's secret; one that has not confirmed when the provider's block comes
 // can be answered with the provider's refund, and the secret then takes the
 // user's own payment. On Dec 17 a claim went out with one block left.
-export const tooFewBlocks = 3;
+// Follow-up review N4 (Dec 19): the same count as the swap page's
+// minBlocksLeftToClaim (src/utils/swapChecks.ts).
+export const tooFewBlocks = 4;
 
 // The fee rate the form starts from, in sat/vB. A refund can wait a block or
 // two; a claim cannot, so it starts higher and doubles what the node gives.

@@ -143,8 +143,11 @@ export default class Pair {
         return this.to;
     }
 
+    // Follow-up review N1 (Dec 19): no swap without an amount. With no
+    // amount of its own, the page would take the provider's lockup as the
+    // promised amount and claim whatever was locked.
     public get canZeroAmount() {
-        return this.hop?.type === SwapType.Chain;
+        return false;
     }
 
     public get feePercentage() {

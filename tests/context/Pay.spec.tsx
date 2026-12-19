@@ -134,52 +134,26 @@ describe("PayProvider claimSwap", () => {
         );
     });
 
-    test("fetches missing pair data and recovers a zero-amount claim from the server lockup", async () => {
-        // The tx pays 5_000 sats to the address
-        const lockupAddress = "bcrt1qw508d6qejxtdg4y5r3zarvary0c5xw7kygt080";
-        const serverLockupHex =
-            "020000000100000000000000000000000000000000000000000000000000000000000000000000000000ffffffff018813000000000000160014751e76e8199196d454941c45d1b3a323f1433bd600000000";
-
+    // Follow-up review N1 (Dec 19): before, the amount was taken from the
+    // provider's own lockup and the swap was claimed
+    test("does not claim a chain swap that has no amount of its own", async () => {
         const lostSwap = {
             ...staleSwap,
-            claimDetails: { amount: 0, lockupAddress },
+            claimDetails: {
+                amount: 0,
+                lockupAddress: "bcrt1qw508d6qejxtdg4y5r3zarvary0c5xw7kygt080",
+            },
         } as unknown as ChainSwap;
         getSwap.mockResolvedValue(lostSwap);
-        modifySwapStorage.mockImplementation(
-            (_id: string, mutator: (swap: SomeSwap) => void) => {
-                const swap = {
-                    ...lostSwap,
-                    claimDetails: { ...lostSwap.claimDetails },
-                };
-                mutator(swap);
-                return Promise.resolve(swap);
-            },
-        );
-        const lostClaimData = {
-            ...claimData,
-            transaction: { hex: serverLockupHex },
-        };
-        const pairData = {
-            [SwapType.Chain]: {
-                SHA256: {
-                    BTC: { fees: { minerFees: { user: { claim: 100 } } } },
-                },
-            },
-        };
-        pairs.mockImplementation(() =>
-            fetchPairs.mock.calls.length === 0 ? undefined : pairData,
-        );
-        fetchPairs.mockResolvedValue(undefined);
 
         const context = renderPayContext();
-        await context.claimSwap("swap-1", lostClaimData);
+        await context.claimSwap("swap-1", claimData);
 
-        expect(fetchPairs).toHaveBeenCalledTimes(1);
-        expect(claim).toHaveBeenCalledTimes(1);
-        const claimedSwap = claim.mock.calls[0][1] as ChainSwap;
-        expect(claimedSwap.receiveAmount).toBe(5_000 - 101);
-        expect(claimedSwap.claimDetails.amount).toBe(5_000);
-        expect(notify).toHaveBeenCalledWith("success", "swap_completed");
+        expect(claim).not.toHaveBeenCalled();
+        expect(assertProviderLockupClaimable).not.toHaveBeenCalled();
+        expect(fetchPairs).not.toHaveBeenCalled();
+        expect(notify).toHaveBeenCalledWith("error", "claim_no_amount");
+        expect(notify).not.toHaveBeenCalledWith("success", "swap_completed");
     });
 
     test("waits for an in-flight replacement quote acceptance before claiming", async () => {

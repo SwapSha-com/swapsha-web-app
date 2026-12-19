@@ -89,7 +89,8 @@ describe("Pair", () => {
         expect(pair.isRoutable).toEqual(true);
         expect(pair.swapToCreate?.type).toEqual(SwapType.Chain);
         expect(pair.requiredInput).toEqual(RequiredInput.Address);
-        expect(pair.canZeroAmount).toEqual(true);
+        // Follow-up review N1: no swap without an amount
+        expect(pair.canZeroAmount).toEqual(false);
         expect(pair.needsBackup).toEqual(true);
         expect(pair.feePercentage).toEqual(0.5);
         expect(pair.minerFees).toEqual(336 + 111);

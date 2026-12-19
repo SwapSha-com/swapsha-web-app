@@ -181,8 +181,11 @@ const CreateButton = () => {
                     return;
                 }
 
+                // Follow-up review N1 (Dec 19): never, see Pair.canZeroAmount
                 const isChainSwapWithZeroAmount = () =>
-                    swapType() === SwapType.Chain && sendAmount().isZero();
+                    pair().canZeroAmount &&
+                    swapType() === SwapType.Chain &&
+                    sendAmount().isZero();
 
                 const isSubmarineSwapInvoiceValid = () =>
                     swapType() === SwapType.Submarine && !invoiceError();

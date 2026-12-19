@@ -22,6 +22,14 @@ describe("explainFailure", () => {
             "failure_time_limit",
         ],
         [
+            "CHAIN_PACE: the last 12 BTC blocks came 1 minutes apart, faster than the 3 this SwapSha allows; swaps wait until the chain is back at its usual pace",
+            "failure_chain_pace",
+        ],
+        [
+            "LOCKUP_UNCONFIRMED: BTC lockup abc has 1 of the 2 confirmations needed, and the swap can no longer be locked in time",
+            "failure_unconfirmed",
+        ],
+        [
             "RESTARTED: SwapSha restarted after this payment confirmed and before it locked.",
             "failure_restarted",
         ],

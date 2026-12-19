@@ -9,6 +9,10 @@ const explanations: [prefix: string, key: DictKey][] = [
     ["PROVIDER_GUARD", "failure_provider_coins"],
     ["TIMEOUT_NEAR", "failure_time_limit"],
     ["RESTARTED", "failure_restarted"],
+    // Reviewer's follow-up (Dec 19): every refusal says what becomes of
+    // the payment
+    ["CHAIN_PACE", "failure_chain_pace"],
+    ["LOCKUP_UNCONFIRMED", "failure_unconfirmed"],
 ];
 
 /** The plain explanation for a provider's failure reason, when there is one */

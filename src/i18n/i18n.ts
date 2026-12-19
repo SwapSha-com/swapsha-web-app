@@ -57,6 +57,10 @@ const dict = {
             "The provider did not lock its coins. It could not prove that your payment exists on its own chain only, so the same coins might also be spendable on the other chain. Your payment is still yours: refund it below. Coins with a long history, such as some exchange withdrawals, may not be provable.",
         failure_provider_coins:
             "The provider did not lock its coins. It could not check its own coins at that moment. Your payment is still yours: refund it below.",
+        failure_chain_pace:
+            "The provider did not lock its coins. One of the two chains was running much faster or slower than usual, or its newest block was too old or dated into the future, and a swap's time limits cannot be relied on then. Your payment is still yours: refund it below.",
+        failure_unconfirmed:
+            "The provider did not lock its coins. Your payment did not get the confirmations it needs while there was still time to lock. Your payment is still yours: refund it below.",
         failure_time_limit:
             "The provider did not lock its coins. Too little time was left before this swap's time limit when your payment was ready. Your payment is still yours: refund it below.",
         failure_restarted:

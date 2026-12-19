@@ -288,9 +288,9 @@ const PayProvider = (props: { children: JSX.Element }) => {
 
                 const transaction = data.transaction as { hex: string };
                 const res = await withChainSwapQuoteLock(swapId, async () => {
-                    let claimableSwap = await getSwap<ReverseSwap | ChainSwap>(
-                        swapId,
-                    );
+                    const claimableSwap = await getSwap<
+                        ReverseSwap | ChainSwap
+                    >(swapId);
                     if (
                         claimableSwap === null ||
                         claimableSwap.claimTx !== undefined

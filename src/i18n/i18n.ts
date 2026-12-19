@@ -7,6 +7,56 @@ const dict = {
         error_subline: "Invalid response from the API, something is wrong.",
         history: "History",
         swap: "Swap",
+        guide: "Guide",
+        guide_lead:
+            "Read this once before your first swap. It takes three minutes and covers what can go wrong and how you get your coins back.",
+        guide_what_title: "What this is",
+        guide_what_1:
+            "SwapSha swaps Bitcoin (BLAKE2b) and Spamcoin (SHA-256) without holding your coins. You and SwapSha each lock coins that only the other can take, and that go back to their owner after a time limit if the swap does not complete.",
+        guide_what_2:
+            "This is test software and has not been audited. Swap only amounts you can afford to lose. The smallest and largest amounts are shown on the swap form.",
+        guide_trust_title: "Who you are relying on",
+        guide_trust_1:
+            "This page comes from one operator's server, and it reads both chains through that operator's nodes. What it shows you about blocks, fees and confirmations is that server's word.",
+        guide_trust_2:
+            "Your way out does not depend on the operator: with your rescue key and a swap's rescue file you can take your coins back yourself, with any node of the chain, once the time limit has passed.",
+        guide_key_title: "Your rescue key",
+        guide_key_1:
+            "Before your first swap the page gives you a rescue key of 12 words and asks you to save it. Keep it private and do not lose it. Everything that lets you claim or refund comes from it.",
+        guide_key_2:
+            "For each swap, also save its rescue file and the offline rescue page when the page offers them. Together with the key they work even if this site is gone.",
+        guide_key_3:
+            "Your swaps are kept in this browser only. A private window, another browser or cleared site data starts empty. To find your swaps again, open Rescue and select your rescue key.",
+        guide_coins_title: "Paying with Spamcoin: check your coins first",
+        guide_coins_1:
+            "Spamcoin whose history also exists on the BLAKE2b chain could be spent there a second time. SwapSha accepts a payment only when it can prove that the coins exist on the SHA-256 chain alone, and refuses it otherwise.",
+        guide_coins_2:
+            "So before you pay, open Check my Spamcoin and enter the address your coins are at. It runs the same check and tells you whether they would pass.",
+        guide_coins_3:
+            "Coins that came straight from some exchanges do not pass. The check page gives the steps to make them pass: get one coin that passes and send your whole balance to yourself in one transaction. In tests, Spamcoin bought on BasicSwap's market has passed.",
+        guide_time_title: "How long a swap takes, and keeping the page open",
+        guide_time_1:
+            "A payment in Spamcoin needs one confirmation, a payment in Bitcoin (BLAKE2b) two. Then SwapSha checks the payment, which takes minutes and sometimes longer for coins with a long history, and locks its own coins.",
+        guide_time_2:
+            "Keep this page open until the swap says it is complete. It is this page, in your browser, that claims your coins once SwapSha's lockup has confirmed. If you have to close it, come back within minutes: the time left to claim can be as short as half an hour.",
+        guide_time_3:
+            "If you come back too late to claim, your own payment has not been taken: you get it back by refund.",
+        guide_refused_title: "If SwapSha refuses your payment",
+        guide_refused_1:
+            "SwapSha may refuse after you have paid: the coins could not be proven, too little time was left, or one of the chains was running at an unusual pace. The swap's page says which, in plain words.",
+        guide_refused_2:
+            "Your payment is still yours. Use the refund on the swap's page: with SwapSha's help it goes through right away, without waiting for the time limit.",
+        guide_failed_title: "If a swap fails and nobody answers",
+        guide_failed_1:
+            "If SwapSha is unreachable, your payment stays locked until the swap's time limit and can then be refunded by you alone. That limit is about two and a half to three days after the swap was made.",
+        guide_failed_2:
+            "Refund from Rescue on this page, or with the offline rescue page, your rescue key and the swap's rescue file. Neither needs SwapSha to answer.",
+        guide_fees_title: "Fees",
+        guide_fees_1:
+            "The swap form shows what you send and what you receive. The network fee of your claim is set when you claim: if fees on that chain have risen since the swap began, you receive a little less, at most 2 percent, and the page tells you. Above that the page waits for fees to fall.",
+        guide_report_title: "When something looks wrong",
+        guide_report_1:
+            "Stop, do not pay again, and tell the person who gave you this address what you saw: the swap's ID from its page is enough to find it. Do not send anyone your rescue key.",
         refund: "Refund",
         support: "Support",
         onion: "Onion",

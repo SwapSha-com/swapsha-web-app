@@ -372,6 +372,28 @@ hr.spacer {
     overflow-wrap: break-word;
 }
 
+/* The guide for testers (D77) */
+.guide {
+    text-align: left;
+    overflow-wrap: break-word;
+}
+
+.guide .frame-title {
+    text-align: center;
+}
+
+.guide h3 {
+    margin: 22px 0 6px;
+}
+
+.guide p {
+    margin: 0 0 10px;
+}
+
+.guide-lead {
+    font-weight: bold;
+}
+
 /* SwapSha D78: the check of Spamcoin before a swap */
 .check-coins {
     text-align: left;

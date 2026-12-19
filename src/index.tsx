@@ -29,6 +29,7 @@ import CheckCoins from "./pages/CheckCoins";
 import ClaimRescue from "./pages/ClaimRescue";
 import Create from "./pages/Create";
 import Error from "./pages/Error";
+import Guide, { guidePath } from "./pages/Guide";
 import Hero from "./pages/Hero";
 import History from "./pages/History";
 import NotFound from "./pages/NotFound";
@@ -127,6 +128,7 @@ const cleanup = render(
             <Route path="/rescue" component={Rescue} />
             <Route path="/rescue/file" component={RescueWithFile} />
             <Route path={checkCoinsPath} component={CheckCoins} />
+            <Route path={guidePath} component={Guide} />
             <Route path="/rescue/claim/:id" component={ClaimRescue} />
             <Route path="/rescue/refund/:id" component={RefundRescue} />
             {legacyRescueRedirects()}

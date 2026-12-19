@@ -364,7 +364,8 @@ describe("swapChecks (D66)", () => {
                 expect(providerHeights).not.toHaveBeenCalled();
             });
 
-            test("asks the provider only where no own nodes are set up", async () => {
+            test("off mainnet, asks the provider where an own node is missing", async () => {
+                config.network = network;
                 config.assets![SHA256].blockExplorerApis = undefined;
                 providerHeights.mockResolvedValue(heights);
 
@@ -372,6 +373,16 @@ describe("swapChecks (D66)", () => {
                     assertChainSwapTimeLimits(swap),
                 ).resolves.toBeUndefined();
                 expect(providerHeights).toHaveBeenCalledTimes(1);
+                expect(ownHeight).not.toHaveBeenCalled();
+            });
+
+            test("on mainnet, one own node is not enough (review L10)", async () => {
+                config.assets![SHA256].blockExplorerApis = undefined;
+
+                await expect(assertChainSwapTimeLimits(swap)).rejects.toThrow(
+                    "not set up with its own nodes for both chains",
+                );
+                expect(providerHeights).not.toHaveBeenCalled();
                 expect(ownHeight).not.toHaveBeenCalled();
             });
         });

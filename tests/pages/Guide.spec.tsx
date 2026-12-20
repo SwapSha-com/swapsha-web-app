@@ -24,7 +24,10 @@ describe("Guide", () => {
     test("says the things a tester must not miss", () => {
         const text = guideSections
             .flatMap((section) => section.paragraphs)
-            .map((key) => i18n.en[key as keyof typeof i18n.en])
+            .map((key) => {
+                const words: unknown = i18n.en[key as keyof typeof i18n.en];
+                return typeof words === "string" ? words : "";
+            })
             .join(" ");
 
         expect(text).toContain("has not been audited");

@@ -239,6 +239,22 @@ const dict = {
         delete_storage_single_swap:
             "Are you sure you want to clear Swap {{ id }} from your storage?\nYour swap information and you refund / claim private keys will be lost.",
         delete_logs: "Are you sure you want to clear your logs?",
+        chain_step: "Step {{ step }} of {{ steps }}",
+        chain_paid_mempool: "Your payment is in the mempool",
+        chain_paid_mempool_sub:
+            "Waiting for it to confirm on the {{ chain }} chain.",
+        chain_paid_confirmed: "Your payment is confirmed",
+        chain_paid_confirmed_sub:
+            "SwapSha is checking it before it locks its own coins. This takes a few minutes, and longer for coins with a long history.",
+        chain_paid_confirmed_more:
+            "It also waits until your payment has {{ n }} confirmations.",
+        chain_locked: "SwapSha has locked its coins",
+        chain_locked_sub:
+            "This page claims your coins by itself once SwapSha's lockup has {{ n }} confirmations on the {{ chain }} chain.",
+        chain_locked_sub_one:
+            "This page claims your coins by itself once SwapSha's lockup is in a block on the {{ chain }} chain.",
+        chain_locked_progress:
+            "Confirmations so far: {{ have }} of {{ needed }}",
         tx_in_mempool: "Transaction is in mempool",
         tx_in_mempool_subline: "Waiting for confirmation to complete the swap.",
         tx_in_mempool_warning:

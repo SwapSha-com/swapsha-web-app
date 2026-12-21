@@ -8,6 +8,7 @@ import type * as OwnNodesModule from "../../src/utils/ownNodes";
 import { OwnNodeError } from "../../src/utils/ownNodes";
 import {
     SwapCheckError,
+    SwapCheckProgress,
     SwapCheckWait,
     assertChainSwapTimeLimits,
     assertProviderLockupClaimable,
@@ -575,6 +576,39 @@ describe("swapChecks (D66)", () => {
                 expect(ownOutput).toHaveBeenCalledWith(BTC, lockupTxId, 1);
                 expect(ownHeight).toHaveBeenCalledWith(BTC);
                 expect(providerHeights).not.toHaveBeenCalled();
+            });
+
+            // Dec 21: a wait for confirmations says how many there are, so
+            // the swap's page can show it as progress
+            test.each([
+                [undefined, 0],
+                [{ ...onNode, confirmations: 1 }, 1],
+            ])(
+                "a lockup still confirming is progress, with its count (%#)",
+                async (output, confirmations) => {
+                    ownOutput.mockResolvedValue(output);
+
+                    const error = await assertProviderLockupClaimable(
+                        swap,
+                        lockupTx,
+                    ).catch((e: unknown) => e);
+                    expect(error).toBeInstanceOf(SwapCheckProgress);
+                    expect(error).toBeInstanceOf(SwapCheckWait);
+                    expect(error).toMatchObject({ confirmations, needed: 2 });
+                },
+            );
+
+            test("a node that cannot say is a wait, but not progress", async () => {
+                ownOutput.mockRejectedValue(
+                    new OwnNodeError("Your BTC (BLAKE2b) node is down.", 502),
+                );
+
+                const error = await assertProviderLockupClaimable(
+                    swap,
+                    lockupTx,
+                ).catch((e: unknown) => e);
+                expect(error).toBeInstanceOf(SwapCheckWait);
+                expect(error).not.toBeInstanceOf(SwapCheckProgress);
             });
 
             test("waits while the own node does not show it in a block", async () => {

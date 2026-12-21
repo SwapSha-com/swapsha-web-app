@@ -663,7 +663,10 @@ const Pay = () => {
                                             swapStatus() ===
                                                 swapStatusPending.TransactionServerConfirmed
                                         }>
-                                        <TransactionConfirmed />
+                                        <TransactionConfirmed
+                                            swap={swap}
+                                            status={swapStatus()}
+                                        />
                                     </Match>
                                     <Match
                                         when={
@@ -672,7 +675,10 @@ const Pay = () => {
                                             swapStatus() ===
                                                 swapStatusPending.TransactionServerMempool
                                         }>
-                                        <TransactionMempool swap={swap} />
+                                        <TransactionMempool
+                                            swap={swap}
+                                            status={swapStatus()}
+                                        />
                                     </Match>
                                     <Match
                                         when={

@@ -55,6 +55,21 @@ export class SwapCheckError extends Error {}
  */
 export class SwapCheckWait extends SwapCheckError {}
 
+/**
+ * A wait that is the swap's normal course: the provider's lockup does not
+ * have all its confirmations yet. The swap's page shows it as progress, not
+ * as a problem (a tester, Dec 21: the page looked stuck).
+ */
+export class SwapCheckProgress extends SwapCheckWait {
+    constructor(
+        message: string,
+        public readonly confirmations: number,
+        public readonly needed: number,
+    ) {
+        super(message);
+    }
+}
+
 /** Minutes per block, fastest and slowest, measured on mainnet (D30, D57) */
 export const paceMinutesPerBlock: Record<
     string,
@@ -248,17 +263,27 @@ export const ownNodeLockupProblem = ({
     /** hex, of the swap's lockup address */
     script: string;
     promisedAmount: number;
-}): { kind: "wait" | "refuse"; message: string } | undefined => {
+}):
+    | {
+          kind: "wait" | "refuse";
+          message: string;
+          /** Set when the wait is for confirmations and nothing else */
+          progress?: { confirmations: number; needed: number };
+      }
+    | undefined => {
+    const needed = confirmationsNeeded(asset);
     if (output === undefined || output.confirmations < 1) {
         return {
             kind: "wait",
             message: `Your ${getAssetLabel(asset)} node does not show the provider's lockup in a block yet. The page claims as soon as it does.`,
+            progress: { confirmations: 0, needed },
         };
     }
-    if (output.confirmations < confirmationsNeeded(asset)) {
+    if (output.confirmations < needed) {
         return {
             kind: "wait",
-            message: `The provider's lockup has ${output.confirmations} of the ${confirmationsNeeded(asset)} confirmations this page waits for on ${getAssetLabel(asset)}. It claims as soon as they are there.`,
+            message: `The provider's lockup has ${output.confirmations} of the ${needed} confirmations this page waits for on ${getAssetLabel(asset)}. It claims as soon as they are there.`,
+            progress: { confirmations: output.confirmations, needed },
         };
     }
     if (output.scriptPubKey.toLowerCase() !== script.toLowerCase()) {
@@ -330,6 +355,13 @@ export const assertProviderLockupClaimable = async (
         promisedAmount: swap.claimDetails.amount,
     });
     if (nodeProblem !== undefined) {
+        if (nodeProblem.progress !== undefined) {
+            throw new SwapCheckProgress(
+                nodeProblem.message,
+                nodeProblem.progress.confirmations,
+                nodeProblem.progress.needed,
+            );
+        }
         throw nodeProblem.kind === "wait"
             ? new SwapCheckWait(nodeProblem.message)
             : new SwapCheckError(nodeProblem.message);

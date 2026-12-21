@@ -429,6 +429,22 @@ hr.spacer {
 }
 
 /* SwapSha B5 stage 2 (D68): where the offline rescue page is offered */
+/* Dec 21: where a chain swap stands */
+.chain-step {
+    margin: 0 0 4px;
+    font-size: 0.85em;
+    opacity: 0.7;
+}
+
+.chain-progress {
+    font-weight: bold;
+}
+
+.chain-wait {
+    font-size: 0.9em;
+    overflow-wrap: break-word;
+}
+
 /* Dec 20: the ways on for a browser that cannot save a file */
 .no-file-hint {
     margin: 14px 0 6px;

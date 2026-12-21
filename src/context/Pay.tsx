@@ -38,6 +38,7 @@ import { getPair } from "../utils/helper";
 import { isSwapClaimable } from "../utils/rescue";
 import {
     SwapCheckError,
+    SwapCheckProgress,
     SwapCheckWait,
     assertProviderLockupClaimable,
 } from "../utils/swapChecks";
@@ -76,6 +77,19 @@ export type PayContextType = {
     setShouldIgnoreBackendStatus: Setter<boolean>;
     claimSwap: (swapId: string, data: SwapStatus) => Promise<void>;
     isSwapClaiming: (swapId: string) => boolean;
+    /** What a swap's claim is waiting for right now, if anything */
+    claimWait: (swapId: string) => ClaimWait | undefined;
+};
+
+/**
+ * Why a claim has not gone out yet. With `confirmations` and `needed` it is
+ * the swap's normal course (the provider's lockup confirming) and the swap's
+ * page shows it as progress; without, it is something to tell the user.
+ */
+export type ClaimWait = {
+    message: string;
+    confirmations?: number;
+    needed?: number;
 };
 
 const PayContext = createContext<PayContextType>();
@@ -193,6 +207,28 @@ const PayProvider = (props: { children: JSX.Element }) => {
     // claim is refused for good. The reason is shown once per reason.
     const claimRetries = new Map<string, ReturnType<typeof setTimeout>>();
     const claimWaitShown = new Map<string, string>();
+    // Dec 21: the wait is also kept for the swap's page to show where the
+    // swap stands (a tester: the page looked stuck while it was waiting)
+    const [claimWaits, setClaimWaits] = createSignal<Record<string, ClaimWait>>(
+        {},
+    );
+    const claimWait = (swapId: string): ClaimWait | undefined =>
+        claimWaits()[swapId];
+    const setClaimWait = (swapId: string, wait: ClaimWait | undefined) => {
+        setClaimWaits((all) => {
+            const next = { ...all };
+            if (wait === undefined) {
+                delete next[swapId];
+            } else {
+                next[swapId] = wait;
+            }
+            return next;
+        });
+    };
+    const forgetClaimWait = (swapId: string) => {
+        claimWaitShown.delete(swapId);
+        setClaimWait(swapId, undefined);
+    };
     const retryClaimLater = (swapId: string, data: SwapStatus) => {
         if (claimRetries.has(swapId)) {
             return;
@@ -209,7 +245,7 @@ const PayProvider = (props: { children: JSX.Element }) => {
                         (latest.status !== undefined &&
                             latest.status !== data.status)
                     ) {
-                        claimWaitShown.delete(swapId);
+                        forgetClaimWait(swapId);
                         return;
                     }
                     await claimSwap(swapId, data);
@@ -337,7 +373,7 @@ const PayProvider = (props: { children: JSX.Element }) => {
                 if (res === undefined) {
                     return;
                 }
-                claimWaitShown.delete(swapId);
+                forgetClaimWait(swapId);
 
                 // Review finding M1: fees rose since the swap began and the
                 // claim paid the difference out of what is received
@@ -360,9 +396,21 @@ const PayProvider = (props: { children: JSX.Element }) => {
                     log.info(
                         `Waiting to claim swap ${currentSwap.id}: ${e.message}`,
                     );
-                    if (claimWaitShown.get(swapId) !== e.message) {
-                        claimWaitShown.set(swapId, e.message);
-                        notify("error", e.message);
+                    if (e instanceof SwapCheckProgress) {
+                        // The provider's lockup is confirming: the swap's
+                        // page shows the count; nothing is wrong, so no
+                        // notice in the colour of an error
+                        setClaimWait(swapId, {
+                            message: e.message,
+                            confirmations: e.confirmations,
+                            needed: e.needed,
+                        });
+                    } else {
+                        setClaimWait(swapId, { message: e.message });
+                        if (claimWaitShown.get(swapId) !== e.message) {
+                            claimWaitShown.set(swapId, e.message);
+                            notify("error", e.message);
+                        }
                     }
                     retryClaimLater(swapId, data);
                     return;
@@ -373,6 +421,7 @@ const PayProvider = (props: { children: JSX.Element }) => {
                     log.warn(
                         `Not claiming swap ${currentSwap.id}: ${e.message}`,
                     );
+                    forgetClaimWait(swapId);
                     notify("error", e.message);
                     return;
                 }
@@ -550,6 +599,7 @@ const PayProvider = (props: { children: JSX.Element }) => {
                 setShouldIgnoreBackendStatus,
                 claimSwap,
                 isSwapClaiming,
+                claimWait,
             }}>
             {props.children}
         </PayContext.Provider>

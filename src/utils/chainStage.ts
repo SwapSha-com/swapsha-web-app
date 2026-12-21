@@ -1,0 +1,87 @@
+import { getAssetLabel } from "../consts/Assets";
+import { swapStatusPending } from "../consts/SwapStatus";
+import type { DictKey } from "../i18n/i18n";
+import { confirmationsNeeded } from "./swapChecks";
+import type { ChainSwap } from "./swapCreator";
+
+// A tester, Dec 21: the swap's page said "Transaction is in mempool" for
+// his payment and again for the provider's lockup, so it looked stuck after
+// his payment had confirmed. Upstream shows one text for both. A chain swap
+// has four stages; each gets its own words and its place in the row.
+
+/** Paid; confirmed and being checked; locked by the provider; claiming */
+export const chainStageCount = 4;
+
+export type ChainStageLine = {
+    key: DictKey;
+    params?: Record<string, string | number>;
+};
+
+export type ChainStage = {
+    step: number;
+    title: DictKey;
+    lines: ChainStageLine[];
+    /** The provider's lockup's confirmations are what is waited for */
+    showsProgress: boolean;
+};
+
+export const chainStageOf = (
+    swap: Pick<ChainSwap, "assetSend" | "assetReceive">,
+    status: string | undefined,
+): ChainStage | undefined => {
+    switch (status) {
+        case swapStatusPending.TransactionMempool:
+            return {
+                step: 1,
+                title: "chain_paid_mempool",
+                lines: [
+                    {
+                        key: "chain_paid_mempool_sub",
+                        params: { chain: getAssetLabel(swap.assetSend) },
+                    },
+                ],
+                showsProgress: false,
+            };
+
+        case swapStatusPending.TransactionConfirmed: {
+            const needed = confirmationsNeeded(swap.assetSend);
+            const lines: ChainStageLine[] = [
+                { key: "chain_paid_confirmed_sub" },
+            ];
+            if (needed > 1) {
+                lines.push({
+                    key: "chain_paid_confirmed_more",
+                    params: { n: needed },
+                });
+            }
+            return {
+                step: 2,
+                title: "chain_paid_confirmed",
+                lines,
+                showsProgress: false,
+            };
+        }
+
+        case swapStatusPending.TransactionServerMempool:
+        case swapStatusPending.TransactionServerConfirmed: {
+            const chain = getAssetLabel(swap.assetReceive);
+            const needed = confirmationsNeeded(swap.assetReceive);
+            return {
+                step: 3,
+                title: "chain_locked",
+                lines: [
+                    needed > 1
+                        ? {
+                              key: "chain_locked_sub",
+                              params: { chain, n: needed },
+                          }
+                        : { key: "chain_locked_sub_one", params: { chain } },
+                ],
+                showsProgress: true,
+            };
+        }
+
+        default:
+            return undefined;
+    }
+};

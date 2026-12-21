@@ -119,8 +119,8 @@ describe("CheckCoins (D78)", () => {
 
         expect(verdict.getAttribute("data-verdict")).toEqual("some");
         expect(screen.getAllByTestId("check-coins-coin").length).toEqual(2);
-        // Dec 17, Mike's wallet: one coin passed and one did not, and the
-        // steps still opened with "get a coin that passes"
+        // Dec 17, the operator's wallet: one coin passed and one did not, and
+        // the steps still opened with "get a coin that passes"
         const fix = screen.getByTestId("check-coins-fix").textContent;
         expect(fix).toContain("check_coins_fix_have");
         expect(screen.queryByTestId("check-coins-fix-get")).toBeNull();

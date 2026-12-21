@@ -14,7 +14,7 @@ import {
 } from "./swapRescueFileFormat";
 
 // SwapSha B5 (blueprint D36 item 3, D68): one small file per swap, saved
-// before the user pays (Mike's choice, Dec 12).
+// before the user pays (the operator's choice, Dec 12).
 //
 // The 12-word rescue key gives every swap's keys and preimage, but not what
 // they belong to: each swap's two lockup addresses, swap trees, time limits

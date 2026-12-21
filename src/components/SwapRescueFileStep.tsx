@@ -18,7 +18,7 @@ export const swapRescueFileText = (swap: ChainSwap): string =>
 // swap's rescue file. With the rescue key, that file is what a refund or a
 // claim needs when the provider is gone.
 //
-// Dec 20 (Mike): where a browser cannot save a file, the file's text is
+// Dec 20 (the operator): where a browser cannot save a file, the file's text is
 // shown to copy. The step is not skipped: the user still leaves it holding
 // everything a rescue needs. The rescue form takes the text back under "or
 // paste its text".

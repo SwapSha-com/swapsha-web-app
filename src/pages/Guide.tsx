@@ -6,8 +6,8 @@ import { useGlobalContext } from "../context/Global";
 import type { DictKey } from "../i18n/i18n";
 import { checkCoinsPath } from "../utils/coinCheck";
 
-// SwapSha D77 (Mike, Dec 19): during the January test, people reach this
-// swap page through its Tor address and see nothing of the package's own
+// SwapSha D77 (the operator, Dec 19): during the January test, people reach
+// this swap page through its Tor address and see nothing of the package's own
 // instructions. This is what they need to know, in the page itself.
 
 export const guidePath = "/guide";

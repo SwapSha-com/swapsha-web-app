@@ -40,10 +40,10 @@ import type { ChainSwap } from "./swapCreator";
 // B4 (D36 item 2, D67): block heights come from the install's own nodes,
 // and before the page claims, its own node must show the provider's lockup
 // in a block, paying this swap's address what was promised. The provider's
-// word is taken for neither. Mike's choice (Dec 12): when a node cannot be
-// reached or is not in sync, the page stops and waits (SwapCheckWait).
-// Without own nodes set up (the tests, a development build), heights come
-// from the provider's API as in B3.
+// word is taken for neither. The operator's choice (Dec 12): when a node
+// cannot be reached or is not in sync, the page stops and waits
+// (SwapCheckWait). Without own nodes set up (the tests, a development build),
+// heights come from the provider's API as in B3.
 
 /** A check failed; the message is written for the user */
 export class SwapCheckError extends Error {}

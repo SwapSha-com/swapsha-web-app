@@ -21,8 +21,8 @@ import {
 // stylesheet of its own and no text files. All the work is in core.ts; this
 // only reads the fields and shows the answers.
 //
-// The page is a form in six steps, one on screen at a time (Mike, Dec 14,
-// after the first real use: on one long page it was easy to miss a detail
+// The page is a form in six steps, one on screen at a time (the operator, Dec
+// 14, after the first real use: on one long page it was easy to miss a detail
 // and to pick the wrong thing). A step opens only when the one before it
 // checks out, and the row across the top shows where one is.
 //

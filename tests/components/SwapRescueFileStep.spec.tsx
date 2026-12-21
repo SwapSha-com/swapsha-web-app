@@ -116,8 +116,8 @@ describe("SwapRescueFileStep (D68)", () => {
         expect(modifySwap).not.toHaveBeenCalled();
     });
 
-    // Dec 20 (Mike): where a browser cannot save a file, the file's text
-    // is shown to copy; the step is not skipped
+    // Dec 20 (the operator): where a browser cannot save a file, the file's
+    // text is shown to copy; the step is not skipped
     describe("without a download", () => {
         const clipboardWrite = vi.fn<(text: string) => Promise<void>>();
         const setClipboard = (value: unknown) =>

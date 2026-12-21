@@ -1,4 +1,5 @@
-// SwapSha D78 (Mike, Dec 17): the check of Spamcoin before a swap is made.
+// SwapSha D78 (the operator, Dec 17): the check of Spamcoin before a swap is
+// made.
 //
 // Before it locks, the provider checks that the coin a user pays with cannot
 // be spent again on the other chain (D18), within a budget (D63). Spamcoin

@@ -9,12 +9,12 @@ import {
 } from "../utils/marketRate";
 import { setSwapsClosed } from "../utils/swapsClosed";
 
-// SwapSha D72 (Mike, Dec 18): when the provider makes no new swaps, a bar
-// across the top of every page says so, and why: there is no market price
-// fresh enough to use, or the operator has new swaps off or paused. The
-// line under the amounts said it only on the swap form and in small print.
-// So nobody starts on a swap, or wonders why one is turned down. Swaps
-// already made are not affected, and the bar says that too.
+// SwapSha D72 (the operator, Dec 18): when the provider makes no new swaps, a
+// bar across the top of every page says so, and why: there is no market price
+// fresh enough to use, or the operator has new swaps off or paused. The line
+// under the amounts said it only on the swap form and in small print. So
+// nobody starts on a swap, or wonders why one is turned down. Swaps already
+// made are not affected, and the bar says that too.
 //
 // For the price, the bar shows only when it is too old or was never there.
 // A single late answer (the provider's "fallback", common through Tor)

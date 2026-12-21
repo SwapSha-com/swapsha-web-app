@@ -16,12 +16,12 @@ import {
 import { fetcher } from "../utils/helper";
 import { scanOwnNodeAddress } from "../utils/ownNodes";
 
-// SwapSha D78 (Mike, Dec 17): "Check my Spamcoin". Someone about to pay a
-// swap with Spamcoin gives the address the coins are at; this install's own
-// SHA-256 node finds the coins there (D67's scan), and the provider runs on
-// each the check it would run on the swap's payment (D18, with D63's
-// budget). So they learn before paying whether the swap would be turned
-// down, and what to do about it: merge the coins with a proven one.
+// SwapSha D78 (the operator, Dec 17): "Check my Spamcoin". Someone about to
+// pay a swap with Spamcoin gives the address the coins are at; this install's
+// own SHA-256 node finds the coins there (D67's scan), and the provider runs
+// on each the check it would run on the swap's payment (D18, with D63's
+// budget). So they learn before paying whether the swap would be turned down,
+// and what to do about it: merge the coins with a proven one.
 //
 // Coins of the BLAKE2b chain are signed for that chain only and always pass,
 // so this page is for Spamcoin alone.

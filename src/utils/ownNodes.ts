@@ -8,8 +8,8 @@ import { constructRequestOptions } from "./helper";
 // package serves under /chain/ (swapsha-backend lib/client). The provider's
 // API is not asked for chain data.
 //
-// Mike's choice (Dec 12, D67): when a node cannot be reached or is not in
-// sync, the page stops and waits. So nothing here falls back to the
+// The operator's choice (Dec 12, D67): when a node cannot be reached or is not
+// in sync, the page stops and waits. So nothing here falls back to the
 // provider: a failure is an OwnNodeError, whose message names the node.
 
 /** The own node could not say; the message is written for the user */

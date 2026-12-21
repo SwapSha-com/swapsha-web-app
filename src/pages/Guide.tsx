@@ -29,7 +29,12 @@ export const guideSections: Section[] = [
     },
     {
         title: "guide_key_title",
-        paragraphs: ["guide_key_1", "guide_key_2", "guide_key_3"],
+        paragraphs: [
+            "guide_key_1",
+            "guide_key_2",
+            "guide_key_no_file",
+            "guide_key_3",
+        ],
         link: { href: "/rescue", label: "rescue" },
     },
     {

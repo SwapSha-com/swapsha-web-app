@@ -25,6 +25,8 @@ const dict = {
             "Before your first swap the page gives you a rescue key of 12 words and asks you to save it. Keep it private and do not lose it. Everything that lets you claim or refund comes from it.",
         guide_key_2:
             "For each swap, also save its rescue file and the offline rescue page when the page offers them. Together with the key they work even if this site is gone.",
+        guide_key_no_file:
+            "If your browser cannot save files, both steps offer another way: the key's 12 words to write down, and the swap file's text to copy. Rescue takes both back: you can type the words and paste the text there.",
         guide_key_3:
             "Your swaps are kept in this browser only. A private window, another browser or cleared site data starts empty. To find your swaps again, open Rescue and select your rescue key.",
         guide_coins_title: "Paying with Spamcoin: check your coins first",
@@ -124,6 +126,17 @@ const dict = {
         swap_rescue_file_no_key:
             "The file holds no key, so by itself it cannot spend anything.",
         swap_rescue_file_save: "Save rescue file",
+        swap_rescue_text_hint:
+            "Saving a file does not work in this browser? Take the file as text.",
+        swap_rescue_text_show: "Show the file's text to copy instead",
+        swap_rescue_text_explanation:
+            'This is the whole file as text. Copy all of it and keep it with your rescue key, in a note or in a text file. When you need it, open Rescue, or the offline rescue page, and choose "or paste its text".',
+        swap_rescue_text_copy: "Copy the text",
+        swap_rescue_text_copied:
+            "Copied. Paste it where you keep your rescue key, then go on.",
+        swap_rescue_text_not_copied:
+            "The browser did not copy it. The text is selected: copy it by hand.",
+        swap_rescue_text_saved: "I have saved this text",
         exchange_coin_notice_title: "Paying with Spamcoin from an exchange?",
         exchange_coin_notice:
             "The swap will likely be turned down. Before the provider locks its coins it checks that the coin you pay with cannot be spent a second time on the other chain, and a coin that came out of an exchange usually has too long a history for that check. Without a check beforehand you find out only after paying, and then take your payment back with the refund on this page.",
@@ -312,6 +325,8 @@ const dict = {
         download_rescue_key_subline_warning:
             "Failing to do so may lead to **LOSS OF FUNDS**.",
         download_new_key: "Download rescue key",
+        download_rescue_key_no_file:
+            "Saving a file does not work in this browser? Write the 12 words down.",
         verify_rescue_key: "Verify SwapSha Rescue Key",
         verify_rescue_key_subline:
             "Please select your previously saved SwapSha Rescue Key to verify it.",

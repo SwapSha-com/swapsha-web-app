@@ -1,9 +1,6 @@
-import { Show } from "solid-js";
-
 import { useGlobalContext } from "../context/Global";
 import { downloadRescueFile } from "../utils/backup";
 import { formatError } from "../utils/errors";
-import { isMobile } from "../utils/helper";
 import { emphasize } from "../utils/strings";
 import Warning from "./Warning";
 
@@ -14,10 +11,6 @@ type BackupDownloadContentProps = {
 
 const BackupDownloadContent = (props: BackupDownloadContentProps) => {
     const { t, rescueFile, notify } = useGlobalContext();
-    // SwapSha: upstream offered the 12 words only inside mobile wallet
-    // browsers (no file download there). With no wallet browsers (D52), offer
-    // them on any phone, where saving a file is awkward.
-    const isMobileWalletBrowser = () => isMobile();
     const downloadKey = () => {
         try {
             downloadRescueFile(rescueFile);
@@ -46,14 +39,19 @@ const BackupDownloadContent = (props: BackupDownloadContentProps) => {
                     {t("download_new_key")}
                 </button>
             </div>
-            <Show when={isMobileWalletBrowser()}>
-                <button
-                    class="btn btn-light"
-                    data-testid="show-mnemonic-backup"
-                    onClick={() => props.onMnemonicRequested()}>
-                    {t("show_rescue_key_instead")}
-                </button>
-            </Show>
+            {/* SwapSha (Dec 20): the 12 words are offered on every device.
+                Upstream showed them only inside mobile wallet browsers, and
+                SwapSha at first only where the browser named a phone. A
+                browser that cannot save a file, or that names another
+                system than the one it runs on (Tor Browser does), left its
+                user with no way past this step. */}
+            <p class="no-file-hint">{t("download_rescue_key_no_file")}</p>
+            <button
+                class="btn btn-light"
+                data-testid="show-mnemonic-backup"
+                onClick={() => props.onMnemonicRequested()}>
+                {t("show_rescue_key_instead")}
+            </button>
         </>
     );
 };

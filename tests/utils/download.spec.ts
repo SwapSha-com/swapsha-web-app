@@ -24,13 +24,17 @@ describe("download", () => {
     const createObjectURL = vi.fn<(blob: Blob) => string>();
     const revokeObjectURL = vi.fn<(address: string) => void>();
 
-    const withBlobAddresses = () => {
+    const setCreateObjectURL = (value: unknown) => {
         Object.defineProperty(URL, "createObjectURL", {
             configurable: true,
             writable: true,
-            value: createObjectURL,
+            value,
         });
     };
+    const withBlobAddresses = () => setCreateObjectURL(createObjectURL);
+    // Set to nothing, not deleted: the test browser's URL falls back to
+    // Node's own createObjectURL when the property is taken away
+    const withoutBlobAddresses = () => setCreateObjectURL(undefined);
 
     beforeEach(() => {
         vi.useFakeTimers();
@@ -116,7 +120,7 @@ describe("download", () => {
     });
 
     test("a browser without Blob addresses gets the whole file in the link, still with no new tab", () => {
-        Reflect.deleteProperty(URL, "createObjectURL");
+        withoutBlobAddresses();
         const text = '{"note":"50% of #1 & more", "name":"Zoë"}';
 
         download("key.json", text);

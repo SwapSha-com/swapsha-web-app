@@ -91,10 +91,29 @@ export const chainStageOf = (
     }
 };
 
-/** The user's payment of a chain swap, once the page knows its ID */
+// The user's payment as the status told it, remembered for this tab: once
+// the provider has locked, the status names the provider's transaction
+const seenPayments = new Map<string, string>();
+
+/**
+ * The user's payment of a chain swap, once the page knows its ID: from the
+ * status while it names the user's transaction (in the mempool, confirmed),
+ * then as remembered (Dec 22: the page had shown none, as a chain swap's
+ * stored record has no lockupTx).
+ */
 export const paymentOf = (
-    swap: Pick<ChainSwap, "assetSend" | "lockupTx">,
-): { id: string; asset: string } | undefined =>
-    swap.lockupTx === undefined
-        ? undefined
-        : { id: swap.lockupTx, asset: swap.assetSend };
+    swap: Pick<ChainSwap, "id" | "assetSend" | "lockupTx">,
+    status?: string,
+    statusTxId?: string,
+): { id: string; asset: string } | undefined => {
+    if (
+        statusTxId !== undefined &&
+        statusTxId !== "" &&
+        (status === swapStatusPending.TransactionMempool ||
+            status === swapStatusPending.TransactionConfirmed)
+    ) {
+        seenPayments.set(swap.id, statusTxId);
+    }
+    const id = swap.lockupTx ?? seenPayments.get(swap.id);
+    return id === undefined ? undefined : { id, asset: swap.assetSend };
+};

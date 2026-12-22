@@ -546,6 +546,12 @@ hr.spacer {
     display: none;
 }
 
+/* Nothing left in the status line: no empty line and rule above the step */
+.swap-status.no-status:empty,
+.swap-status.no-status:empty + hr {
+    display: none;
+}
+
 .chain-tracker-bar {
     display: flex;
     gap: 6px;

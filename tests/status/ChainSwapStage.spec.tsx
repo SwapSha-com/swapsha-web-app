@@ -22,9 +22,11 @@ const payContextMock = vi.hoisted(
     (): {
         isSwapClaiming: (id: string) => boolean;
         claimWait: (id: string) => Wait | undefined;
+        statusTx: { id?: string };
     } => ({
         isSwapClaiming: () => false,
         claimWait: () => undefined,
+        statusTx: {},
     }),
 );
 
@@ -36,6 +38,7 @@ vi.mock("../../src/context/Pay", async () => {
         ...actual,
         usePayContext: () => ({
             isSwapClaiming: (id: string) => payContextMock.isSwapClaiming(id),
+            swapStatusTransaction: () => payContextMock.statusTx,
             claimWait: (id: string) => payContextMock.claimWait(id),
         }),
     };
@@ -58,6 +61,7 @@ describe("a chain swap, stage by stage", () => {
     beforeEach(() => {
         payContextMock.isSwapClaiming = () => false;
         payContextMock.claimWait = () => undefined;
+        payContextMock.statusTx = {};
     });
 
     test("step 1: the user's payment is in the mempool", () => {
@@ -175,6 +179,28 @@ describe("a chain swap, stage by stage", () => {
 
         expect(screen.getByTestId("chain-wait").textContent).toEqual(notInSync);
         expect(screen.queryByTestId("chain-progress")).toBeNull();
+    });
+
+    test("the payment's ID is shown with a copy button, and kept once SwapSha has locked", () => {
+        const txid = "ab".repeat(32);
+        payContextMock.statusTx = { id: txid };
+        const swap = chainSwap(SHA256, BTC);
+        const [status, setStatus] = createSignal<string>(
+            swapStatusPending.TransactionMempool,
+        );
+        render(() => <TransactionMempool swap={swap} status={status()} />, {
+            wrapper: contextWrapper,
+        });
+
+        expect(screen.getByTestId("tx-id").textContent).toContain(txid);
+        expect(screen.getByTestId("tx-id").textContent).toContain(
+            "mempool.space",
+        );
+
+        // the status now names SwapSha's lockup: the payment's ID stays
+        payContextMock.statusTx = { id: "cd".repeat(32) };
+        setStatus(swapStatusPending.TransactionServerMempool);
+        expect(screen.getByTestId("tx-id").textContent).toContain(txid);
     });
 
     test("step 4: while the page claims, it says so", () => {

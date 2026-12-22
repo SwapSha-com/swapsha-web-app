@@ -15,7 +15,7 @@ const TransactionMempool = (props: {
     status?: string;
 }) => {
     const { t } = useGlobalContext();
-    const { isSwapClaiming } = usePayContext();
+    const { isSwapClaiming, swapStatusTransaction } = usePayContext();
 
     const claimingNow = () => {
         const currentSwap = props.swap();
@@ -57,7 +57,11 @@ const TransactionMempool = (props: {
                     <ChainSwapStage
                         swapId={props.swap()!.id}
                         stage={current()}
-                        payment={paymentOf(props.swap() as ChainSwap)}
+                        payment={paymentOf(
+                            props.swap() as ChainSwap,
+                            props.status,
+                            swapStatusTransaction().id,
+                        )}
                     />
                 )}
             </Show>

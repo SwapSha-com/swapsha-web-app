@@ -20,7 +20,7 @@ const TransactionConfirmed = (props: {
     status?: string;
 }) => {
     const { t } = useGlobalContext();
-    const { isSwapClaiming } = usePayContext();
+    const { isSwapClaiming, swapStatusTransaction } = usePayContext();
 
     const chainSwap = () => {
         const currentSwap = props.swap?.() ?? null;
@@ -58,7 +58,11 @@ const TransactionConfirmed = (props: {
                     <ChainSwapStage
                         swapId={chainSwap()!.id}
                         stage={current()}
-                        payment={paymentOf(chainSwap()!)}
+                        payment={paymentOf(
+                            chainSwap()!,
+                            props.status,
+                            swapStatusTransaction().id,
+                        )}
                     />
                 </Show>
             )}

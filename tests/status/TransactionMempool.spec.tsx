@@ -10,8 +10,12 @@ import type { SomeSwap } from "../../src/utils/swapCreator";
 import { contextWrapper } from "../helper";
 
 const payContextMock = vi.hoisted(
-    (): { isSwapClaiming: (id: string) => boolean } => ({
+    (): {
+        isSwapClaiming: (id: string) => boolean;
+        statusTx: { id?: string };
+    } => ({
         isSwapClaiming: () => false,
+        statusTx: {},
     }),
 );
 
@@ -23,6 +27,7 @@ vi.mock("../../src/context/Pay", async () => {
         ...actual,
         usePayContext: () => ({
             isSwapClaiming: (id: string) => payContextMock.isSwapClaiming(id),
+            swapStatusTransaction: () => payContextMock.statusTx,
         }),
     };
 });

@@ -124,6 +124,85 @@
                 );
             }
         </script>
+        <script>
+            // SwapSha (Dec 22): over Tor the page could stay on the pulsing
+            // logo until the person reloaded it by hand, when one of its
+            // files did not arrive. The page now offers a Reload button
+            // after a while, and reloads by itself once if it still has
+            // not started. src/index.tsx clears the mark once it runs.
+            (function () {
+                var retryKey = "swapsha-load-retry";
+                var helpAfterMs = 10000;
+                var reloadAfterMs = 30000;
+                var stillLoading = function () {
+                    return document.body.classList.contains("loading");
+                };
+                var triedOnce = function () {
+                    try {
+                        return sessionStorage.getItem(retryKey) === "1";
+                    } catch (e) {
+                        return true;
+                    }
+                };
+                var reloadOnce = function () {
+                    if (!stillLoading() || triedOnce()) {
+                        return false;
+                    }
+                    try {
+                        sessionStorage.setItem(retryKey, "1");
+                    } catch (e) {
+                        return false;
+                    }
+                    window.location.reload();
+                    return true;
+                };
+                var showHelp = function () {
+                    if (
+                        !stillLoading() ||
+                        document.getElementById("load-help") !== null
+                    ) {
+                        return;
+                    }
+                    var box = document.createElement("div");
+                    box.id = "load-help";
+                    box.style.cssText =
+                        "position:absolute;left:50%;top:calc(50% + 90px);transform:translateX(-50%);width:min(320px,calc(100% - 40px));text-align:center;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:15px;line-height:1.5;color:#374151";
+                    var text = document.createElement("p");
+                    text.style.cssText = "margin:0 0 12px";
+                    text.textContent =
+                        "SwapSha is taking a while to load. Over Tor this can happen.";
+                    var button = document.createElement("button");
+                    button.type = "button";
+                    button.textContent = "Reload";
+                    button.style.cssText =
+                        "min-height:44px;padding:0 28px;border:0;border-radius:10px;background:#b97d44;color:#ffffff;font-size:16px;font-weight:600;cursor:pointer";
+                    button.addEventListener("click", function () {
+                        window.location.reload();
+                    });
+                    box.appendChild(text);
+                    box.appendChild(button);
+                    document.body.appendChild(box);
+                };
+                // A file of the page that could not be fetched
+                window.addEventListener(
+                    "error",
+                    function (event) {
+                        var target = event.target;
+                        if (
+                            target instanceof HTMLScriptElement ||
+                            target instanceof HTMLLinkElement
+                        ) {
+                            if (!reloadOnce()) {
+                                showHelp();
+                            }
+                        }
+                    },
+                    true,
+                );
+                setTimeout(showHelp, helpAfterMs);
+                setTimeout(reloadOnce, reloadAfterMs);
+            })();
+        </script>
         <script src="/src/index.tsx" type="module"></script>
         <script type="application/ld+json">
             ${ldJson}

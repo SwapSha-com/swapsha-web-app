@@ -61,6 +61,16 @@ nav a.active {
     z-index: 1;
 }
 
+// Dec 22: on a phone the logo sat against the screen's edge
+@media (max-width: 768px) {
+    .nav-inner {
+        padding: 14px 20px;
+    }
+    #logo img {
+        margin-left: 0;
+    }
+}
+
 #hamburger {
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;

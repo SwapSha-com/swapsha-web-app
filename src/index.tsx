@@ -82,6 +82,14 @@ const initialTheme = isEmbedded
     : "light";
 document.documentElement.setAttribute("boltz-theme", initialTheme);
 document.body.classList.remove("loading");
+// The page started: the next slow load may reload by itself again
+// (index.template.html)
+document.getElementById("load-help")?.remove();
+try {
+    sessionStorage.removeItem("swapsha-load-retry");
+} catch {
+    // storage refused (a private window): nothing to clear
+}
 
 const App = (props: RouteSectionProps) => {
     const isEmbedded = embeddedParam === "true";

@@ -177,7 +177,10 @@ describe("TransactionLockupFailed", () => {
             ).toEqual(i18n.en.failure_replay);
             expect(
                 (await screen.findByTestId("failure-reason")).textContent,
-            ).toContain(reason);
+            ).toContain(
+                // the provider's text, with the chains named as on the page
+                "REPLAY_FLAGGED: user lockup abc: Spamcoin (SHA-256): history too long to check here (D63 limit: 200 transactions)",
+            );
         });
 
         test("explains a refusal after a restart", async () => {

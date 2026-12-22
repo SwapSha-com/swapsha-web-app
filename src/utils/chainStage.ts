@@ -9,8 +9,13 @@ import type { ChainSwap } from "./swapCreator";
 // his payment had confirmed. Upstream shows one text for both. A chain swap
 // has four stages; each gets its own words and its place in the row.
 
-/** Paid; confirmed and being checked; locked by the provider; claiming */
-export const chainStageCount = 4;
+/**
+ * The steps of the roadmap beside it (utils/chainRoadmap.ts): the rescue key
+ * and the rescue file are 1 and 2, paying is 3; the stages here are 4 to 6,
+ * the claim is 7 and its first confirmation 8.
+ */
+export const chainStageCount = 8;
+export const chainClaimStep = 7;
 
 export type ChainStageLine = {
     key: DictKey;
@@ -32,7 +37,7 @@ export const chainStageOf = (
     switch (status) {
         case swapStatusPending.TransactionMempool:
             return {
-                step: 1,
+                step: 4,
                 title: "chain_paid_mempool",
                 lines: [
                     {
@@ -55,7 +60,7 @@ export const chainStageOf = (
                 });
             }
             return {
-                step: 2,
+                step: 5,
                 title: "chain_paid_confirmed",
                 lines,
                 showsProgress: false,
@@ -67,7 +72,7 @@ export const chainStageOf = (
             const chain = getAssetLabel(swap.assetReceive);
             const needed = confirmationsNeeded(swap.assetReceive);
             return {
-                step: 3,
+                step: 6,
                 title: "chain_locked",
                 lines: [
                     needed > 1
@@ -85,3 +90,11 @@ export const chainStageOf = (
             return undefined;
     }
 };
+
+/** The user's payment of a chain swap, once the page knows its ID */
+export const paymentOf = (
+    swap: Pick<ChainSwap, "assetSend" | "lockupTx">,
+): { id: string; asset: string } | undefined =>
+    swap.lockupTx === undefined
+        ? undefined
+        : { id: swap.lockupTx, asset: swap.assetSend };

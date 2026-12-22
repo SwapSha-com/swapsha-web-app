@@ -1,3 +1,4 @@
+import { BTC, SHA256, getAssetLabel } from "../consts/Assets";
 import type { DictKey } from "../i18n/i18n";
 
 // SwapSha B3 (D66): a refused swap says why in plain words. The provider
@@ -14,6 +15,16 @@ const explanations: [prefix: string, key: DictKey][] = [
     ["CHAIN_PACE", "failure_chain_pace"],
     ["LOCKUP_UNCONFIRMED", "failure_unconfirmed"],
 ];
+
+/**
+ * A provider's failure reason with the coins' names as the page shows them:
+ * the backend writes its own symbols, and "BTC blocks" read as the wrong
+ * chain to a user (Dec 22).
+ */
+export const readableReason = (reason: string): string =>
+    reason
+        .replace(/\bBTC\b/g, getAssetLabel(BTC))
+        .replace(/\bSHA256\b/g, getAssetLabel(SHA256));
 
 /** The plain explanation for a provider's failure reason, when there is one */
 export const explainFailure = (

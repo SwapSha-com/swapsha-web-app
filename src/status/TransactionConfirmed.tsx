@@ -4,7 +4,7 @@ import { type Accessor, Show } from "solid-js";
 import LoadingSpinner from "../components/LoadingSpinner";
 import { useGlobalContext } from "../context/Global";
 import { usePayContext } from "../context/Pay";
-import { chainStageOf } from "../utils/chainStage";
+import { chainStageOf, paymentOf } from "../utils/chainStage";
 import type { ChainSwap, SomeSwap } from "../utils/swapCreator";
 import ChainSwapStage, { ChainClaiming } from "./ChainSwapStage";
 
@@ -58,6 +58,7 @@ const TransactionConfirmed = (props: {
                     <ChainSwapStage
                         swapId={chainSwap()!.id}
                         stage={current()}
+                        payment={paymentOf(chainSwap()!)}
                     />
                 </Show>
             )}

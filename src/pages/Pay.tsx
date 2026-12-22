@@ -30,6 +30,7 @@ import {
     getSwapIconAssets,
 } from "../components/SwapIcons";
 import SwapRescueFileStep from "../components/SwapRescueFileStep";
+import SwapRoadmap from "../components/SwapRoadmap";
 import { hiddenInformation } from "../components/settings/PrivacyMode";
 import SettingsCog from "../components/settings/SettingsCog";
 import SettingsMenu from "../components/settings/SettingsMenu";
@@ -37,6 +38,7 @@ import Tooltip from "../components/settings/Tooltip";
 import {
     type RefundableAssetType,
     type blockChainsAssets,
+    getAssetLabel,
     refundableAssets,
 } from "../consts/Assets";
 import { copyIconTimeout } from "../consts/CopyContent";
@@ -60,6 +62,8 @@ import TransactionConfirmed from "../status/TransactionConfirmed";
 import TransactionLockupFailed from "../status/TransactionLockupFailed";
 import TransactionMempool from "../status/TransactionMempool";
 import { getSwapUTXOs } from "../utils/blockchain";
+import { roadmapOf } from "../utils/chainRoadmap";
+import { createClaimArrival } from "../utils/claimArrival";
 import {
     clipboard,
     cropString,
@@ -102,6 +106,8 @@ const Pay = () => {
         setFailureReason,
         setRefundableUTXOs,
         setShouldIgnoreBackendStatus,
+        isSwapClaiming,
+        claimWait,
     } = usePayContext();
 
     const [timeoutEta, setTimeoutEta] = createSignal<number>(0);
@@ -424,6 +430,40 @@ const Pay = () => {
             swapStatus() === swapStatusPending.InvoicePaid,
     );
 
+    // Dec 22: a chain swap is headed by its two coins, with the swap's ID
+    // under them, and its steps are listed beside the current one
+    const chainSwap = () => {
+        const current = swap();
+        return current !== null && current.type === SwapType.Chain
+            ? (current as ChainSwap)
+            : undefined;
+    };
+    const chainTitle = () => {
+        const current = chainSwap();
+        return current === undefined
+            ? undefined
+            : {
+                  from: getAssetLabel(current.assetSend),
+                  to: getAssetLabel(current.assetReceive),
+              };
+    };
+    const claimArrived = createClaimArrival(swap);
+    const roadmap = createMemo(() => {
+        const current = chainSwap();
+        if (current === undefined || current.refundTx !== undefined) {
+            return undefined;
+        }
+        // Waiting for a refund, or refunded by the provider: no roadmap
+        if (status() !== swapStatus()) {
+            return undefined;
+        }
+        return roadmapOf(current, swapStatus(), {
+            claiming: isSwapClaiming(current.id),
+            arrived: claimArrived(),
+            confirmations: claimWait(current.id)?.confirmations,
+        });
+    });
+
     const blockExplorerLink = () => (
         <BlockExplorerLink
             swap={swap as Accessor<SomeSwap>}
@@ -461,251 +501,310 @@ const Pay = () => {
                         <SettingsMenu />
                     </div>
                 }>
-                <div data-status={status()} class="frame">
+                <div
+                    data-status={status()}
+                    class={roadmap() ? "frame frame-wide" : "frame"}>
                     <span class="frame-header">
-                        <h2>
-                            {t("pay_invoice", {
+                        <Show
+                            when={chainTitle()}
+                            fallback={
+                                <h2>
+                                    {t("pay_invoice", {
+                                        id: privacyMode()
+                                            ? hiddenInformation
+                                            : params.id!,
+                                    })}
+                                    <Show when={swap()}>
+                                        <SwapIcons
+                                            assets={getSwapIconAssets(swap()!)}
+                                        />
+                                    </Show>
+                                </h2>
+                            }>
+                            {(title) => (
+                                <h2 data-testid="swap-title">
+                                    {t("swap_title", title())}
+                                    <SwapIcons
+                                        assets={getSwapIconAssets(swap()!)}
+                                    />
+                                </h2>
+                            )}
+                        </Show>
+                        <SettingsCog />
+                    </span>
+                    <Show
+                        when={chainTitle()}
+                        fallback={
+                            <Show when={swap()}>
+                                <SwapRoute
+                                    assets={getSwapIconAssets(swap()!)}
+                                />
+                            </Show>
+                        }>
+                        <p class="swap-id" data-testid="swap-id">
+                            {t("swap_id", {
                                 id: privacyMode()
                                     ? hiddenInformation
                                     : params.id!,
                             })}
-                            <Show when={swap()}>
-                                <SwapIcons
-                                    assets={getSwapIconAssets(swap()!)}
-                                />
-                            </Show>
-                        </h2>
-                        <SettingsCog />
-                    </span>
-                    <Show when={swap()}>
-                        <SwapRoute assets={getSwapIconAssets(swap()!)} />
+                        </p>
                     </Show>
-                    <Show when={!loading()} fallback={<LoadingSpinner />}>
-                        <Show when={swap()?.refundTx !== undefined}>
-                            <p class="swap-status">
-                                {t("status")}:{" "}
-                                <span class="btn-small btn-success">
-                                    {swapStatusFailed.SwapRefunded}
-                                </span>
-                            </p>
-                            <hr />
-                            <SwapRefunded refundTxId={swap()!.refundTx!} />
+                    <div class="swap-columns">
+                        <Show when={roadmap()}>
+                            {(steps) => <SwapRoadmap steps={steps()} />}
                         </Show>
-
-                        <Show when={swap()?.refundTx === undefined}>
+                        <div class="swap-detail">
                             <Show
-                                when={swapStatus()}
-                                fallback={
-                                    <>
-                                        <LoadingSpinner />
-                                        <hr />
-                                    </>
-                                }>
-                                <Show when={swap() !== null}>
-                                    <div class="swap-status">
-                                        {t("status")}:
-                                        <span class="btn-small">
-                                            {status()}
+                                when={!loading()}
+                                fallback={<LoadingSpinner />}>
+                                <Show when={swap()?.refundTx !== undefined}>
+                                    <p class="swap-status">
+                                        {t("status")}:{" "}
+                                        <span class="btn-small btn-success">
+                                            {swapStatusFailed.SwapRefunded}
                                         </span>
-                                        <Show
-                                            when={
-                                                getDestinationAddress(swap()) &&
-                                                (swapStatus() ===
-                                                    swapStatusPending.SwapCreated ||
-                                                    swapStatus() ===
-                                                        swapStatusPending.InvoiceSet)
-                                            }>
-                                            <span class="vertical-line" />
-                                            <Tooltip
-                                                pxDistance={20}
-                                                label={{
-                                                    key: "destination_address",
-                                                    variables: {
-                                                        address: cropString(
-                                                            getDestinationAddress(
-                                                                swap(),
-                                                            ),
-                                                            14,
-                                                            8,
-                                                        ),
-                                                    },
-                                                }}
-                                                direction={[
-                                                    "top",
-                                                    isMobile()
-                                                        ? "left"
-                                                        : "right",
-                                                ]}>
-                                                <button
-                                                    id="copy-destination"
-                                                    onClick={() =>
-                                                        copyBoxText(
-                                                            getDestinationAddress(
-                                                                swap(),
-                                                            ),
-                                                        )
-                                                    }>
-                                                    <Show
-                                                        when={copyDestinationActive()}
-                                                        fallback={
-                                                            <BiRegularCopy
-                                                                size={14}
-                                                            />
-                                                        }>
-                                                        <IoCheckmark
-                                                            size={14}
-                                                        />
-                                                    </Show>
-                                                    {t("destination")}
-                                                </button>
-                                            </Tooltip>
-                                        </Show>
-                                    </div>
+                                    </p>
+                                    <hr />
+                                    <SwapRefunded
+                                        refundTxId={swap()!.refundTx!}
+                                    />
                                 </Show>
-                                <hr />
+
+                                <Show when={swap()?.refundTx === undefined}>
+                                    <Show
+                                        when={swapStatus()}
+                                        fallback={
+                                            <>
+                                                <LoadingSpinner />
+                                                <hr />
+                                            </>
+                                        }>
+                                        <Show when={swap() !== null}>
+                                            <div
+                                                class={
+                                                    roadmap()
+                                                        ? "swap-status no-status"
+                                                        : "swap-status"
+                                                }>
+                                                <Show when={!roadmap()}>
+                                                    {t("status")}:
+                                                    <span class="btn-small">
+                                                        {status()}
+                                                    </span>
+                                                </Show>
+                                                <Show
+                                                    when={
+                                                        getDestinationAddress(
+                                                            swap(),
+                                                        ) &&
+                                                        (swapStatus() ===
+                                                            swapStatusPending.SwapCreated ||
+                                                            swapStatus() ===
+                                                                swapStatusPending.InvoiceSet)
+                                                    }>
+                                                    <span class="vertical-line" />
+                                                    <Tooltip
+                                                        pxDistance={20}
+                                                        label={{
+                                                            key: "destination_address",
+                                                            variables: {
+                                                                address:
+                                                                    cropString(
+                                                                        getDestinationAddress(
+                                                                            swap(),
+                                                                        ),
+                                                                        14,
+                                                                        8,
+                                                                    ),
+                                                            },
+                                                        }}
+                                                        direction={[
+                                                            "top",
+                                                            isMobile()
+                                                                ? "left"
+                                                                : "right",
+                                                        ]}>
+                                                        <button
+                                                            id="copy-destination"
+                                                            onClick={() =>
+                                                                copyBoxText(
+                                                                    getDestinationAddress(
+                                                                        swap(),
+                                                                    ),
+                                                                )
+                                                            }>
+                                                            <Show
+                                                                when={copyDestinationActive()}
+                                                                fallback={
+                                                                    <BiRegularCopy
+                                                                        size={
+                                                                            14
+                                                                        }
+                                                                    />
+                                                                }>
+                                                                <IoCheckmark
+                                                                    size={14}
+                                                                />
+                                                            </Show>
+                                                            {t("destination")}
+                                                        </button>
+                                                    </Tooltip>
+                                                </Show>
+                                            </div>
+                                        </Show>
+                                        <hr />
+                                    </Show>
+                                    <Show
+                                        when={!waitForSwapTimeout()}
+                                        fallback={
+                                            <>
+                                                <RefundEta
+                                                    timeoutEta={timeoutEta}
+                                                    timeoutBlockHeight={
+                                                        timeoutBlockHeight
+                                                    }
+                                                    asset={swap()!.assetSend}
+                                                />
+                                                <BlockExplorer
+                                                    asset={swap()!.assetSend}
+                                                    kind={
+                                                        swap()!.lockupTx !==
+                                                        undefined
+                                                            ? BlockExplorerTargetKind.Tx
+                                                            : BlockExplorerTargetKind.Address
+                                                    }
+                                                    id={
+                                                        swap()!.lockupTx !==
+                                                        undefined
+                                                            ? swap()!.lockupTx!
+                                                            : swap()!.type ===
+                                                                SwapType.Submarine
+                                                              ? (
+                                                                    swap() as SubmarineSwap
+                                                                ).address
+                                                              : (
+                                                                    swap() as ChainSwap
+                                                                ).lockupDetails
+                                                                    .lockupAddress
+                                                    }
+                                                />
+                                                <button
+                                                    class="btn btn-light"
+                                                    data-testid="backBtn"
+                                                    onClick={() => {
+                                                        navigate(-1);
+                                                    }}>
+                                                    {t("back")}
+                                                </button>
+                                            </>
+                                        }>
+                                        <Switch>
+                                            <Match
+                                                when={isTransactionClaimedStatus()}>
+                                                <TransactionClaimed
+                                                    arrived={claimArrived}
+                                                />
+                                            </Match>
+                                            <Match
+                                                when={
+                                                    swapStatus() ===
+                                                    swapStatusFailed.InvoiceFailedToPay
+                                                }>
+                                                <InvoiceFailedToPay />
+                                            </Match>
+                                            <Match
+                                                when={
+                                                    swapStatus() ===
+                                                        swapStatusFailed.TransactionLockupFailed ||
+                                                    swapStatus() ===
+                                                        swapStatusFailed.TransactionFailed
+                                                }>
+                                                <TransactionLockupFailed
+                                                    setStatusOverride={
+                                                        setStatusOverride
+                                                    }
+                                                />
+                                            </Match>
+                                            <Match
+                                                when={
+                                                    timedOutRefundable() ||
+                                                    backendRefunded()
+                                                }>
+                                                <RefundButton
+                                                    swap={
+                                                        swap as Accessor<
+                                                            | ChainSwap
+                                                            | SubmarineSwap
+                                                        >
+                                                    }
+                                                />
+                                            </Match>
+                                            <Match
+                                                when={
+                                                    swapStatus() ===
+                                                    swapStatusFailed.SwapExpired
+                                                }>
+                                                <SwapExpired />
+                                            </Match>
+                                            <Match
+                                                when={
+                                                    swapStatus() ===
+                                                    swapStatusFailed.InvoiceExpired
+                                                }>
+                                                <InvoiceExpired />
+                                            </Match>
+                                            <Match
+                                                when={
+                                                    swapStatus() ===
+                                                        swapStatusPending.TransactionConfirmed ||
+                                                    swapStatus() ===
+                                                        swapStatusPending.TransactionServerConfirmed
+                                                }>
+                                                <TransactionConfirmed
+                                                    swap={swap}
+                                                    status={swapStatus()}
+                                                />
+                                            </Match>
+                                            <Match
+                                                when={
+                                                    swapStatus() ===
+                                                        swapStatusPending.TransactionMempool ||
+                                                    swapStatus() ===
+                                                        swapStatusPending.TransactionServerMempool
+                                                }>
+                                                <TransactionMempool
+                                                    swap={swap}
+                                                    status={swapStatus()}
+                                                />
+                                            </Match>
+                                            <Match
+                                                when={
+                                                    swapStatus() ===
+                                                    swapStatusPending.InvoiceSet
+                                                }>
+                                                <InvoiceSet />
+                                            </Match>
+                                            <Match
+                                                when={
+                                                    swapStatus() ===
+                                                    swapStatusPending.InvoicePending
+                                                }>
+                                                <InvoicePending />
+                                            </Match>
+                                            <Match
+                                                when={
+                                                    swapStatus() ===
+                                                    swapStatusPending.SwapCreated
+                                                }>
+                                                <SwapCreated />
+                                            </Match>
+                                        </Switch>
+                                        {blockExplorerLink()}
+                                    </Show>
+                                </Show>
                             </Show>
-                            <Show
-                                when={!waitForSwapTimeout()}
-                                fallback={
-                                    <>
-                                        <RefundEta
-                                            timeoutEta={timeoutEta}
-                                            timeoutBlockHeight={
-                                                timeoutBlockHeight
-                                            }
-                                            asset={swap()!.assetSend}
-                                        />
-                                        <BlockExplorer
-                                            asset={swap()!.assetSend}
-                                            kind={
-                                                swap()!.lockupTx !== undefined
-                                                    ? BlockExplorerTargetKind.Tx
-                                                    : BlockExplorerTargetKind.Address
-                                            }
-                                            id={
-                                                swap()!.lockupTx !== undefined
-                                                    ? swap()!.lockupTx!
-                                                    : swap()!.type ===
-                                                        SwapType.Submarine
-                                                      ? (
-                                                            swap() as SubmarineSwap
-                                                        ).address
-                                                      : (swap() as ChainSwap)
-                                                            .lockupDetails
-                                                            .lockupAddress
-                                            }
-                                        />
-                                        <button
-                                            class="btn btn-light"
-                                            data-testid="backBtn"
-                                            onClick={() => {
-                                                navigate(-1);
-                                            }}>
-                                            {t("back")}
-                                        </button>
-                                    </>
-                                }>
-                                <Switch>
-                                    <Match when={isTransactionClaimedStatus()}>
-                                        <TransactionClaimed />
-                                    </Match>
-                                    <Match
-                                        when={
-                                            swapStatus() ===
-                                            swapStatusFailed.InvoiceFailedToPay
-                                        }>
-                                        <InvoiceFailedToPay />
-                                    </Match>
-                                    <Match
-                                        when={
-                                            swapStatus() ===
-                                                swapStatusFailed.TransactionLockupFailed ||
-                                            swapStatus() ===
-                                                swapStatusFailed.TransactionFailed
-                                        }>
-                                        <TransactionLockupFailed
-                                            setStatusOverride={
-                                                setStatusOverride
-                                            }
-                                        />
-                                    </Match>
-                                    <Match
-                                        when={
-                                            timedOutRefundable() ||
-                                            backendRefunded()
-                                        }>
-                                        <RefundButton
-                                            swap={
-                                                swap as Accessor<
-                                                    ChainSwap | SubmarineSwap
-                                                >
-                                            }
-                                        />
-                                    </Match>
-                                    <Match
-                                        when={
-                                            swapStatus() ===
-                                            swapStatusFailed.SwapExpired
-                                        }>
-                                        <SwapExpired />
-                                    </Match>
-                                    <Match
-                                        when={
-                                            swapStatus() ===
-                                            swapStatusFailed.InvoiceExpired
-                                        }>
-                                        <InvoiceExpired />
-                                    </Match>
-                                    <Match
-                                        when={
-                                            swapStatus() ===
-                                                swapStatusPending.TransactionConfirmed ||
-                                            swapStatus() ===
-                                                swapStatusPending.TransactionServerConfirmed
-                                        }>
-                                        <TransactionConfirmed
-                                            swap={swap}
-                                            status={swapStatus()}
-                                        />
-                                    </Match>
-                                    <Match
-                                        when={
-                                            swapStatus() ===
-                                                swapStatusPending.TransactionMempool ||
-                                            swapStatus() ===
-                                                swapStatusPending.TransactionServerMempool
-                                        }>
-                                        <TransactionMempool
-                                            swap={swap}
-                                            status={swapStatus()}
-                                        />
-                                    </Match>
-                                    <Match
-                                        when={
-                                            swapStatus() ===
-                                            swapStatusPending.InvoiceSet
-                                        }>
-                                        <InvoiceSet />
-                                    </Match>
-                                    <Match
-                                        when={
-                                            swapStatus() ===
-                                            swapStatusPending.InvoicePending
-                                        }>
-                                        <InvoicePending />
-                                    </Match>
-                                    <Match
-                                        when={
-                                            swapStatus() ===
-                                            swapStatusPending.SwapCreated
-                                        }>
-                                        <SwapCreated />
-                                    </Match>
-                                </Switch>
-                                {blockExplorerLink()}
-                            </Show>
-                        </Show>
-                    </Show>
+                        </div>
+                    </div>
                     <SettingsMenu />
                 </div>
             </Show>

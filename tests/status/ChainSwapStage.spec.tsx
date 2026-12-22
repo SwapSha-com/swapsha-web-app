@@ -71,7 +71,7 @@ describe("a chain swap, stage by stage", () => {
             { wrapper: contextWrapper },
         );
 
-        expect(step()).toEqual("Step 1 of 4");
+        expect(step()).toEqual("Step 4 of 8 \u00b7 Nothing to do");
         expect(stageText()).toContain("Your payment is in the mempool");
         expect(stageText()).toContain(
             "Waiting for it to confirm on the Spamcoin (SHA-256) chain.",
@@ -91,7 +91,7 @@ describe("a chain swap, stage by stage", () => {
             { wrapper: contextWrapper },
         );
 
-        expect(step()).toEqual("Step 2 of 4");
+        expect(step()).toEqual("Step 5 of 8 \u00b7 Nothing to do");
         expect(stageText()).toContain("Your payment is confirmed");
         expect(stageText()).toContain("SwapSha is checking it");
         // One confirmation is enough for a payment in Spamcoin
@@ -127,7 +127,7 @@ describe("a chain swap, stage by stage", () => {
             { wrapper: contextWrapper },
         );
 
-        expect(step()).toEqual("Step 3 of 4");
+        expect(step()).toEqual("Step 6 of 8 \u00b7 Nothing to do");
         expect(stageText()).toContain("SwapSha has locked its coins");
         expect(stageText()).toContain(
             "once SwapSha's lockup has 2 confirmations on the Bitcoin (BLAKE2b) chain",
@@ -152,7 +152,7 @@ describe("a chain swap, stage by stage", () => {
             { wrapper: contextWrapper },
         );
 
-        expect(step()).toEqual("Step 3 of 4");
+        expect(step()).toEqual("Step 6 of 8 \u00b7 Nothing to do");
         expect(screen.getByTestId("chain-progress").textContent).toEqual(
             "Confirmations so far: 1 of 2",
         );
@@ -189,7 +189,7 @@ describe("a chain swap, stage by stage", () => {
             { wrapper: contextWrapper },
         );
 
-        expect(step()).toEqual("Step 4 of 4");
+        expect(step()).toEqual("Step 7 of 8 \u00b7 Nothing to do");
         expect(
             screen.getByText(i18n.en.broadcasting_claim),
         ).toBeInTheDocument();

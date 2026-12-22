@@ -429,6 +429,170 @@ hr.spacer {
 }
 
 /* SwapSha B5 stage 2 (D68): where the offline rescue page is offered */
+/* Dec 22: a chain swap's steps beside the current one */
+.frame.frame-wide {
+    max-width: 960px;
+}
+
+.swap-id {
+    margin: 0 0 14px;
+    opacity: 0.75;
+    overflow-wrap: anywhere;
+}
+
+.swap-columns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: flex-start;
+}
+
+.swap-detail {
+    flex: 999 1 340px;
+    min-width: 0;
+}
+
+.swap-roadmap {
+    flex: 1 1 260px;
+    max-width: 320px;
+    box-sizing: border-box;
+    padding: 16px;
+    border: 1px solid var(--color-white-15);
+    border-radius: 14px;
+    text-align: left;
+}
+
+.swap-roadmap-title {
+    margin: 0 0 12px;
+    font-size: 0.8em;
+    font-weight: bold;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.75;
+}
+
+.swap-roadmap ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.roadmap-step {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    margin: 0 0 12px;
+}
+
+.roadmap-bubble {
+    flex: none;
+    box-sizing: border-box;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid var(--color-white-30);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85em;
+    font-weight: bold;
+}
+
+.roadmap-done .roadmap-bubble {
+    background: #f0993a;
+    border-color: #f0993a;
+    color: #14182b;
+}
+
+.roadmap-now .roadmap-bubble {
+    border-color: #f0993a;
+}
+
+.roadmap-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 3px;
+}
+
+.roadmap-now .roadmap-label {
+    font-weight: bold;
+}
+
+.roadmap-later .roadmap-label {
+    opacity: 0.7;
+}
+
+.roadmap-note {
+    font-size: 0.88em;
+    opacity: 0.8;
+}
+
+.swap-roadmap-foot {
+    margin: 4px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-white-15);
+    font-size: 0.88em;
+    opacity: 0.8;
+}
+
+@media (max-width: 720px) {
+    .swap-roadmap {
+        max-width: none;
+    }
+}
+
+.swap-status.no-status .vertical-line {
+    display: none;
+}
+
+.chain-tracker-bar {
+    display: flex;
+    gap: 6px;
+    margin: 8px 0 14px;
+}
+
+.chain-tracker-part {
+    flex: 1 1 0;
+    height: 18px;
+    border-radius: 9px;
+    background: var(--color-white-15);
+}
+
+.chain-tracker-part.filled {
+    background: #f0993a;
+}
+
+.tx-id {
+    margin: 14px 0;
+    text-align: left;
+}
+
+.tx-id-label {
+    margin: 0 0 6px;
+    font-weight: bold;
+}
+
+.tx-id-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.tx-id-row code {
+    flex: 1 1 220px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 0.85em;
+}
+
+.tx-id-hint {
+    margin: 6px 0 0;
+    font-size: 0.88em;
+    opacity: 0.8;
+}
+
 /* Dec 21: where a chain swap stands */
 .chain-step {
     margin: 0 0 4px;

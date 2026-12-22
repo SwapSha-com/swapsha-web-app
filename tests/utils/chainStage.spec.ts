@@ -9,15 +9,15 @@ describe("chainStageOf", () => {
     const spamcoinToBtc = { assetSend: SHA256, assetReceive: BTC };
     const btcToSpamcoin = { assetSend: BTC, assetReceive: SHA256 };
 
-    test("four stages, and the last one is the claim itself", () => {
-        expect(chainStageCount).toEqual(4);
+    test("the stages are steps 4 to 6 of the roadmap's eight", () => {
+        expect(chainStageCount).toEqual(8);
         const steps = [
             swapStatusPending.TransactionMempool,
             swapStatusPending.TransactionConfirmed,
             swapStatusPending.TransactionServerMempool,
             swapStatusPending.TransactionServerConfirmed,
         ].map((status) => chainStageOf(spamcoinToBtc, status)?.step);
-        expect(steps).toEqual([1, 2, 3, 3]);
+        expect(steps).toEqual([4, 5, 6, 6]);
     });
 
     test("the user's payment and the provider's lockup are told apart", () => {

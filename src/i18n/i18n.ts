@@ -239,7 +239,41 @@ const dict = {
         delete_storage_single_swap:
             "Are you sure you want to clear Swap {{ id }} from your storage?\nYour swap information and you refund / claim private keys will be lost.",
         delete_logs: "Are you sure you want to clear your logs?",
-        chain_step: "Step {{ step }} of {{ steps }}",
+        chain_step: "Step {{ step }} of {{ steps }} \u00b7 Nothing to do",
+        swap_title: "{{ from }} to {{ to }}",
+        swap_id: "Swap ID: {{ id }}",
+        roadmap_title: "Your swap, step by step",
+        roadmap_keep_open:
+            "Keep this page open. If it closes, open it again: your swap waits for you, and only this page claims your coins.",
+        roadmap_key: "Rescue key saved",
+        roadmap_file: "This swap's rescue file saved",
+        roadmap_send: "Send your {{ coin }}",
+        roadmap_sent: "You sent your {{ coin }}",
+        roadmap_send_note: "Pay the address shown, from your own wallet.",
+        roadmap_paid: "Your payment confirmed",
+        roadmap_paid_note: "It is in the mempool. Waiting for a block.",
+        roadmap_checked: "SwapSha checked your payment",
+        roadmap_checked_note: "SwapSha is checking it before it locks.",
+        roadmap_checked_note_more:
+            "SwapSha is checking it, and waits until it has {{ n }} confirmations.",
+        roadmap_locked: "SwapSha locked its coins",
+        roadmap_locked_note:
+            "Confirmations so far: {{ have }} of {{ needed }}. The page claims when all are there.",
+        roadmap_locked_note_one:
+            "Only 1 confirmation is needed. Waiting for it now.",
+        roadmap_claim: "Claim sent",
+        roadmap_claim_note: "The page is sending your claim.",
+        roadmap_received: "Received",
+        roadmap_received_note: "Waiting for your claim's first confirmation.",
+        chain_locked_one: "1 confirmation needed",
+        claim_sent: "Your claim is sent",
+        claim_sent_sub:
+            "Waiting for its first confirmation on the {{ chain }} chain. Your coins show in your wallet once it has one.",
+        tx_id_payment: "Your payment's transaction ID",
+        tx_id_claim: "Your claim's transaction ID",
+        tx_id_hint:
+            "To follow it yourself, look it up on {{ explorer }}, a block explorer of the {{ asset }} chain.",
+        copy_txid: "Copy",
         chain_paid_mempool: "Your payment is in the mempool",
         chain_paid_mempool_sub:
             "Waiting for it to confirm on the {{ chain }} chain.",

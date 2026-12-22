@@ -30,7 +30,7 @@ import { withChainSwapQuoteLock } from "../utils/chainSwapQuote";
 import { decodeAddress, findOutputByScript } from "../utils/compat";
 import { formatAmount, formatSwapAmountForLog } from "../utils/denomination";
 import { formatError } from "../utils/errors";
-import { explainFailure } from "../utils/failureReason";
+import { explainFailure, readableReason } from "../utils/failureReason";
 import { isRefundableSwapType } from "../utils/rescue";
 import type { ChainSwap, SubmarineSwap } from "../utils/swapCreator";
 import SwapRefunded from "./SwapRefunded";
@@ -223,7 +223,9 @@ const TransactionLockupFailed = (props: {
                                 </Show>
                                 <p data-testid="failure-reason">
                                     {t("failure_reason")}:{" "}
-                                    {failureReason() || quoteError()}
+                                    {readableReason(
+                                        failureReason() || quoteError(),
+                                    )}
                                 </p>
                                 <Show
                                     when={

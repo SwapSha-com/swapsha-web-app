@@ -4,7 +4,7 @@ import { type Accessor, Show } from "solid-js";
 import LoadingSpinner from "../components/LoadingSpinner";
 import { useGlobalContext } from "../context/Global";
 import { usePayContext } from "../context/Pay";
-import { chainStageOf } from "../utils/chainStage";
+import { chainStageOf, paymentOf } from "../utils/chainStage";
 import type { ChainSwap, SomeSwap } from "../utils/swapCreator";
 import Broadcasting from "./Broadcasting";
 import ChainSwapStage, { ChainClaiming } from "./ChainSwapStage";
@@ -57,6 +57,7 @@ const TransactionMempool = (props: {
                     <ChainSwapStage
                         swapId={props.swap()!.id}
                         stage={current()}
+                        payment={paymentOf(props.swap() as ChainSwap)}
                     />
                 )}
             </Show>

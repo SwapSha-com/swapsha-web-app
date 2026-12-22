@@ -4,6 +4,7 @@ import { type Accessor, Show } from "solid-js";
 import RefundButton from "../components/RefundButton";
 import { useGlobalContext } from "../context/Global";
 import { usePayContext } from "../context/Pay";
+import { readableReason } from "../utils/failureReason";
 import type { ChainSwap, SubmarineSwap } from "../utils/swapCreator";
 import SwapRefunded from "./SwapRefunded";
 
@@ -15,7 +16,7 @@ const SwapExpired = () => {
     return (
         <div>
             <p>
-                {t("failure_reason")}: {failureReason()}
+                {t("failure_reason")}: {readableReason(failureReason())}
             </p>
             <hr />
             <Show

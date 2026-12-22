@@ -37,6 +37,7 @@ import { usePayContext } from "../context/Pay";
 import { useRescueContext } from "../context/Rescue";
 import type { DictKey } from "../i18n/i18n";
 import { ECPair } from "../utils/ecpair";
+import { readableReason } from "../utils/failureReason";
 import {
     getCurrentBlockHeight,
     getRescuableUTXOs,
@@ -308,7 +309,8 @@ const RefundRescue = () => {
                         </Show>
                         <Show when={failureReason() !== ""}>
                             <p>
-                                {t("failure_reason")}: {failureReason()}
+                                {t("failure_reason")}:{" "}
+                                {readableReason(failureReason())}
                             </p>
                         </Show>
                         <hr />

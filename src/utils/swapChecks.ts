@@ -111,6 +111,14 @@ export const lockupConfirmations: Record<string, number> = {
 export const confirmationsNeeded = (asset: string): number =>
     lockupConfirmations[asset] ?? 2;
 
+/**
+ * Confirmations of the user's own payment before the provider locks: two on
+ * both chains since the second reviewer's finding H (the operator, Dec 22;
+ * backend lib/blake2b/LockupChecks.ts, lockupConfirmationsNeeded). Shown on
+ * the swap's page; the page itself does not count them.
+ */
+export const paymentConfirmations = 2;
+
 export type ChainHeights = Record<string, number>;
 
 const heightOf = (heights: ChainHeights, asset: string): number => {

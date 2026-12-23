@@ -1,7 +1,7 @@
 import { getAssetLabel } from "../consts/Assets";
 import { swapStatusPending } from "../consts/SwapStatus";
 import type { DictKey } from "../i18n/i18n";
-import { confirmationsNeeded } from "./swapChecks";
+import { confirmationsNeeded, paymentConfirmations } from "./swapChecks";
 import type { ChainSwap } from "./swapCreator";
 
 // A tester, Dec 21: the swap's page said "Transaction is in mempool" for
@@ -49,7 +49,7 @@ export const chainStageOf = (
             };
 
         case swapStatusPending.TransactionConfirmed: {
-            const needed = confirmationsNeeded(swap.assetSend);
+            const needed = paymentConfirmations;
             const lines: ChainStageLine[] = [
                 { key: "chain_paid_confirmed_sub" },
             ];

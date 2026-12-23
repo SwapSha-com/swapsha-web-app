@@ -64,13 +64,16 @@ describe("chainStageOf", () => {
         ]);
         expect(paidInBtc?.lines[1].params).toEqual({ n: 2 });
 
-        // Paid in Spamcoin: one is enough, and nothing more is said
-        expect(
-            chainStageOf(
-                spamcoinToBtc,
-                swapStatusPending.TransactionConfirmed,
-            )?.lines.map((line) => line.key),
-        ).toEqual(["chain_paid_confirmed_sub"]);
+        // Paid in Spamcoin: two as well since Dec 22 (finding H)
+        const paidInSpamcoin = chainStageOf(
+            spamcoinToBtc,
+            swapStatusPending.TransactionConfirmed,
+        );
+        expect(paidInSpamcoin?.lines.map((line) => line.key)).toEqual([
+            "chain_paid_confirmed_sub",
+            "chain_paid_confirmed_more",
+        ]);
+        expect(paidInSpamcoin?.lines[1].params).toEqual({ n: 2 });
     });
 
     test("every stage's words exist", () => {

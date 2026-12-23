@@ -98,8 +98,10 @@ describe("a chain swap, stage by stage", () => {
         expect(step()).toEqual("Step 5 of 8 \u00b7 Nothing to do");
         expect(stageText()).toContain("Your payment is confirmed");
         expect(stageText()).toContain("SwapSha is checking it");
-        // One confirmation is enough for a payment in Spamcoin
-        expect(stageText()).not.toContain("It also waits");
+        // Two confirmations of a payment in Spamcoin too (Dec 22, finding H)
+        expect(stageText()).toContain(
+            "It also waits until your payment has 2 confirmations.",
+        );
         expect(screen.queryByText(i18n.en.tx_ready_to_claim)).toBeNull();
         expect(screen.queryByText(i18n.en.tx_confirmed)).toBeNull();
     });

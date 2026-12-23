@@ -1,7 +1,7 @@
 import { getAssetLabel } from "../consts/Assets";
 import { swapStatusPending, swapStatusSuccess } from "../consts/SwapStatus";
 import type { DictKey } from "../i18n/i18n";
-import { confirmationsNeeded } from "./swapChecks";
+import { confirmationsNeeded, paymentConfirmations } from "./swapChecks";
 import type { ChainSwap } from "./swapCreator";
 
 // Dec 22 (the operator, after two testers' notes): the whole of a chain swap
@@ -73,7 +73,7 @@ export const roadmapOf = (
         return undefined;
     }
 
-    const paid = confirmationsNeeded(swap.assetSend);
+    const paid = paymentConfirmations;
     const locked = confirmationsNeeded(swap.assetReceive);
     const coin = getAssetLabel(swap.assetSend);
 

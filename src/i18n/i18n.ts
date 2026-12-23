@@ -68,9 +68,9 @@ const dict = {
         blockexplorer_claim_tx: "claim transaction",
         blockexplorer_refund_tx: "refund transaction",
         help: "Help",
-        network_fee: "Network Fee",
-        swap_fees: "Swap Fees",
-        fee: "Provider Fee",
+        network_fee: "Network fee",
+        swap_fees: "Swap fees",
+        fee: "Provider fee",
         denomination: "Denomination",
         send: "Send",
         receive: "Receive",
@@ -199,8 +199,9 @@ const dict = {
         offline_rescue_with_file:
             "The offline rescue page is what reads this file when this site is gone. Save it as well, and keep the two with your rescue key.",
         offline_rescue_download: "Download the offline rescue page",
-        market_rate: "Rate: 1 BTC = {{ rate }} SPM",
-        market_rate_source: "Data: {{ source }}",
+        market_rate_label: "Rate",
+        market_rate_value: "1 BTC = {{ rate }} SPM",
+        market_rate_source_label: "Source",
         market_rate_operator:
             "This rate was set by the operator. It is not the market rate.",
         market_rate_waiting:
@@ -249,6 +250,12 @@ const dict = {
         swap_id: "Swap ID: {{ id }}",
         roadmap_title: "Your swap, step by step",
         swap_limits_line: "Swaps from {{ min }} to {{ max }} {{ unit }}",
+        fees_and_rate: "Fees and rate",
+        fees_and_rate_show: "Show",
+        fees_and_rate_hide: "Hide",
+        fees_taken_from:
+            "Fees are taken from what you receive, so they are in {{ coin }}.",
+        fees_need_amount: "Type an amount to see the fees.",
         roadmap_keep_open:
             "Keep this page open. If it closes, open it again: your swap waits for you, and only this page claims your coins.",
         roadmap_key: "Rescue key saved",

@@ -3,7 +3,6 @@ import { Show, createEffect } from "solid-js";
 
 import { useCreateContext } from "../context/Create";
 import { useGlobalContext } from "../context/Global";
-import FeesCollapse from "./FeesCollapse";
 import Denomination from "./settings/Denomination";
 
 const ppmFactor = 10_000;
@@ -101,14 +100,11 @@ const Fees = () => {
 
     void fetchPairs();
 
+    // Dec 23 (the operator): the unit switch alone, centered under the
+    // Receive box; the fees moved to the drop-down under the button
     return (
-        <div class="fees-dyn">
-            <div class="fees-dyn-denom">
-                <Denomination />
-            </div>
-            <div class="fees-dyn-right">
-                <FeesCollapse />
-            </div>
+        <div class="unit-switch-row" data-testid="unit-switch-row">
+            <Denomination />
         </div>
     );
 };

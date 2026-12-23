@@ -17,8 +17,9 @@ import AssetSelect from "../components/AssetSelect";
 import CreateButton from "../components/CreateButton";
 import ExchangeCoinNotice from "../components/ExchangeCoinNotice";
 import Fees from "../components/Fees";
+import FeesCollapse from "../components/FeesCollapse";
 import InvoiceInput from "../components/InvoiceInput";
-import MarketRate from "../components/MarketRate";
+import { MarketRateNotices, createMarketRate } from "../components/MarketRate";
 import QrScan from "../components/QrScan";
 import Reverse from "../components/Reverse";
 import SwapLimits from "../components/SwapLimits";
@@ -541,6 +542,9 @@ const Create = () => {
         }),
     );
 
+    // One rate request for the notice above the button and the drop-down
+    const marketRate = createMarketRate();
+
     return (
         <>
             <div class="frame">
@@ -548,6 +552,33 @@ const Create = () => {
                 <h2 class="frame-title" data-testid="create-swap-title">
                     {t("create_swap")}
                 </h2>
+                {/* Dec 23 (a tester): the limits before an amount is typed; the
+                    operator: under the title, in italics */}
+                <Show
+                    when={
+                        minimum() > 0 && maximum() > 0 && !destinationLocked()
+                    }>
+                    <p class="swap-limits-line" data-testid="swap-limits-line">
+                        {t("swap_limits_line", {
+                            min: formatAmount(
+                                BigNumber(minimum()),
+                                denomination(),
+                                separator(),
+                                pair().fromAsset,
+                            ),
+                            max: formatAmount(
+                                BigNumber(maximum()),
+                                denomination(),
+                                separator(),
+                                pair().fromAsset,
+                            ),
+                            unit: formatDenomination(
+                                denomination(),
+                                pair().fromAsset,
+                            ),
+                        })}
+                    </p>
+                </Show>
                 <div class="icons">
                     <div>
                         <Asset
@@ -676,34 +707,8 @@ const Create = () => {
                         </div>
                     </div>
                 </div>
-                {/* Dec 23 (a tester): the limits before an amount is typed */}
-                <Show
-                    when={
-                        minimum() > 0 && maximum() > 0 && !destinationLocked()
-                    }>
-                    <p class="swap-limits-line" data-testid="swap-limits-line">
-                        {t("swap_limits_line", {
-                            min: formatAmount(
-                                BigNumber(minimum()),
-                                denomination(),
-                                separator(),
-                                pair().fromAsset,
-                            ),
-                            max: formatAmount(
-                                BigNumber(maximum()),
-                                denomination(),
-                                separator(),
-                                pair().fromAsset,
-                            ),
-                            unit: formatDenomination(
-                                denomination(),
-                                pair().fromAsset,
-                            ),
-                        })}
-                    </p>
-                </Show>
                 <Fees />
-                <MarketRate />
+                <MarketRateNotices info={marketRate} />
                 <ExchangeCoinNotice asset={pair().fromAsset} />
                 <hr class="spacer" />
                 <Show
@@ -737,6 +742,7 @@ const Create = () => {
                     <hr class="spacer" />
                 </Show>
                 <CreateButton />
+                <FeesCollapse rate={marketRate} />
                 <AssetSelect />
                 <SettingsMenu />
             </div>

@@ -1,7 +1,11 @@
 import { render, screen, waitFor } from "@solidjs/testing-library";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import MarketRate from "../../src/components/MarketRate";
+import MarketRate, {
+    MarketRateNotices,
+    MarketRateRows,
+    createMarketRate,
+} from "../../src/components/MarketRate";
 import type { MarketRateInfo } from "../../src/utils/marketRate";
 
 // SwapSha D69 to D74: the rate line under the amounts
@@ -53,12 +57,12 @@ describe("MarketRate", () => {
         render(() => <MarketRate />);
 
         const line = await screen.findByTestId("market-rate-line");
-        expect(line.textContent).toEqual('market_rate {"rate":"0.00273049"}');
+        expect(line.textContent).toEqual(
+            'market_rate_value {"rate":"0.00273049"}',
+        );
 
         const source = screen.getByTestId("market-rate-source");
-        expect(source.textContent).toEqual(
-            'market_rate_source {"source":"xbt.live"}',
-        );
+        expect(source.textContent).toEqual("xbt.live");
         expect(source.getAttribute("href")).toEqual("https://xbt.live/");
         expect(source.getAttribute("target")).toEqual("_blank");
         expect(source.getAttribute("rel")).toContain("noopener");
@@ -74,6 +78,25 @@ describe("MarketRate", () => {
 
         await screen.findByTestId("market-rate");
         await waitFor(() => expect(fetchPairs).toHaveBeenCalledTimes(1));
+    });
+
+    test("asks once when the rate and its notices sit apart", async () => {
+        provider({ ...market, state: "stale", newSwaps: false });
+
+        render(() => {
+            const info = createMarketRate();
+            return (
+                <>
+                    <MarketRateNotices info={info} />
+                    <p>between</p>
+                    <MarketRateRows info={info} />
+                </>
+            );
+        });
+
+        await screen.findByTestId("market-rate-paused");
+        expect(screen.getByTestId("market-rate-line")).not.toBeNull();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
     test("links only to an address the page knows", async () => {
@@ -127,7 +150,7 @@ describe("MarketRate", () => {
         const notice = await screen.findByTestId("market-rate-operator");
         expect(notice.textContent).toEqual("market_rate_operator");
         expect(screen.getByTestId("market-rate-line").textContent).toEqual(
-            'market_rate {"rate":"1.25"}',
+            'market_rate_value {"rate":"1.25"}',
         );
         // No credit to a source the rate did not come from
         expect(screen.queryByTestId("market-rate-source")).toBeNull();

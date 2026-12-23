@@ -174,31 +174,16 @@ hr.spacer {
     padding-right: 12px;
 }
 
-.fees-dyn {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: start;
-    gap: 0.5rem;
-}
-
-.fees-dyn > .fees-dyn-denom {
+/* Dec 23 (the operator): the unit switch alone, centered under Receive */
+.unit-switch-row {
     display: flex;
+    justify-content: center;
     align-items: center;
+    margin: 4px 0 2px;
 }
 
-.fees-dyn > .fees-dyn-right {
-    min-width: 0;
-}
-
-.fees-dyn-right {
-    text-align: right;
-    font-size: 0.75rem;
-    line-height: 1.5;
-    color: var(--color-white-60);
-
-    .denominator {
-        transform-origin: right center;
-    }
+.unit-switch-row .denomination-desktop {
+    margin: 0 auto;
 }
 
 .fee-amount {
@@ -218,50 +203,123 @@ hr.spacer {
     color: var(--color-white);
 }
 
-.fees-toggle {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.2rem 0.35rem;
-    border: none;
-    background: none;
-    margin: 0;
-    padding: 0;
-    cursor: pointer;
-    font: inherit;
-    color: inherit;
-    text-align: right;
-    transition: color 0.18s ease-out;
+/* Dec 23 (the operator): fees and rate in a drop-down under the button,
+   closed until the user opens it, one row for each line */
+.fees-rate {
+    margin-top: 16px;
+    border: 1px solid var(--color-white-15);
+    border-radius: var(--border-radius-md);
+    overflow: hidden;
 }
 
-.fees-toggle-label,
-.fees-toggle-value {
-    display: inline-flex;
+.fees-rate-toggle {
+    display: flex;
+    width: 100%;
+    min-height: 48px;
     align-items: center;
-    gap: 0.2rem;
-    white-space: nowrap;
+    justify-content: space-between;
+    gap: 12px;
+    border: none;
+    margin: 0;
+    padding: 0 16px;
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+    color: var(--color-text);
+    text-align: left;
+    transition: background 0.18s ease-out;
+    &:focus-visible {
+        outline: none;
+        box-shadow: inset 0 0 0 1px var(--color-primary-60);
+    }
+}
+
+.fees-rate.is-open .fees-rate-toggle {
+    background: var(--color-secondary-800);
 }
 
 @media (hover: hover) {
-    .fees-toggle:hover {
-        color: var(--color-text);
+    .fees-rate-toggle:hover {
+        background: var(--color-secondary-800);
     }
+}
+
+.fees-rate-title {
+    font-weight: 600;
+}
+
+.fees-rate-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.9em;
+    color: var(--color-white-60);
 }
 
 .fees-toggle-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    vertical-align: middle;
-    font-size: 0.85em;
     rotate: 0deg;
     transition: rotate 0.32s cubic-bezier(0.22, 1, 0.36, 1);
     will-change: rotate;
 }
 
-.fees-toggle[aria-expanded="true"] .fees-toggle-icon {
-    rotate: 90deg;
+.fees-rate.is-open .fees-toggle-icon {
+    rotate: 180deg;
+}
+
+.fees-rate-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border-top: 1px solid var(--color-white-15);
+    overflow-wrap: anywhere;
+}
+
+.fees-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px 12px;
+}
+
+.fees-row-main {
+    font-weight: 600;
+}
+
+.fees-row-sub {
+    padding-left: 14px;
+    font-size: 0.94em;
+    color: var(--color-white-60);
+}
+
+.fees-row-value {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    text-align: right;
+
+    .denominator {
+        transform-origin: right center;
+    }
+}
+
+.fees-rate-note {
+    margin: 0;
+    font-size: 0.82em;
+    line-height: 1.5;
+    color: var(--color-white-60);
+}
+
+.fees-rate-rule {
+    width: 100%;
+    margin: 2px 0;
+    border: 0;
+    border-top: 1px solid var(--color-white-15);
 }
 
 .fees-details-shell {
@@ -310,15 +368,9 @@ hr.spacer {
     }
 }
 
-.fees-details {
-    display: block;
-    text-align: right;
-    padding: 0.1rem 0 0.1rem;
-    overflow-wrap: break-word;
-}
-
 @media (prefers-reduced-motion: reduce) {
     .fees-toggle-icon,
+    .fees-rate-toggle,
     .fees-details-shell {
         transition: none;
     }
@@ -341,12 +393,12 @@ hr.spacer {
     overflow-wrap: break-word;
 }
 
-/* SwapSha D69 to D74: the rate the amounts were worked out with */
+/* SwapSha D69 to D74: the rate the amounts were worked out with, now
+   rows in the fees drop-down */
 .market-rate {
-    font-size: 0.8em;
-    text-align: right;
-    overflow-wrap: break-word;
-    margin-top: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
 }
 
 .market-rate-notice {
@@ -431,10 +483,17 @@ hr.spacer {
 /* SwapSha B5 stage 2 (D68): where the offline rescue page is offered */
 /* Dec 23: the limits, and the fees' unit and share */
 .swap-limits-line {
-    margin: 8px 0 0;
+    margin: -6px 0 10px;
     font-size: 0.88em;
+    font-style: italic;
     opacity: 0.8;
-    text-align: right;
+    text-align: center;
+}
+
+@media (min-width: 400px) {
+    .swap-limits-line {
+        padding-inline: 2.75rem 1.9rem;
+    }
 }
 
 .fee-unit {
@@ -702,7 +761,6 @@ hr.spacer {
     color: var(--color-primary-lighter);
 }
 
-.fees-dyn,
 .icons > div {
     position: relative;
     text-align: right;
@@ -996,10 +1054,6 @@ textarea.invalid {
     .committed-invoice-input::placeholder {
         font-size: 0.8rem;
     }
-}
-.fees-dyn label {
-    display: block;
-    margin: 0;
 }
 #receiveAmount,
 #sendAmount {

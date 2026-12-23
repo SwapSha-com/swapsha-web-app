@@ -7,6 +7,7 @@ import {
     createEffect,
     createMemo,
     createSignal,
+    onCleanup,
     untrack,
 } from "solid-js";
 
@@ -20,6 +21,17 @@ import { formatError } from "../utils/errors";
 import { RefundType, refund } from "../utils/rescue";
 import type { ChainSwap, SubmarineSwap } from "../utils/swapCreator";
 import LoadingSpinner from "./LoadingSpinner";
+
+// Dec 23: after a chain swap expires, SwapSha first takes its own lockup
+// back; until that has a confirmation it does not co-sign the user's refund
+// ("refund not confirmed"), and the refund by the script path is not final
+// yet either. The page now says so and tries again by itself.
+export const refundRetryMs = 60_000;
+export const refundRetriesMax = 30;
+const providerTakingBack = (error: unknown) =>
+    (typeof error === "string" ? error : formatError(error)).includes(
+        "refund not confirmed",
+    );
 
 export const RefundBtc = (props: {
     swap: Accessor<SubmarineSwap | ChainSwap>;
@@ -36,6 +48,15 @@ export const RefundBtc = (props: {
 
     const [valid, setValid] = createSignal<boolean>(false);
     const [refundRunning, setRefundRunning] = createSignal<boolean>(false);
+    const [waitingForProvider, setWaitingForProvider] =
+        createSignal<boolean>(false);
+    let providerRetries = 0;
+    let providerRetryTimer: ReturnType<typeof setTimeout> | undefined;
+    onCleanup(() => {
+        if (providerRetryTimer !== undefined) {
+            clearTimeout(providerRetryTimer);
+        }
+    });
 
     const validateRefundAddress = () => {
         if (!refundAddress()) {
@@ -107,8 +128,26 @@ export const RefundBtc = (props: {
             props.setRefundTxId?.(refundTxId);
 
             setRefundAddress("");
+            setWaitingForProvider(false);
         } catch (error) {
             log.warn("refund failed", error);
+
+            if (providerTakingBack(error)) {
+                if (providerRetries < refundRetriesMax) {
+                    providerRetries += 1;
+                    setWaitingForProvider(true);
+                    providerRetryTimer = setTimeout(() => {
+                        providerRetryTimer = undefined;
+                        void refundAction(isRetry);
+                    }, refundRetryMs);
+                    // The button stays busy while the page waits
+                    return;
+                }
+                setWaitingForProvider(false);
+                notify("error", t("refund_provider_still_pending"));
+                setRefundRunning(false);
+                return;
+            }
 
             // The cached lockup tx may be wrong (e.g. the backend reported a
             // stale or invalid lockup tx). Refetch the real address UTXOs and
@@ -198,6 +237,11 @@ export const RefundBtc = (props: {
                             : t("onchain_address_no_asset")
                     }
                 />
+            </Show>
+            <Show when={waitingForProvider()}>
+                <p class="frame-text" data-testid="refund-waiting">
+                    {t("refund_waiting_provider")}
+                </p>
             </Show>
             <Show
                 when={!props.buttonOverride && refundableUTXOs().length === 0}>

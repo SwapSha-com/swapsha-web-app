@@ -265,6 +265,8 @@ const dict = {
         roadmap_locked: "SwapSha locked its coins",
         roadmap_locked_note:
             "Confirmations so far: {{ have }} of {{ needed }}. The page claims when all are there.",
+        roadmap_locked_note_unknown:
+            "The page claims once SwapSha's lockup has {{ needed }} confirmations.",
         roadmap_locked_note_one:
             "Only 1 confirmation is needed. Waiting for it now.",
         roadmap_claim: "Claim sent",
@@ -310,6 +312,10 @@ const dict = {
         refunded: "Swap has been refunded successfully!",
         locktime_not_satisfied: "Locktime requirement not satisfied",
         already_refunded: "Swap already refunded",
+        refund_waiting_provider:
+            "SwapSha is taking its own coins back from this swap first. Your refund can go out once that has a confirmation, usually within a few minutes. This page tries again every minute by itself: keep it open.",
+        refund_provider_still_pending:
+            "SwapSha has still not taken its own coins back. Your payment is safe and stays yours: press Refund again later.",
         api_offline: "API is offline",
         api_offline_msg:
             "Could not connect to the provider's API, please try again later",

@@ -72,6 +72,11 @@ describe("roadmapOf", () => {
         expect(roadmapOf(btcToSpamcoin, locked, idle)?.[5].note).toEqual({
             key: "roadmap_locked_note_one",
         });
+        // Dec 23: a count not known is not shown as 0
+        expect(roadmapOf(spamcoinToBtc, locked, idle)?.[5].note).toEqual({
+            key: "roadmap_locked_note_unknown",
+            params: { needed: 2 },
+        });
         // A payment on the BLAKE2b chain: SwapSha waits for the second
         expect(
             roadmapOf(

@@ -3,7 +3,7 @@ import { OutputType } from "boltz-core";
 import { SwapType } from "boltz-swaps/types";
 import { type Accessor, type Setter, createSignal } from "solid-js";
 
-import RefundButton from "../../src/components/RefundButton";
+import RefundButton, { refundRetryMs } from "../../src/components/RefundButton";
 import { BTC, LN } from "../../src/consts/Assets";
 import { getSwapUTXOs } from "../../src/utils/blockchain";
 import { refund } from "../../src/utils/rescue";
@@ -260,6 +260,45 @@ describe("RefundButton", () => {
         );
         expect(mockRefund).toHaveBeenCalledTimes(1);
         expect(mockGetSwapUTXOs).toHaveBeenCalledTimes(1);
+    });
+
+    // Dec 23: SwapSha takes its own lockup back first
+    test("waits while SwapSha takes its coins back, and tries again by itself", async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        try {
+            mockRefund
+                .mockRejectedValueOnce(
+                    new Error(
+                        "swap not eligible for a cooperative refund: refund not confirmed",
+                    ),
+                )
+                .mockResolvedValueOnce("refund-txid");
+
+            renderRefundButton({
+                version: OutputType.Taproot,
+                id: "swap",
+                assetSend: BTC,
+                assetReceive: LN,
+                type: SwapType.Submarine,
+            } as SubmarineSwap);
+            payContext.setRefundableUTXOs([{ id: "utxo", hex: "hex" }]);
+
+            await submitRefund();
+
+            expect(
+                (await screen.findByTestId("refund-waiting")).textContent,
+            ).toContain("taking its own coins back");
+            expect(globalSignals.notificationType()).not.toBe("error");
+            expect(mockGetSwapUTXOs).not.toHaveBeenCalled();
+
+            await vi.advanceTimersByTimeAsync(refundRetryMs);
+            await waitFor(() => expect(mockRefund).toHaveBeenCalledTimes(2));
+            await waitFor(() =>
+                expect(screen.queryByTestId("refund-waiting")).toBeNull(),
+            );
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     test("self-heals on a non-string refund error (bogus lockup tx)", async () => {

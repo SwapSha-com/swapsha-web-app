@@ -84,16 +84,23 @@ export const roadmapOf = (
             paid > 1
                 ? { key: "roadmap_checked_note_more", params: { n: paid } }
                 : { key: "roadmap_checked_note" },
+        // Dec 23: with the count not known (the page has not asked the node
+        // yet, or the last answer was not a count), no number is shown
         6:
-            locked > 1
-                ? {
-                      key: "roadmap_locked_note",
-                      params: {
-                          have: Math.min(input.confirmations ?? 0, locked),
-                          needed: locked,
-                      },
-                  }
-                : { key: "roadmap_locked_note_one" },
+            locked <= 1
+                ? { key: "roadmap_locked_note_one" }
+                : input.confirmations === undefined
+                  ? {
+                        key: "roadmap_locked_note_unknown",
+                        params: { needed: locked },
+                    }
+                  : {
+                        key: "roadmap_locked_note",
+                        params: {
+                            have: Math.min(input.confirmations, locked),
+                            needed: locked,
+                        },
+                    },
         7: { key: "roadmap_claim_note" },
         8: { key: "roadmap_received_note" },
     };

@@ -48,12 +48,13 @@ export const createMarketRate = (): Accessor<MarketRateInfo | undefined> => {
         onCleanup(() => clearInterval(timer));
     });
 
-    return createMemo(() => {
+    const shown = createMemo(() => {
         const current = info();
         return current !== undefined && current.mode !== "fixed"
             ? current
             : undefined;
     });
+    return shown;
 };
 
 type RateProps = { info: Accessor<MarketRateInfo | undefined> };

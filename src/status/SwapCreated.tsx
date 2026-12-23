@@ -28,6 +28,7 @@ const SwapCreated = () => {
                 expectedAmount={chain.lockupDetails.amount}
                 address={chain.lockupDetails.lockupAddress}
                 bip21={chain.lockupDetails.bip21!}
+                madeAt={chain.date}
             />
         </Show>
     );

@@ -14,6 +14,8 @@ const explanations: [prefix: string, key: DictKey][] = [
     // the payment
     ["CHAIN_PACE", "failure_chain_pace"],
     ["LOCKUP_UNCONFIRMED", "failure_unconfirmed"],
+    // Dec 22: a payment after the 20 minutes the price stands
+    ["QUOTE_EXPIRED", "failure_quote_expired"],
 ];
 
 /**

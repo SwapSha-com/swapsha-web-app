@@ -10,6 +10,7 @@ import { useGlobalContext } from "../context/Global";
 import { sendLimits } from "../utils/calculate";
 import { formatAmount, formatDenomination } from "../utils/denomination";
 import { getPair, isMobile } from "../utils/helper";
+import { formatQuoteDeadline, quoteMinutes } from "../utils/quote";
 import CopyBox from "./CopyBox";
 import LoadingSpinner from "./LoadingSpinner";
 import OptimizedRoute from "./OptimizedRoute";
@@ -21,6 +22,8 @@ const PayOnchain = (props: {
     expectedAmount: number;
     address: string;
     bip21: string;
+    /** When the swap was made: a chain swap's price stands 20 minutes */
+    madeAt?: number;
 }) => {
     const { t, denomination, separator, setPairs, pairs } = useGlobalContext();
 
@@ -101,6 +104,19 @@ const PayOnchain = (props: {
                 {/* Review finding L1 (Dec 18): both chains use the same
                     address format and the same kind of link, so the page
                     says which chain this payment belongs on */}
+                <Show when={props.madeAt}>
+                    {(madeAt) => (
+                        <p class="pay-deadline" data-testid="pay-deadline">
+                            <strong>
+                                {t("pay_deadline", {
+                                    minutes: quoteMinutes,
+                                    time: formatQuoteDeadline(madeAt()),
+                                })}
+                            </strong>{" "}
+                            {t("pay_deadline_why")}
+                        </p>
+                    )}
+                </Show>
                 <p class="pay-chain-only" data-testid="pay-chain-only">
                     <strong>
                         {t("pay_chain_only", {

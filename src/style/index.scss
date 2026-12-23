@@ -429,6 +429,15 @@ hr.spacer {
 }
 
 /* SwapSha B5 stage 2 (D68): where the offline rescue page is offered */
+/* Dec 22: the 20 minutes a chain swap's price holds */
+.pay-deadline {
+    margin: 12px 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--color-btc-orange-15);
+    text-align: left;
+}
+
 /* Dec 22: long words (a transaction ID in a refusal's reason, an address)
    break inside the box on a phone instead of widening the page */
 .frame,

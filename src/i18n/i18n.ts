@@ -38,7 +38,7 @@ const dict = {
             "Coins that came straight from some exchanges do not pass. The check page gives the steps to make them pass: get one coin that passes and send your whole balance to yourself in one transaction. In tests, Spamcoin bought on BasicSwap's market has passed.",
         guide_time_title: "How long a swap takes, and keeping the page open",
         guide_time_1:
-            "A payment in Spamcoin needs one confirmation, a payment in Bitcoin (BLAKE2b) two. Then SwapSha checks the payment, which takes minutes and sometimes longer for coins with a long history, and locks its own coins.",
+            "Pay within 20 minutes of making the swap: its price holds that long, and a payment SwapSha sees later is not swapped but comes back by refund. A payment in Spamcoin needs one confirmation, a payment in Bitcoin (BLAKE2b) two. Then SwapSha checks the payment, which takes minutes and sometimes longer for coins with a long history, and locks its own coins.",
         guide_time_2:
             "Keep this page open until the swap says it is complete. It is this page, in your browser, that claims your coins once SwapSha's lockup has confirmed. If you have to close it, come back within minutes: the time left to claim can be as short as half an hour.",
         guide_time_3:
@@ -111,6 +111,11 @@ const dict = {
             "The provider did not lock its coins. It could not check its own coins at that moment. Your payment is still yours: refund it below.",
         failure_chain_pace:
             "The provider did not lock its coins. One of the two chains was running much faster or slower than usual, or its newest block was too old or dated into the future, and a swap's time limits cannot be relied on then. Your payment is still yours: refund it below.",
+        failure_quote_expired:
+            "SwapSha did not lock its coins: your payment came after the 20 minutes this swap's price holds. Your payment is still yours: refund it below, then make a new swap at the current price.",
+        pay_deadline: "Pay within {{ minutes }} minutes, by {{ time }}.",
+        pay_deadline_why:
+            "This price holds only for a payment SwapSha sees by then. A later payment is not swapped: it comes back by refund. Paying from an exchange can take longer than that.",
         failure_unconfirmed:
             "The provider did not lock its coins. Your payment did not get the confirmations it needs while there was still time to lock. Your payment is still yours: refund it below.",
         failure_time_limit:
@@ -249,7 +254,8 @@ const dict = {
         roadmap_file: "This swap's rescue file saved",
         roadmap_send: "Send your {{ coin }}",
         roadmap_sent: "You sent your {{ coin }}",
-        roadmap_send_note: "Pay the address shown, from your own wallet.",
+        roadmap_send_note:
+            "Pay the address shown, from your own wallet, within 20 minutes.",
         roadmap_paid: "Your payment confirmed",
         roadmap_paid_note: "It is in the mempool. Waiting for a block.",
         roadmap_checked: "SwapSha checked your payment",

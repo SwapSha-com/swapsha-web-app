@@ -33,6 +33,10 @@ describe("explainFailure", () => {
             "RESTARTED: SwapSha restarted after this payment confirmed and before it locked.",
             "failure_restarted",
         ],
+        [
+            "QUOTE_EXPIRED: the payment was first seen 6 minute(s) after the 20 minutes this swap's price stands; it is not swapped at that price, refund it and make a new swap",
+            "failure_quote_expired",
+        ],
     ])("%s", (reason, key) => {
         expect(explainFailure(reason)).toEqual(key);
         expect(i18n.en[key as keyof typeof i18n.en]).toBeDefined();

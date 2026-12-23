@@ -42,7 +42,10 @@ const outcome = <T>(run: () => T): Outcome<T> => {
     }
 };
 
-const sats = (amount: number) => `${amount.toLocaleString("en-US")} sats`;
+// Dec 22 (the operator): Spamcoin's small unit is Spamsuits, Bitcoin's
+// (BLAKE2b) is sats
+const sats = (amount: number, asset: UtxoAsset) =>
+    `${amount.toLocaleString("en-US")} ${asset === "SHA256" ? "Spamsuits" : "sats"}`;
 
 const block = (height: number) => height.toLocaleString("en-US");
 
@@ -50,7 +53,7 @@ const made = (seconds: number) =>
     `${new Date(seconds * 1_000).toISOString().slice(0, 16).replace("T", " ")} UTC`;
 
 const legLine = (leg: SwapSummaryLeg) =>
-    `${sats(leg.amount)} on ${leg.chain}, at ${leg.address}, time limit block ${block(leg.timeoutBlockHeight)}`;
+    `${sats(leg.amount, leg.asset)} on ${leg.chain}, at ${leg.address}, time limit block ${block(leg.timeoutBlockHeight)}`;
 
 // Where a person can look a transaction up and send one, by name only: the
 // page links to nothing. Examples, not the only ones.
@@ -256,9 +259,9 @@ export const mount = (
         table.hidden = false;
 
         get("claim-text").textContent =
-            `Takes the ${sats(summary.claim.amount)} the provider locked on ${summary.claim.chain}. Sending this transaction shows the swap's secret on the chain, and with it the provider can take your payment: that is the swap completing. Send it only while the provider's lockup is confirmed, and well before block ${block(summary.claim.timeoutBlockHeight)} of that chain: from that block on the provider can take its lockup back. That block can be near, as little as two hours after the swap was made, so do not leave a claim for later.`;
+            `Takes the ${sats(summary.claim.amount, summary.claim.asset)} the provider locked on ${summary.claim.chain}. Sending this transaction shows the swap's secret on the chain, and with it the provider can take your payment: that is the swap completing. Send it only while the provider's lockup is confirmed, and well before block ${block(summary.claim.timeoutBlockHeight)} of that chain: from that block on the provider can take its lockup back. That block can be near, as little as two hours after the swap was made, so do not leave a claim for later.`;
         get("refund-text").textContent =
-            `Takes back the ${sats(summary.refund.amount)} you paid on ${summary.refund.chain}. It cannot be sent before block ${block(summary.refund.timeoutBlockHeight)} of that chain: until then every node answers "non-final". Do not use this for a swap whose coins you have received.`;
+            `Takes back the ${sats(summary.refund.amount, summary.refund.asset)} you paid on ${summary.refund.chain}. It cannot be sent before block ${block(summary.refund.timeoutBlockHeight)} of that chain: until then every node answers "non-final". Do not use this for a swap whose coins you have received.`;
     };
 
     /** The first step that does not check out yet; the result needs a build */
@@ -429,10 +432,10 @@ export const mount = (
                               ),
                       ),
                 (output) =>
-                    `Found the lockup: output ${output.vout} of transaction ${output.transactionId}, holding ${sats(output.amount)}.${
+                    `Found the lockup: output ${output.vout} of transaction ${output.transactionId}, holding ${sats(output.amount, describeSwap(file)[leg].asset)}.${
                         output.amount === output.expected
                             ? ""
-                            : ` The swap expected ${sats(output.expected)}; the transaction will send what the lockup holds.`
+                            : ` The swap expected ${sats(output.expected, describeSwap(file)[leg].asset)}; the transaction will send what the lockup holds.`
                     }`,
             );
         } else {
@@ -521,7 +524,7 @@ export const mount = (
             send.disabled = true;
             say(
                 "send-status",
-                `You already sent a transaction for these coins, with a fee of ${sats(before.fee)} (${before.id}). This one pays no more, so a node would keep the first. If the first is slow, go back to step 5 and set a higher fee rate.`,
+                `You already sent a transaction for these coins, with a fee of ${sats(before.fee, result.asset)} (${before.id}). This one pays no more, so a node would keep the first. If the first is slow, go back to step 5 and set a higher fee rate.`,
                 "bad",
             );
             return;
@@ -529,7 +532,7 @@ export const mount = (
         send.disabled = false;
         say(
             "send-status",
-            `You already sent a transaction for these coins, with a fee of ${sats(before.fee)}. Sending this one takes its place with a fee of ${sats(result.fee)}.`,
+            `You already sent a transaction for these coins, with a fee of ${sats(before.fee, result.asset)}. Sending this one takes its place with a fee of ${sats(result.fee, result.asset)}.`,
         );
     };
 
@@ -621,10 +624,10 @@ export const mount = (
                 ? `Do not send this before block ${limit} of the ${result.chain} chain. Look up that chain's current block first.`
                 : `Send this now, and only while the ${result.chain} chain is still well below block ${limit}.`;
         get("res-chain").textContent = result.chain;
-        get("res-in").textContent = sats(result.amountIn);
-        get("res-fee").textContent = sats(result.fee);
+        get("res-in").textContent = sats(result.amountIn, result.asset);
+        get("res-fee").textContent = sats(result.fee, result.asset);
         get("res-out").textContent =
-            `${sats(result.amountOut)} at ${address.value.trim()}`;
+            `${sats(result.amountOut, result.asset)} at ${address.value.trim()}`;
         get("res-id").textContent = result.transactionId;
         tx.value = result.transactionHex;
 

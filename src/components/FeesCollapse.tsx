@@ -56,7 +56,10 @@ const FeesCollapse = () => {
                             true,
                         )}
                     </span>
-                    <AmountDenominator value={denomination()} />
+                    <AmountDenominator
+                        value={denomination()}
+                        asset={pair().fromAsset}
+                    />
                 </span>
             </button>
             <div
@@ -77,7 +80,10 @@ const FeesCollapse = () => {
                                     true,
                                 )}
                             </span>
-                            <AmountDenominator value={denomination()} />
+                            <AmountDenominator
+                                value={denomination()}
+                                asset={pair().fromAsset}
+                            />
                         </span>
                         <br />
                         {t("fee")} (
@@ -96,7 +102,10 @@ const FeesCollapse = () => {
                                     true,
                                 )}
                             </span>
-                            <AmountDenominator value={denomination()} />
+                            <AmountDenominator
+                                value={denomination()}
+                                asset={pair().fromAsset}
+                            />
                         </span>
                     </label>
                 </div>

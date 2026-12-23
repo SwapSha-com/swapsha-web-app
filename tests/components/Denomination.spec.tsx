@@ -61,16 +61,16 @@ describe("Denomination", () => {
                 new Pair(globalSignals.pairs(), fromAsset, toAsset),
             );
 
-        test("SPM when sending Spamcoin, with no Bitcoin glyph", async () => {
+        // Dec 22 (the operator): the orange sign with SPM, as in the Send row
+        test("SPM with the orange sign when sending Spamcoin", async () => {
             renderSwitch();
             send(SHA256, BTC);
 
             const button = await screen.findByTestId("btc-denomination-button");
             expect(button.textContent).toEqual("SPM");
-            expect(button.querySelector('[data-denominator="btc"]')).toBeNull();
             expect(
-                (await screen.findByTestId("whole-coin-ticker")).textContent,
-            ).toEqual("SPM");
+                button.querySelector('[data-denominator="btc"]'),
+            ).toHaveAttribute("data-coin", SHA256);
         });
 
         test("BTC when sending Bitcoin (BLAKE2b), with its glyph", async () => {
@@ -79,10 +79,15 @@ describe("Denomination", () => {
 
             const button = await screen.findByTestId("btc-denomination-button");
             expect(button.textContent).toEqual("BTC");
+            // in the gold of the Bitcoin (BLAKE2b) coin icon
             expect(
                 button.querySelector('[data-denominator="btc"]'),
-            ).not.toBeNull();
-            expect(screen.queryByTestId("whole-coin-ticker")).toBeNull();
+            ).toHaveAttribute("data-coin", BTC);
+            expect(
+                (
+                    await screen.findByTestId("sats-denomination-button")
+                ).querySelector('[data-denominator="sat"]'),
+            ).toHaveAttribute("data-coin", BTC);
         });
 
         test("BTC when sending over Lightning", async () => {
@@ -93,14 +98,17 @@ describe("Denomination", () => {
             expect(button.textContent).toEqual("BTC");
         });
 
-        test("the sats side never changes", async () => {
+        test("the small unit is Spamsuits for Spamcoin, sats for Bitcoin", async () => {
             renderSwitch();
             send(SHA256, BTC);
-
+            const small = await screen.findByTestId("sats-denomination-button");
+            expect(small.textContent).toEqual("Spamsuits");
             expect(
-                (await screen.findByTestId("sats-denomination-button"))
-                    .textContent,
-            ).toEqual("sats");
+                small.querySelector('[data-denominator="sat"]'),
+            ).toHaveAttribute("data-coin", SHA256);
+
+            send(BTC, SHA256);
+            expect(small.textContent).toEqual("sats");
         });
     });
 });

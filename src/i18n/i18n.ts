@@ -320,7 +320,7 @@ const dict = {
         claim_no_amount:
             "This swap has no amount of its own to hold the provider to, so this page does not claim it. Nothing has been given to the provider. Your payment comes back by refund once the swap's time limit has passed.",
         claim_extra_fee:
-            "Network fees rose since this swap began: the claim paid {{ extra }} sats more than the swap set aside, so you receive that much less.",
+            "Network fees rose since this swap began: the claim paid {{ extra }} {{ unit }} more than the swap set aside, so you receive that much less.",
         not_found: "404 - Not Found",
         not_found_subline: "This page seems to have vanished.",
         back_to_home: "Back to Home",
@@ -337,7 +337,8 @@ const dict = {
         switch_paste: "Switched swap direction/asset based on pasted content",
         settings: "Settings",
         decimal_separator: "Decimal Separator",
-        denomination_tooltip: "Choose your preferred denomination: BTC or sats",
+        denomination_tooltip:
+            "Choose the unit for amounts: the whole coin, or its small unit (sats for Bitcoin, Spamsuits for Spamcoin)",
         decimal_tooltip:
             "Choose your preferred decimal separator: dot or comma",
         swap_completed: "Swap {{ id }} completed successfully!",

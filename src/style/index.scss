@@ -1362,6 +1362,13 @@ textarea.invalid {
 [data-denominator="sat"] {
     background-image: url(../assets/sat.svg);
 }
+// Dec 22: a Bitcoin (BLAKE2b) amount's signs in the gold of its coin icon
+[data-denominator="btc"][data-coin="BTC"] {
+    background-image: url(../assets/btc-gold.svg);
+}
+[data-denominator="sat"][data-coin="BTC"] {
+    background-image: url(../assets/sat-gold.svg);
+}
 [data-denominator="usd"] {
     background-image: url(../assets/usd.svg);
     background-position: center;

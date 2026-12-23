@@ -19,7 +19,7 @@ import {
 } from "solid-js";
 
 import { hiddenInformation } from "../components/settings/PrivacyMode";
-import { BTC, SHA256 } from "../consts/Assets";
+import { BTC, SHA256, smallUnitName } from "../consts/Assets";
 import { swapStatusPending, swapStatusSuccess } from "../consts/SwapStatus";
 import { createSwapModifier } from "../hooks/useModifySwap";
 import { getTransactionOutSpend } from "../utils/blockchain";
@@ -380,7 +380,14 @@ const PayProvider = (props: { children: JSX.Element }) => {
                 if ((res.claimExtraFee ?? 0) > 0) {
                     notify(
                         "error",
-                        t("claim_extra_fee", { extra: res.claimExtraFee }),
+                        t("claim_extra_fee", {
+                            extra: res.claimExtraFee,
+                            unit: smallUnitName(
+                                currentSwap.type === SwapType.Chain
+                                    ? (currentSwap as ChainSwap).assetReceive
+                                    : undefined,
+                            ),
+                        }),
                     );
                 }
 

@@ -261,7 +261,7 @@ describe("offline rescue page (B5 stage 2, D68)", () => {
                 `18,000,000 sats on Bitcoin (BLAKE2b), at ${swap.file.refundDetails.lockupAddress}, time limit block 951,200`,
             );
             expect(el("sum-claim").textContent).toEqual(
-                `49,535 sats on Spamcoin (SHA-256), at ${swap.file.claimDetails.lockupAddress}, time limit block 950,400`,
+                `49,535 Spamsuits on Spamcoin (SHA-256), at ${swap.file.claimDetails.lockupAddress}, time limit block 950,400`,
             );
             expect(status("pair-status")).toEqual({
                 text: "This rescue key made this swap.",

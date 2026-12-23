@@ -17,6 +17,20 @@ describe("AmountDenominator", () => {
         },
     );
 
+    test("draws the sign in the colour of the coin it is given", () => {
+        const { container } = render(() => (
+            <>
+                <AmountDenominator value={Denomination.Sat} asset="BTC" />
+                <AmountDenominator value={Denomination.Sat} asset="SHA256" />
+                <AmountDenominator value={Denomination.Sat} />
+            </>
+        ));
+        const signs = container.querySelectorAll(".denominator");
+        expect(signs[0]).toHaveAttribute("data-coin", "BTC");
+        expect(signs[1]).toHaveAttribute("data-coin", "SHA256");
+        expect(signs[2]).not.toHaveAttribute("data-coin");
+    });
+
     test("renders unsupported denominators as text", () => {
         render(() => <AmountDenominator value="sats" />);
 

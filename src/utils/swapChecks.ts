@@ -5,7 +5,7 @@ import { getOutputAmount, getTransaction } from "boltz-swaps/utxo";
 import log from "loglevel";
 
 import { config } from "../config";
-import { BTC, SHA256, getAssetLabel } from "../consts/Assets";
+import { BTC, SHA256, getAssetLabel, smallUnitName } from "../consts/Assets";
 import {
     decodeAddress,
     findOutputByScript,
@@ -236,7 +236,7 @@ export const providerLockupProblem = ({
         return "The provider's lockup does not pay this swap's address. Not claiming.";
     }
     if (promisedAmount > 0 && lockedAmount < promisedAmount) {
-        return `The provider locked ${lockedAmount} sats, less than the ${promisedAmount} it promised. Not claiming.`;
+        return `The provider locked ${lockedAmount} ${smallUnitName(asset)}, less than the ${promisedAmount} it promised. Not claiming.`;
     }
     if (blocksLeft < minBlocksLeftToClaim) {
         return `Only ${Math.max(blocksLeft, 0)} ${getAssetLabel(asset)} block(s) are left before the provider can take its lockup back, too few for a claim to confirm safely. Not claiming: your secret stays unrevealed. Once this swap has expired, in a few blocks, this page offers the refund of your payment.`;
@@ -295,7 +295,7 @@ export const ownNodeLockupProblem = ({
     if (promisedAmount > 0 && output.value < promisedAmount) {
         return {
             kind: "refuse",
-            message: `On your ${getAssetLabel(asset)} node, the provider's lockup holds ${output.value} sats, less than the ${promisedAmount} it promised. Not claiming.`,
+            message: `On your ${getAssetLabel(asset)} node, the provider's lockup holds ${output.value} ${smallUnitName(asset)}, less than the ${promisedAmount} it promised. Not claiming.`,
         };
     }
     return undefined;
@@ -406,7 +406,7 @@ export const claimFeeTooHighMessage = (
     extraFee: number,
     maxExtraFee: number,
 ): string =>
-    `Fees on the ${getAssetLabel(asset)} chain are high right now: claiming would cost ${extraFee} sats more than this swap set aside, and this page pays at most ${maxExtraFee} sats (2%) more. Nothing has been given to the provider. The page tries again by itself; if fees stay this high until the swap's time limit, you get your payment back by refund.`;
+    `Fees on the ${getAssetLabel(asset)} chain are high right now: claiming would cost ${extraFee} ${smallUnitName(asset)} more than this swap set aside, and this page pays at most ${maxExtraFee} ${smallUnitName(asset)} (2%) more. Nothing has been given to the provider. The page tries again by itself; if fees stay this high until the swap's time limit, you get your payment back by refund.`;
 
 /**
  * The heights of the given coins' chains: from the install's own nodes

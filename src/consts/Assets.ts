@@ -71,3 +71,13 @@ export const getAssetLabel = (asset: string): string => {
         ? getAssetName(asset)
         : `${getAssetName(asset)} (${network})`;
 };
+
+// Dec 22 (the operator): the small unit of Spamcoin is called Spamsuits, the
+// community's name for it; "sats" is Bitcoin's (BLAKE2b) alone.
+export const smallUnitName = (asset: string | undefined): string =>
+    asset === SHA256 ? "Spamsuits" : "sats";
+
+// The coin a unit sign is drawn for: Spamcoin orange, or the gold of the
+// Bitcoin (BLAKE2b) coin icon (style: [data-coin])
+export const unitSignCoin = (asset: string | undefined): string =>
+    asset === SHA256 ? SHA256 : BTC;

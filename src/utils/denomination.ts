@@ -1,6 +1,6 @@
 import { BigNumber } from "bignumber.js";
 
-import { getAssetDisplaySymbol } from "../consts/Assets";
+import { getAssetDisplaySymbol, smallUnitName } from "../consts/Assets";
 import { Denomination } from "../consts/Enums";
 
 const miliFactor = 1_000;
@@ -89,7 +89,9 @@ export const formatAmountDenomination = (
 };
 
 export const formatDenomination = (denom: Denomination, asset: string) => {
-    return denom === Denomination.Sat ? "sats" : getAssetDisplaySymbol(asset);
+    return denom === Denomination.Sat
+        ? smallUnitName(asset)
+        : getAssetDisplaySymbol(asset);
 };
 
 export const convertAmount = (

@@ -1,6 +1,7 @@
 import {
     type Accessor,
     Show,
+    createMemo,
     createSignal,
     onCleanup,
     onMount,
@@ -47,12 +48,12 @@ export const createMarketRate = (): Accessor<MarketRateInfo | undefined> => {
         onCleanup(() => clearInterval(timer));
     });
 
-    return () => {
+    return createMemo(() => {
         const current = info();
         return current !== undefined && current.mode !== "fixed"
             ? current
             : undefined;
-    };
+    });
 };
 
 type RateProps = { info: Accessor<MarketRateInfo | undefined> };

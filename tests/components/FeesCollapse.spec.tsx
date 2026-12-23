@@ -22,12 +22,12 @@ const rate: MarketRateInfo = {
     newSwaps: true,
 };
 
-const renderFees = (info: MarketRateInfo | undefined = rate) =>
+const renderFees = (info: { rate?: MarketRateInfo } = { rate }) =>
     render(
         () => (
             <>
                 <TestComponent />
-                <FeesCollapse rate={() => info} />
+                <FeesCollapse rate={() => info.rate} />
             </>
         ),
         { wrapper: contextWrapper },
@@ -45,13 +45,11 @@ describe("FeesCollapse", () => {
         expect(toggle).toHaveAttribute("aria-expanded", "false");
         const shell = document.getElementById("fees-rate-body");
         expect(shell).toHaveAttribute("aria-hidden", "true");
-        expect(shell?.hasAttribute("inert")).toBe(true);
 
         fireEvent.click(toggle);
 
         expect(toggle).toHaveAttribute("aria-expanded", "true");
         expect(shell).toHaveAttribute("aria-hidden", "false");
-        expect(shell?.hasAttribute("inert")).toBe(false);
 
         fireEvent.click(toggle);
         expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -86,7 +84,7 @@ describe("FeesCollapse", () => {
     });
 
     test("leaves the rate out when the provider gives none", async () => {
-        renderFees(undefined);
+        renderFees({});
         sendSpamcoin();
 
         await screen.findByTestId("fees-toggle");

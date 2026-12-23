@@ -186,21 +186,31 @@ hr.spacer {
     margin: 0 auto;
 }
 
+/* Dec 23 (the operator): in the fees drop-down the coin's sign sits in a
+   box of its own size, between the number and the unit word, so nothing
+   overlaps. The page's other signs are drawn scaled up past their box
+   (.denominator), which the old fees line made up for with a negative
+   margin; here the sign is drawn at its real size instead. */
 .fee-amount {
     display: inline-flex;
     align-items: center;
-    gap: 0.5em;
-    vertical-align: baseline;
+    gap: 0.2em;
+    white-space: nowrap;
 }
 
+/* The sign's drawing fills the middle of its square, so the square is a
+   little taller than the letters */
 .fee-amount > .denominator {
-    margin-left: -0.9em;
+    flex: none;
+    width: 1.4em;
+    height: 1.4em;
+    margin: 0;
+    transform: none;
+    background-position: center;
 }
 
-.fee-amount > .denominator-text-symbol {
-    transform: none;
-    margin-left: -0.17em;
-    color: var(--color-white);
+.fee-amount > .denominator-text {
+    margin: 0;
 }
 
 /* Dec 23 (the operator): fees and rate in a drop-down under the button,
@@ -270,6 +280,7 @@ hr.spacer {
 }
 
 .fees-rate-body {
+    text-align: left;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -301,11 +312,8 @@ hr.spacer {
     flex-wrap: wrap;
     justify-content: flex-end;
     align-items: center;
+    gap: 0 0.35em;
     text-align: right;
-
-    .denominator {
-        transform-origin: right center;
-    }
 }
 
 .fees-rate-note {
@@ -496,12 +504,7 @@ hr.spacer {
     }
 }
 
-.fee-unit {
-    margin-left: 3px;
-}
-
 .fee-share {
-    margin-left: 4px;
     opacity: 0.8;
 }
 

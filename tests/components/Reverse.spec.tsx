@@ -1,7 +1,9 @@
 import { fireEvent, render } from "@solidjs/testing-library";
+import { BigNumber } from "bignumber.js";
 
 import Reverse from "../../src/components/Reverse";
 import { BTC, LN, SHA256 } from "../../src/consts/Assets";
+import { Side } from "../../src/consts/Enums";
 import Pair from "../../src/utils/Pair";
 import { TestComponent, contextWrapper, signals } from "../helper";
 
@@ -98,5 +100,30 @@ describe("Reverse", () => {
         fireEvent.click(flip!);
 
         expect(signals.invoice()).toEqual(lockedInvoice);
+    });
+
+    // Dec 23 (a tester): the amounts change places with the coins
+    test("what was to be received becomes what is sent", () => {
+        const {
+            container: { firstChild: flip },
+        } = render(
+            () => (
+                <>
+                    <Reverse />
+                    <TestComponent />
+                </>
+            ),
+            { wrapper: contextWrapper },
+        );
+
+        setPairAssets(SHA256, BTC);
+        signals.setSendAmount(BigNumber(25_000));
+        signals.setReceiveAmount(BigNumber(4_965_123));
+
+        fireEvent.click(flip!);
+
+        expect(signals.pair().fromAsset).toEqual(BTC);
+        expect(signals.sendAmount().toNumber()).toEqual(4_965_123);
+        expect(signals.amountChanged()).toEqual(Side.Send);
     });
 });

@@ -1,17 +1,22 @@
 import { BigNumber } from "bignumber.js";
 import { VsChevronRight } from "solid-icons/vs";
-import { createMemo, createSignal } from "solid-js";
+import { Show, createMemo, createSignal } from "solid-js";
 
-import { BTC } from "../consts/Assets";
 import { useCreateContext } from "../context/Create";
 import { useGlobalContext } from "../context/Global";
-import { formatAmount } from "../utils/denomination";
+import { feePercentText } from "../utils/calculate";
+import { formatAmount, formatDenomination } from "../utils/denomination";
 import AmountDenominator from "./AmountDenominator";
 import { RoutingFee } from "./Fees";
 
 // SwapSha: fees are shown in sats (or BTC), never converted to a fiat
 // currency, so the page calls no price services (D36 item 7). Upstream's
 // bridge, messaging and gas top-up fee lines are gone (D52).
+//
+// Dec 23 (a tester, Awoken Lazarus): the fees are taken from what the user
+// receives, so they are in the receiving coin. They are shown with that
+// coin's sign and unit word, and the total with its share of the amount;
+// "89 181" under a Spamsuits switch read as three times the amount sent.
 const FeesCollapse = () => {
     const { t, denomination, separator } = useGlobalContext();
     const { pair, receiveAmount, minerFee, sendAmount, boltzFee } =
@@ -31,6 +36,10 @@ const FeesCollapse = () => {
     const totalFee = createMemo(() =>
         BigNumber(minerFee()).plus(boltzFeeAmount()),
     );
+
+    const feeAsset = () => pair().toAsset;
+    const unit = () => formatDenomination(denomination(), feeAsset());
+    const share = () => feePercentText(totalFee(), receiveAmount());
 
     return (
         <>
@@ -52,14 +61,24 @@ const FeesCollapse = () => {
                             totalFee(),
                             denomination(),
                             separator(),
-                            BTC,
+                            feeAsset(),
                             true,
                         )}
                     </span>
                     <AmountDenominator
                         value={denomination()}
-                        asset={pair().fromAsset}
+                        asset={feeAsset()}
                     />
+                    <span class="fee-unit" data-testid="fees-total-unit">
+                        {unit()}
+                    </span>
+                    <Show when={share()}>
+                        {(text) => (
+                            <span class="fee-share" data-testid="fees-share">
+                                ({text()})
+                            </span>
+                        )}
+                    </Show>
                 </span>
             </button>
             <div
@@ -76,14 +95,15 @@ const FeesCollapse = () => {
                                     BigNumber(minerFee()),
                                     denomination(),
                                     separator(),
-                                    BTC,
+                                    feeAsset(),
                                     true,
                                 )}
                             </span>
                             <AmountDenominator
                                 value={denomination()}
-                                asset={pair().fromAsset}
+                                asset={feeAsset()}
                             />
+                            <span class="fee-unit">{unit()}</span>
                         </span>
                         <br />
                         {t("fee")} (
@@ -98,14 +118,15 @@ const FeesCollapse = () => {
                                     boltzFeeAmount(),
                                     denomination(),
                                     separator(),
-                                    BTC,
+                                    feeAsset(),
                                     true,
                                 )}
                             </span>
                             <AmountDenominator
                                 value={denomination()}
-                                asset={pair().fromAsset}
+                                asset={feeAsset()}
                             />
+                            <span class="fee-unit">{unit()}</span>
                         </span>
                     </label>
                 </div>

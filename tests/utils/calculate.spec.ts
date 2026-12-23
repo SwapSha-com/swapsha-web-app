@@ -7,6 +7,7 @@ import {
     calculateReceiveAmount,
     calculateSendAmount,
     directionRate,
+    feePercentText,
     sendLimits,
 } from "../../src/utils/calculate";
 
@@ -350,5 +351,25 @@ describe("Calculate amounts", () => {
                 maximal: 5_000_000,
             });
         });
+    });
+});
+
+// Dec 23: the fees' share of the swap, both in the receiving coin
+describe("feePercentText", () => {
+    test("the total fee as a share of what the swap is worth", () => {
+        // 25,000 Spamsuits sent: 89,554 sats of fees, 4,965,123 received
+        expect(feePercentText(BigNumber(89_554), BigNumber(4_965_123))).toEqual(
+            "1.8%",
+        );
+        // 5,347,040 sats sent: 1,446 Spamsuits of fees, 25,000 received
+        expect(feePercentText(BigNumber(1_446), BigNumber(25_000))).toEqual(
+            "5.5%",
+        );
+    });
+
+    test("nothing while there is no amount", () => {
+        expect(feePercentText(BigNumber(0), BigNumber(0))).toBeUndefined();
+        expect(feePercentText(BigNumber(500), BigNumber(0))).toBeUndefined();
+        expect(feePercentText(BigNumber(500), BigNumber(NaN))).toBeUndefined();
     });
 });

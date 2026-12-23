@@ -150,7 +150,7 @@ const dict = {
         check_coins_explanation:
             "Before the provider locks its coins for a swap, it checks that the Spamcoin you paid with cannot be spent a second time on the other chain. This runs that check now, before any swap is made, so you know whether a swap paid with these coins would be turned down.",
         check_coins_one_address:
-            "Enter the address your Spamcoin is at. The check covers the coins at this one address; a wallet usually has several, so check the one your payment will come from. Your own SHA-256 node looks the coins up, which can take several minutes.",
+            "Enter the address your Spamcoin is at. The check covers the coins at this one address; a wallet usually has several, so check the one your payment will come from. This SwapSha's own SHA-256 node looks the coins up, which can take several minutes.",
         check_coins_address: "A Spamcoin address of yours",
         check_coins_run: "Check",
         check_coins_scanning:
@@ -248,6 +248,7 @@ const dict = {
         swap_title: "{{ from }} to {{ to }}",
         swap_id: "Swap ID: {{ id }}",
         roadmap_title: "Your swap, step by step",
+        swap_limits_line: "Swaps from {{ min }} to {{ max }} {{ unit }}",
         roadmap_keep_open:
             "Keep this page open. If it closes, open it again: your swap waits for you, and only this page claims your coins.",
         roadmap_key: "Rescue key saved",

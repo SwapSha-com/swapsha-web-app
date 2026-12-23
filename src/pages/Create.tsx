@@ -676,6 +676,32 @@ const Create = () => {
                         </div>
                     </div>
                 </div>
+                {/* Dec 23 (a tester): the limits before an amount is typed */}
+                <Show
+                    when={
+                        minimum() > 0 && maximum() > 0 && !destinationLocked()
+                    }>
+                    <p class="swap-limits-line" data-testid="swap-limits-line">
+                        {t("swap_limits_line", {
+                            min: formatAmount(
+                                BigNumber(minimum()),
+                                denomination(),
+                                separator(),
+                                pair().fromAsset,
+                            ),
+                            max: formatAmount(
+                                BigNumber(maximum()),
+                                denomination(),
+                                separator(),
+                                pair().fromAsset,
+                            ),
+                            unit: formatDenomination(
+                                denomination(),
+                                pair().fromAsset,
+                            ),
+                        })}
+                    </p>
+                </Show>
                 <Fees />
                 <MarketRate />
                 <ExchangeCoinNotice asset={pair().fromAsset} />

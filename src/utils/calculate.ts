@@ -182,3 +182,20 @@ export const calculateSendAmount = (
                   .plus(minerFee),
           );
 };
+
+/**
+ * Dec 23: the swap's total fee as a share of what the swap is worth, both in
+ * the receiving coin (the fee is taken from what the user receives); a
+ * string such as "1.8%", or undefined while there is no amount.
+ */
+export const feePercentText = (
+    totalFee: BigNumber,
+    receiveAmount: BigNumber,
+): string | undefined => {
+    const gross = receiveAmount.plus(totalFee);
+    if (!gross.isFinite() || gross.lte(0) || receiveAmount.lte(0)) {
+        return undefined;
+    }
+    const percent = totalFee.div(gross).times(100);
+    return `${percent.toFixed(1)}%`;
+};

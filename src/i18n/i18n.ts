@@ -113,6 +113,10 @@ const dict = {
             "The provider did not lock its coins. One of the two chains was running much faster or slower than usual, or its newest block was too old or dated into the future, and a swap's time limits cannot be relied on then. Your payment is still yours: refund it below.",
         failure_quote_expired:
             "SwapSha did not lock its coins: your payment came after the 20 minutes this swap's price holds. Your payment is still yours: refund it below, then make a new swap at the current price.",
+        failure_open_lockups:
+            "SwapSha did not lock its coins: it already holds as much as it allows for swaps that users have not claimed yet. Your payment is still yours: refund it below, then try a new swap in a few minutes.",
+        failure_timeout_gap:
+            "SwapSha did not lock its coins: by the time your payment was ready, your swap's time limits no longer left you safe room. Your payment is still yours: refund it below.",
         pay_deadline: "Pay within {{ minutes }} minutes, by {{ time }}.",
         pay_deadline_why:
             "This price holds only for a payment SwapSha sees by then. A later payment is not swapped: it comes back by refund. Paying from an exchange can take longer than that.",

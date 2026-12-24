@@ -37,6 +37,14 @@ describe("explainFailure", () => {
             "QUOTE_EXPIRED: the payment was first seen 6 minute(s) after the 20 minutes this swap's price stands; it is not swapped at that price, refund it and make a new swap",
             "failure_quote_expired",
         ],
+        [
+            "OPEN_LOCKUPS: locking 60000 more on BTC would hold 120000 for unclaimed swaps, above the operator's largest swap of 100000",
+            "failure_open_lockups",
+        ],
+        [
+            "TIMEOUT_GAP: the user's refund opens in 399 SHA256 block(s), and 400 are needed to outlast SwapSha's 16 BTC block(s) left",
+            "failure_timeout_gap",
+        ],
     ])("%s", (reason, key) => {
         expect(explainFailure(reason)).toEqual(key);
         expect(i18n.en[key as keyof typeof i18n.en]).toBeDefined();

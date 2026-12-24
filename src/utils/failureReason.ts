@@ -16,6 +16,9 @@ const explanations: [prefix: string, key: DictKey][] = [
     ["LOCKUP_UNCONFIRMED", "failure_unconfirmed"],
     // Dec 22: a payment after the 20 minutes the price stands
     ["QUOTE_EXPIRED", "failure_quote_expired"],
+    // Dec 23: review finding G, accepted with guards
+    ["OPEN_LOCKUPS", "failure_open_lockups"],
+    ["TIMEOUT_GAP", "failure_timeout_gap"],
 ];
 
 /**

@@ -1,4 +1,3 @@
-import { ImArrowDown } from "solid-icons/im";
 import { batch } from "solid-js";
 
 import { Side } from "../consts/Enums";
@@ -7,7 +6,7 @@ import { useGlobalContext } from "../context/Global";
 import Pair from "../utils/Pair";
 
 const Reverse = () => {
-    const { pairs } = useGlobalContext();
+    const { pairs, t } = useGlobalContext();
     const {
         pair,
         setPair,
@@ -37,8 +36,14 @@ const Reverse = () => {
     };
 
     return (
-        <button id="flip-assets" onClick={() => setDirection()}>
-            <ImArrowDown size={14} />
+        // Dec 24 (a reviewer, the operator): the SwapSha mark is the button
+        <button
+            id="flip-assets"
+            type="button"
+            aria-label={t("flip_assets")}
+            title={t("flip_assets")}
+            onClick={() => setDirection()}>
+            <img src="/swapsha-mark.svg" alt="" width="40" height="40" />
         </button>
     );
 };

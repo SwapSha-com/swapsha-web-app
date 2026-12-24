@@ -78,7 +78,7 @@ const renderQrScan = () => {
 };
 
 const startScanner = async () => {
-    fireEvent.click(await screen.findByText(globalSignals.t("scan_qr_code")));
+    fireEvent.click(await screen.findByTestId("qr-scan-button"));
 
     await waitFor(() => {
         expect(qrScannerMock.start).toHaveBeenCalled();
@@ -86,6 +86,51 @@ const startScanner = async () => {
 };
 
 describe("QrScan", () => {
+    // Dec 24 (a reviewer): the camera's picture never showed on an iPhone
+    test("is a camera button named for what it does", async () => {
+        renderQrScan();
+        const button = await screen.findByTestId("qr-scan-button");
+        expect(button.getAttribute("aria-label")).toEqual(
+            globalSignals.t("scan_qr_code"),
+        );
+        expect(screen.queryByText(globalSignals.t("scan_qr_code"))).toBeNull();
+    });
+
+    test("shows the camera area before the camera starts", async () => {
+        let shownAtStart: string | undefined;
+        qrScannerMock.start.mockImplementationOnce(() => {
+            shownAtStart = screen.getByTestId("qr-video-wrapper").style.display;
+            return Promise.resolve();
+        });
+        renderQrScan();
+
+        expect(
+            (await screen.findByTestId("qr-video-wrapper")).style.display,
+        ).toEqual("none");
+        await startScanner();
+
+        expect(shownAtStart).toEqual("block");
+        const video = screen
+            .getByTestId("qr-video-wrapper")
+            .querySelector("video");
+        expect(video?.hasAttribute("playsinline")).toBe(true);
+    });
+
+    test("hides the camera area again when the camera cannot start", async () => {
+        qrScannerMock.start.mockImplementationOnce(() =>
+            Promise.reject(new Error("no camera")),
+        );
+        renderQrScan();
+        await startScanner();
+
+        await waitFor(() => {
+            expect(
+                screen.getByTestId("qr-video-wrapper").style.display,
+            ).toEqual("none");
+        });
+        expect(qrScannerMock.destroy).toHaveBeenCalled();
+    });
+
     const address = "bcrt1q7vq47xpsg4t080205edaulc3sdsjpdxy9svhr3";
     const invoice =
         "lnbcrt4294u1pjlmqy7pp5g9tj83k3k54ajzktdv8dq5nqsc8336j4f0v3wphq37x8hklntsxsdqqcqzzsxqyz5vqsp53qupg459fzdhajwjmzs8vd3elge0rmkzkmrmnpeuwy6kme47ns4q9qyyssqvncgzrmmghmtxu9m7wvw0yvtgckz4078xwam7exjpka2c89ga0y3jenhv6hhzuccj9hkl7a7f20nuslh3wqa4lfduq76ycxaf3w56zcq32d5fv";

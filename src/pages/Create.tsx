@@ -545,6 +545,13 @@ const Create = () => {
     // One rate request for the notice above the button and the drop-down
     const marketRate = createMarketRate();
 
+    // Where a QR code can be scanned into the destination box
+    const canScan = () =>
+        isMobile() &&
+        !destinationLocked() &&
+        (pair().toAsset === LN ||
+            config.assets?.[pair().toAsset]?.type === AssetKind.UTXO);
+
     return (
         <>
             <div class="frame">
@@ -718,7 +725,16 @@ const Create = () => {
                             pair().toAsset !== LN)
                     }>
                     <Show when={!destinationLocked()}>
-                        <AddressInput />
+                        {/* Dec 24 (a reviewer): the camera button sits in
+                            the address box */}
+                        <div
+                            class="address-field"
+                            classList={{ "with-camera": canScan() }}>
+                            <AddressInput />
+                            <Show when={canScan()}>
+                                <QrScan />
+                            </Show>
+                        </div>
                         <hr class="spacer" />
                     </Show>
                 </Show>
@@ -727,18 +743,14 @@ const Create = () => {
                         <WeblnButton />
                         <hr class="spacer" />
                     </Show>
-                    <InvoiceInput />
-                    <hr class="spacer" />
-                </Show>
-                <Show
-                    when={
-                        isMobile() &&
-                        !destinationLocked() &&
-                        (pair().toAsset === LN ||
-                            config.assets?.[pair().toAsset]?.type ===
-                                AssetKind.UTXO)
-                    }>
-                    <QrScan />
+                    <div
+                        class="address-field"
+                        classList={{ "with-camera": canScan() }}>
+                        <InvoiceInput />
+                        <Show when={canScan()}>
+                            <QrScan />
+                        </Show>
+                    </div>
                     <hr class="spacer" />
                 </Show>
                 <CreateButton />

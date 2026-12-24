@@ -79,7 +79,13 @@ const QrScan = () => {
         }
     };
 
+    // Dec 24 (a reviewer): on an iPhone the camera came on but its picture
+    // never showed, only the scan frame over the page. The camera area was
+    // still hidden while the camera started, and Safari pauses a video
+    // started while hidden. Now the area shows first, on a dark background,
+    // and the video is asked to play once more after the camera is on.
     const startScan = () => {
+        setScanning(true);
         if (qrScanner === undefined) {
             qrScanner = new QrScanner(
                 qrRef,
@@ -98,46 +104,73 @@ const QrScan = () => {
             .start()
             .then(() => {
                 log.debug("qr scanner started");
-                setScanning(true);
+                try {
+                    void qrRef.play()?.catch(() => undefined);
+                } catch {
+                    // Playing is the browser's to refuse; the scanner runs on
+                }
             })
             .catch((err) => {
                 log.error("error starting qr scanner: ", err);
                 notify("error", t("error_starting_qr_scanner"));
+                stopScan();
             });
     };
 
     const stopScan = () => {
-        if (scanning() && qrScanner !== undefined) {
+        if (qrScanner !== undefined) {
             log.debug("stopping qr scanner");
             qrScanner.destroy();
-            setScanning(false);
             qrScanner = undefined;
         }
+        setScanning(false);
     };
 
     onCleanup(() => {
         stopScan();
     });
 
+    // Dec 24: a camera button at the right end of the address box, in place
+    // of the full-width Scan QR Code button. The camera area covers the
+    // swap's card (positioned against .frame, not the address box).
     return (
-        <>
-            <Show when={camera()}>
-                <Show when={!scanning()}>
-                    <button class="btn btn-light" onClick={startScan}>
-                        {t("scan_qr_code")}
-                    </button>
-                </Show>
-                <div
-                    id="video-wrapper"
-                    style={scanning() ? "display: block" : "display: none"}>
-                    <video id="qr-scanner" ref={qrRef} />
-                    <span class="close-qr" onClick={stopScan}>
-                        X
-                    </span>
-                </div>
-                <hr />
-            </Show>
-        </>
+        <Show when={camera()}>
+            <button
+                type="button"
+                class="qr-scan-button"
+                data-testid="qr-scan-button"
+                aria-label={t("scan_qr_code")}
+                title={t("scan_qr_code")}
+                onClick={startScan}>
+                <svg
+                    viewBox="0 0 24 24"
+                    width="22"
+                    height="22"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true">
+                    <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
+                    <circle cx="12" cy="13" r="3.6" />
+                </svg>
+            </button>
+            <div
+                id="video-wrapper"
+                data-testid="qr-video-wrapper"
+                style={scanning() ? "display: block" : "display: none"}>
+                <video id="qr-scanner" ref={qrRef} playsinline muted autoplay />
+                <p class="qr-hint">{t("scan_qr_hint")}</p>
+                <button
+                    type="button"
+                    class="close-qr"
+                    aria-label={t("close_qr_scanner")}
+                    onClick={stopScan}>
+                    X
+                </button>
+            </div>
+        </Show>
     );
 };
 

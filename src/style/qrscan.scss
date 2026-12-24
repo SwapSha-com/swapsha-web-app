@@ -1,29 +1,90 @@
+// Dec 24: the camera covers the swap's card on a dark background, so the
+// page never shows through the scan frame
 #video-wrapper {
     position: absolute;
     width: 100%;
     height: 100%;
     top: 0;
     left: 0;
-    z-index: 1;
+    z-index: 3;
+    background: #111214;
+    border-radius: inherit;
+    overflow: hidden;
 }
 
 .close-qr {
     position: absolute;
     top: 12px;
     right: 12px;
-    z-index: 2;
+    z-index: 4;
     background: var(--color-white-60);
     cursor: pointer;
     padding: 5px;
+    border: none;
     border-radius: 50%;
     color: var(--color-secondary-600);
     font-weight: 800;
     font-size: 23px;
     width: 42px;
+    height: 42px;
 }
 
-video {
+.qr-hint {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 18px;
+    z-index: 4;
+    margin: 0;
+    padding: 0 16px;
+    text-align: center;
+    color: #e8e9ec;
+    font-size: 0.9rem;
+}
+
+#video-wrapper video {
     width: 100%;
     height: 100%;
     object-fit: cover;
+}
+
+// Dec 24: the camera button at the right end of the address box. The box
+// and the button share one grid cell, so no position is set here and the
+// camera area above still covers the whole card.
+.address-field {
+    display: grid;
+}
+
+.address-field > input,
+.address-field > textarea,
+.address-field > .qr-scan-button {
+    grid-area: 1 / 1;
+}
+
+.address-field.with-camera > input,
+.address-field.with-camera > textarea {
+    padding-right: 52px;
+}
+
+.qr-scan-button {
+    justify-self: end;
+    align-self: center;
+    margin-right: 5px;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid var(--color-white-15);
+    border-radius: var(--border-radius-md);
+    background: var(--color-secondary-700);
+    color: var(--color-white-80);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .qr-scan-button:hover {
+        background: var(--color-secondary-600);
+    }
 }

@@ -253,8 +253,13 @@ const CreateButton = () => {
 
                 if (swapType() !== SwapType.Submarine) {
                     if (!addressValid()) {
+                        // Dec 24 (a reviewer): an empty box asks for the
+                        // address; Invalid is for an address really wrong
                         setButtonLabel({
-                            key: "invalid_address",
+                            key:
+                                onchainAddress().trim() === ""
+                                    ? "enter_address"
+                                    : "invalid_address",
                             params: {
                                 asset: assetReceive(),
                             },

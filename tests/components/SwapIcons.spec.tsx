@@ -91,5 +91,12 @@ describe("SwapIcons", () => {
         expect(globalSignals.t("invalid_address", { asset: BTC })).toEqual(
             "Invalid Bitcoin (BLAKE2b) address",
         );
+        // Dec 24: what the main button says while the address box is empty
+        expect(globalSignals.t("enter_address", { asset: BTC })).toEqual(
+            "Enter your Bitcoin (BLAKE2b) address",
+        );
+        expect(globalSignals.t("enter_address", { asset: SHA256 })).toEqual(
+            "Enter your Spamcoin (SHA-256) address",
+        );
     });
 });

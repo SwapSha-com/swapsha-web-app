@@ -6,6 +6,7 @@ import { Side } from "../consts/Enums";
 import { useCreateContext } from "../context/Create";
 import { useGlobalContext } from "../context/Global";
 import "../style/qrscan.scss";
+import { drawCameraPreview } from "../utils/cameraPreview";
 import {
     DestinationInputStatus,
     DestinationInputType,
@@ -14,7 +15,9 @@ import {
 
 const QrScan = () => {
     let qrRef!: HTMLVideoElement;
+    let previewRef!: HTMLCanvasElement;
     let qrScanner: QrScanner | undefined;
+    let stopPreview: (() => void) | undefined;
 
     const {
         pair,
@@ -80,10 +83,10 @@ const QrScan = () => {
     };
 
     // Dec 24 (a reviewer): on an iPhone the camera came on but its picture
-    // never showed, only the scan frame over the page. The camera area was
-    // still hidden while the camera started, and Safari pauses a video
-    // started while hidden. Now the area shows first, on a dark background,
-    // and the video is asked to play once more after the camera is on.
+    // never showed, only the scan frame over the page. The area shows before
+    // the camera starts, on a dark background, and the live view is drawn on
+    // a canvas (drawCameraPreview): showing the area first did not bring the
+    // picture back by itself.
     const startScan = () => {
         setScanning(true);
         if (qrScanner === undefined) {
@@ -94,12 +97,16 @@ const QrScan = () => {
                     stopScan();
                 },
                 {
-                    maxScansPerSecond: 1000,
+                    // The library's own pace: scanning every frame would
+                    // take time from drawing the live view
+                    maxScansPerSecond: 25,
                     highlightScanRegion: true,
                     onDecodeError: () => {},
                 },
             );
         }
+        stopPreview?.();
+        stopPreview = drawCameraPreview(qrRef, previewRef);
         qrScanner
             .start()
             .then(() => {
@@ -118,6 +125,8 @@ const QrScan = () => {
     };
 
     const stopScan = () => {
+        stopPreview?.();
+        stopPreview = undefined;
         if (qrScanner !== undefined) {
             log.debug("stopping qr scanner");
             qrScanner.destroy();
@@ -161,6 +170,12 @@ const QrScan = () => {
                 data-testid="qr-video-wrapper"
                 style={scanning() ? "display: block" : "display: none"}>
                 <video id="qr-scanner" ref={qrRef} playsinline muted autoplay />
+                <canvas
+                    class="qr-preview"
+                    data-testid="qr-preview"
+                    ref={previewRef}
+                    aria-hidden="true"
+                />
                 <p class="qr-hint">{t("scan_qr_hint")}</p>
                 <button
                     type="button"

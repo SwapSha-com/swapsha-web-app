@@ -17,6 +17,11 @@ export class OwnNodeError extends Error {
     constructor(
         message: string,
         public readonly status: number,
+        /**
+         * sat/vB: the least the node takes a transaction at, when it answered
+         * but has no fee rate to give (third review, P4)
+         */
+        public readonly minimumFeeRate?: number,
     ) {
         super(message);
     }
@@ -99,7 +104,17 @@ const failure = (status: number, body: unknown): OwnNodeError => {
         typeof (body as { error?: unknown }).error === "string"
             ? (body as { error: string }).error
             : serviceDown;
-    return new OwnNodeError(message, status);
+    const minimum =
+        typeof body === "object" && body !== null
+            ? (body as { minimum?: unknown }).minimum
+            : undefined;
+    return new OwnNodeError(
+        message,
+        status,
+        typeof minimum === "number" && Number.isFinite(minimum) && minimum > 0
+            ? minimum
+            : undefined,
+    );
 };
 
 /** The chain's height on the own node. Throws while the node is not in sync. */

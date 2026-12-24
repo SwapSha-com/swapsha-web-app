@@ -17,6 +17,7 @@ import { setSwapsClosed } from "../utils/swapsClosed";
 // made are not affected, and the bar says that too.
 //
 // For the price, the bar shows only when it is too old or was never there.
+// It also shows while a price that jumped is held back (third review, P6).
 // A single late answer (the provider's "fallback", common through Tor)
 // changes nothing for the user and shows no bar.
 
@@ -25,7 +26,7 @@ export const priceIsStale = (info: MarketRateInfo | undefined): boolean =>
     info !== undefined &&
     info.mode !== "fixed" &&
     info.newSwaps === false &&
-    (info.state === "stale" || info.state === "none");
+    (info.state === "stale" || info.state === "none" || info.held === true);
 
 const PriceAlert = () => {
     const { t } = useGlobalContext();
@@ -53,6 +54,9 @@ const PriceAlert = () => {
             case "paused":
                 return "swaps_alert_paused";
             default:
+                if (info()?.held) {
+                    return "price_alert_held";
+                }
                 return info()?.state === "none"
                     ? "price_alert_none"
                     : "price_alert_stale";
@@ -71,7 +75,9 @@ const PriceAlert = () => {
                     <strong>{t(title())}</strong>{" "}
                     {t(
                         why === "price"
-                            ? "price_alert_explanation"
+                            ? info()?.held
+                                ? "price_alert_held_explanation"
+                                : "price_alert_explanation"
                             : "swaps_alert_explanation",
                     )}
                 </div>

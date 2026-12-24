@@ -110,9 +110,11 @@ export const MarketRateNotices = (props: RateProps) => {
             <Show when={props.info()?.newSwaps === false}>
                 <p class="market-rate-notice" data-testid="market-rate-paused">
                     {t(
-                        props.info()?.state === "none"
-                            ? "market_rate_waiting"
-                            : "market_rate_paused",
+                        props.info()?.held
+                            ? "market_rate_held"
+                            : props.info()?.state === "none"
+                              ? "market_rate_waiting"
+                              : "market_rate_paused",
                     )}
                 </p>
             </Show>

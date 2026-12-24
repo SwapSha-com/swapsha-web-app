@@ -219,6 +219,11 @@ const dict = {
         price_alert_none: "There is no market price yet.",
         price_alert_explanation:
             "New swaps are paused until a fresh price arrives, so please do not start one now. Swaps you have already made are not affected: finish them as usual.",
+        price_alert_held: "The market price just moved a lot.",
+        price_alert_held_explanation:
+            "New swaps wait a few minutes until the new price has held, so please do not start one now. Swaps you have already made are not affected: finish them as usual.",
+        market_rate_held:
+            "New swaps are paused: the market price just moved a lot and has to hold for a few minutes first. Swaps already made carry on.",
         market_rate_paused:
             "New swaps are paused: the market price is too old. Swaps already made carry on.",
         invoice_payment_failure: "Could not pay your lightning invoice",

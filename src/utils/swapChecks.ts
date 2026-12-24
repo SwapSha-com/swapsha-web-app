@@ -384,6 +384,11 @@ export const maxExtraClaimFeeShare = 0.02;
  * to pay, by the user's own node. Without own nodes (never on mainnet,
  * where fetchHeights refuses first) there are no terms and the fee is what
  * the swap set aside.
+ *
+ * Third review, P4 (Dec 20): a node that answers but has no fee rate to give
+ * (just restarted, say) used to make the claim wait, at worst until the
+ * swap's time limit. Its lowest accepted rate is used then. The claim always
+ * pays at least what the swap set aside, so this is the higher of the two.
  */
 export const claimFeeTerms = async (
     swap: Pick<ChainSwap, "assetReceive" | "receiveAmount">,
@@ -398,12 +403,16 @@ export const claimFeeTerms = async (
         return undefined;
     }
 
+    const maxExtraFee = Math.floor(swap.receiveAmount * maxExtraClaimFeeShare);
     try {
-        return {
-            feePerVbyte: await getOwnNodeFeeRate(asset),
-            maxExtraFee: Math.floor(swap.receiveAmount * maxExtraClaimFeeShare),
-        };
+        return { feePerVbyte: await getOwnNodeFeeRate(asset), maxExtraFee };
     } catch (e) {
+        if (e instanceof OwnNodeError && e.minimumFeeRate !== undefined) {
+            log.warn(
+                `The ${getAssetLabel(asset)} node gave no fee rate; claiming at what the swap set aside, or at the node's minimum of ${e.minimumFeeRate} sat/vB if that is more`,
+            );
+            return { feePerVbyte: e.minimumFeeRate, maxExtraFee };
+        }
         throw e instanceof OwnNodeError ? new SwapCheckWait(e.message) : e;
     }
 };

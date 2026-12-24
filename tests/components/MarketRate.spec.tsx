@@ -123,6 +123,20 @@ describe("MarketRate", () => {
         expect(screen.queryByTestId("market-rate-line")).toBeNull();
     });
 
+    // Third review, P6 (Dec 20)
+    test("says so while a price that jumped is held back", async () => {
+        provider({
+            ...market,
+            newSwaps: false,
+            held: { rate: 0.005, percent: 25, seconds: 30, holdSeconds: 150 },
+        });
+
+        render(() => <MarketRate />);
+
+        const paused = await screen.findByTestId("market-rate-paused");
+        expect(paused.textContent).toEqual("market_rate_held");
+    });
+
     test("says so when the price is too old", async () => {
         provider({
             ...market,

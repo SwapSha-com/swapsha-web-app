@@ -286,6 +286,26 @@ describe("ownNodes (D67)", () => {
                 OwnNodeError,
             );
         });
+
+        // Third review, P4 (Dec 20)
+        test.each([
+            [1.5, 1.5],
+            [undefined, undefined],
+            ["1.5", undefined],
+            [0, undefined],
+            [-1, undefined],
+        ])(
+            "the error carries the node's minimum when it gives one: %s",
+            async (minimum, expected) => {
+                fetchMock.mockReturnValue(
+                    json(502, { error: "no fee rate", minimum }),
+                );
+                await expect(getOwnNodeFeeRate(SHA256)).rejects.toMatchObject({
+                    status: 502,
+                    minimumFeeRate: expected,
+                });
+            },
+        );
     });
 
     describe("sending a transaction", () => {

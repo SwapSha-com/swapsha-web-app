@@ -19,6 +19,12 @@ export type MarketRateInfo = {
     source?: string;
     newSwaps?: boolean;
     /**
+     * The price moved so far in one step that the provider holds it back,
+     * and makes no new swaps until it has held for a few minutes (third
+     * review, P6). Missing from an older provider.
+     */
+    held?: boolean;
+    /**
      * Whether the provider makes new swaps at all and, if not, why: the
      * operator has them off, the operator paused them, or there is no price
      * fresh enough (backend patch 0082). Missing from an older provider.
@@ -58,7 +64,7 @@ export const swapsClosedWhy = (
     }
     return info.mode !== "fixed" &&
         info.newSwaps === false &&
-        (info.state === "stale" || info.state === "none")
+        (info.state === "stale" || info.state === "none" || info.held === true)
         ? "price"
         : undefined;
 };
@@ -126,6 +132,10 @@ export const parseMarketRate = (body: unknown): MarketRateInfo | undefined => {
         source: typeof answer.source === "string" ? answer.source : undefined,
         newSwaps:
             typeof answer.newSwaps === "boolean" ? answer.newSwaps : undefined,
+        held:
+            answer.held !== null && typeof answer.held === "object"
+                ? true
+                : undefined,
         swaps: parseSwaps(answer.swaps),
     };
 };

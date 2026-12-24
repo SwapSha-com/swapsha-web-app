@@ -420,6 +420,17 @@ describe("swapChecks (D66)", () => {
                 );
             });
 
+            // Third review, P4 (Dec 20)
+            test("a node with no rate to give: its minimum, not a wait", async () => {
+                ownFeeRate.mockRejectedValue(
+                    new OwnNodeError("Your node gave no fee rate.", 502, 1.5),
+                );
+                await expect(claimFeeTerms(swap)).resolves.toEqual({
+                    feePerVbyte: 1.5,
+                    maxExtraFee: 988,
+                });
+            });
+
             test("off mainnet without an own node there are no terms", async () => {
                 config.assets![BTC].blockExplorerApis = undefined;
                 await expect(claimFeeTerms(swap)).resolves.toBeUndefined();

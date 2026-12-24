@@ -49,6 +49,8 @@ describe("PriceAlert (D72)", () => {
         [{ ...fresh, state: "fallback" }, false],
         [{ ...fresh, state: "stale", newSwaps: false }, true],
         [{ mode: "market", state: "none", newSwaps: false }, true],
+        // A price that jumped and is held back (third review, P6)
+        [{ ...fresh, newSwaps: false, held: true }, true],
         // The operator's rate being set: a moment's wait, not a stale price
         [{ ...fresh, mode: "operator", newSwaps: false }, false],
         // A provider with a rate written in its configuration
@@ -77,6 +79,23 @@ describe("PriceAlert (D72)", () => {
         expect(bar.getAttribute("role")).toEqual("alert");
         expect(bar.textContent).toContain("price_alert_stale");
         expect(bar.textContent).toContain("price_alert_explanation");
+    });
+
+    // Third review, P6 (Dec 20)
+    test("says so while a price that jumped is held back", async () => {
+        provider({
+            ...fresh,
+            state: "fallback",
+            newSwaps: false,
+            held: { rate: 0.005, percent: 25, seconds: 30, holdSeconds: 150 },
+            swaps: { open: false, why: "price" },
+        });
+        render(() => <PriceAlert />);
+
+        const bar = await screen.findByTestId("price-alert");
+        expect(bar.textContent).toContain("price_alert_held");
+        expect(bar.textContent).toContain("price_alert_held_explanation");
+        expect(bar.textContent).not.toContain("price_alert_stale");
     });
 
     test("says so when there has been no price at all", async () => {

@@ -24,13 +24,22 @@ import { fileURLToPath } from "node:url";
 //   1. It needs no other file. One script and one style block, both in the
 //      file, only tags from a short list of harmless ones, and no attribute
 //      that would load anything. The SwapSha logo is drawn in the file.
-//   2. It cannot send anything. The script holds no call that reaches the
-//      network or leaves the page, and the file carries a policy that makes
-//      the browser run only this script and this style, by their hashes,
-//      and refuse every request.
+//   2. It makes no requests and has no navigation code. The script holds
+//      none of the calls that reach the network, build or follow a link, or
+//      leave the page (a search of its text, below), and the file carries a
+//      policy that makes the browser run only this script and this style, by
+//      their hashes, and refuse every request.
 //
 // The second is checked twice on purpose: the search of the script shows
-// that the page does not try, the policy stops it if it ever did.
+// that the page does not try, the policy stops a request if it ever did.
+//
+// What this does not do: the policy cannot stop the page from navigating (a
+// link made and followed by a script goes out with whatever its address
+// holds), and a search of text is not a proof about code. The search is wide
+// and refuses what it cannot tell apart, but a hostile build or dependency
+// can still be written to get past it. The one way to be sure nothing leaves
+// is to open the file on a computer that is offline. The build prints the
+// file's sha256 so that it can be compared with a release.
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const placeholder = "__RESCUE_POLICY__";
@@ -49,8 +58,22 @@ export const policyFor = (script, style) =>
         "base-uri 'none'",
     ].join("; ");
 
+// A setAttribute whose name is not a literal aria-* one. The page marks the
+// step it is on with aria-current, which tells the browser nothing about
+// addresses; any other name (href, src, ...) is refused.
+const setAttributeNotAria =
+    /\bsetAttribute(?:NS|Node|NodeNS)?\s*\((?!\s*(["'`])aria-[a-z]+\1\s*[,)])/;
+
+// Names a script can reach other names through, by a computed key: with none
+// of these indexed, globalThis["fe" + "tch"] cannot be written
+const globalNames = "globalThis|window|self|top|parent|frames|document";
+const computedOnGlobal = new RegExp(
+    `\\b(?:${globalNames})\\s*(?:\\?\\.\\s*)?\\[|\\bReflect\\s*\\.\\s*get\\b`,
+);
+
 // What the script must not hold: every way a page has of asking the network
-// for something, loading more code, or leaving for another address
+// for something, loading more code, building or following a link, or leaving
+// for another address
 const forbidden = [
     ["fetch", /\bfetch\s*\(/],
     ["XMLHttpRequest", /XMLHttpRequest/],
@@ -65,6 +88,19 @@ const forbidden = [
     ["window.open", /\bopen\s*\(/],
     ["a form being sent", /\.submit\s*\(/],
     ["storage", /localStorage|sessionStorage|indexedDB|\.cookie\b/],
+    // Leaving the page needs no request: a link made and followed carries
+    // whatever is in its address, and the policy does not stop that
+    ["createElement", /\bcreateElement(?:NS)?\b/],
+    ["a click", /\bclick\s*\(/],
+    ["href", /\bhref\b/],
+    ["navigation", /\bnavigat(?:ion|e)\b/],
+    ["setAttribute with a name other than aria-*", setAttributeNotAria],
+    [
+        "markup written from text",
+        /\b(?:innerHTML|outerHTML|insertAdjacentHTML|srcdoc|createContextualFragment)\b|\bdocument\s*\.\s*write(?:ln)?\b/,
+    ],
+    ["code made from text", /\beval\s*\(|\bFunction\s*\(/],
+    ["a name looked up on the global object", computedOnGlobal],
 ];
 
 // The tags the page may be made of. None of them can load or lead
@@ -276,10 +312,13 @@ const report = (file, html) => {
         `\n${file}: ${(Buffer.byteLength(html) / 1024).toFixed(0)} kB, one file.`,
     );
     console.log(
-        "  It loads nothing, and its script holds no call that reaches the network.",
+        "  It loads nothing, makes no requests, and its script has no navigation code (a search of its text).",
     );
     console.log(
         "  Its policy lets the browser run this script and this style only, and no request.",
+    );
+    console.log(
+        "  That is not a proof: open the file on a computer that is offline to be sure nothing leaves.",
     );
     const listed = addresses(html);
     if (listed.length > 0) {

@@ -493,10 +493,11 @@
             <p id="intro" class="lede">
                 Gets a swap's coins out with your 12-word rescue key and that
                 swap's rescue file. Nobody is asked: this page is one file, it
-                works with the network switched off, and the browser is told to
-                stop it if it ever tried to send anything. It builds a signed
-                transaction and shows it to you; sending that is a separate step
-                you do yourself.
+                makes no requests and has no code that opens a link, and it
+                works with the network switched off. That is checked when the
+                file is built, but a check is not a proof: open it on a computer
+                that is offline. It builds a signed transaction and shows it to
+                you; sending that is a separate step you do yourself.
             </p>
             <p id="intro-online" class="lede" hidden>
                 Gets a swap's coins out with your rescue key and that swap's
